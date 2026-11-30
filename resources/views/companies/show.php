@@ -65,14 +65,3 @@ foreach ($newsicInstances as $newsicInstance) {
         </section>
     </aside>
 </div>
-<section class="panel audit-company-panel">
-    <div class="panel-heading"><div><h2>Histórico recente</h2><p>Eventos auditados para esta empresa</p></div><a class="text-link" href="/auditoria">Abrir auditoria</a></div>
-    <?php if ($auditEvents === []): ?><div class="empty-inline">Ainda não há eventos para esta empresa.</div>
-    <?php else: ?><div class="table-wrap"><table class="data-table">
-        <thead><tr><th>Ação</th><th>Registro</th><th>Campo</th><th>Data e hora</th></tr></thead>
-        <tbody><?php foreach ($auditEvents as $event): ?><tr>
-            <td><?= h(ucfirst($event['action'])) ?></td><td><?= h($event['table_name']) ?> #<?= h($event['record_id'] ?? '—') ?></td>
-            <td><?= h($event['field_name'] ?? '—') ?></td><td><?= h(date('d/m/Y H:i', strtotime($event['created_at']))) ?></td>
-        </tr><?php endforeach; ?></tbody>
-    </table></div><?php endif; ?>
-</section>
