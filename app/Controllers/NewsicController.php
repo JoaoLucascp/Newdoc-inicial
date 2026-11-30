@@ -334,16 +334,6 @@ final class NewsicController
         }
 
         $companyId = (int) $instance['company_id'];
-        $auditEvents = [];
-        if ($canManage) {
-            $auditStatement = $this->pdo->prepare(
-                'SELECT action, table_name, record_id, field_name, created_at
-                 FROM audit_logs WHERE company_id = :company_id
-                 ORDER BY created_at DESC, id DESC LIMIT 10'
-            );
-            $auditStatement->execute(['company_id' => $companyId]);
-            $auditEvents = $auditStatement->fetchAll();
-        }
         $sections = $this->loadChildSections($id, $canManage);
         if ($recordConsultation) {
             Audit::record($this->pdo, 'consulta', 'newsic_instances', $id, null, $companyId);
@@ -352,7 +342,6 @@ final class NewsicController
         return View::render('newsic/show', [
             'instance' => $instance,
             'sections' => $sections,
-            'auditEvents' => $auditEvents,
             'errors' => $errors,
             'formState' => $formState,
             'canManage' => $canManage,

@@ -161,19 +161,12 @@ final class CompanyController
              ORDER BY CASE status WHEN \'ativo\' THEN 0 ELSE 1 END, updated_at DESC, id DESC'
         );
         $newsicStatement->execute(['company_id' => $id]);
-        $auditStatement = $this->pdo->prepare(
-            'SELECT action, table_name, record_id, field_name, created_at
-             FROM audit_logs WHERE company_id = :company_id
-             ORDER BY created_at DESC, id DESC LIMIT 8'
-        );
-        $auditStatement->execute(['company_id' => $id]);
         Audit::record($this->pdo, 'consulta', 'companies', $id, null, $id);
 
         return View::render('companies/show', [
             'company' => $company,
             'documents' => $documentsStatement->fetchAll(),
             'newsicInstances' => $newsicStatement->fetchAll(),
-            'auditEvents' => $auditStatement->fetchAll(),
             'canManage' => Auth::canManage(),
         ]);
     }

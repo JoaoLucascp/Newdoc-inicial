@@ -269,15 +269,6 @@ final class NewbotController
         }
         $canManage = Auth::canManage();
         $sections = $this->loadChildSections($id, $canManage);
-        $auditEvents = [];
-        if ($canManage) {
-            $audit = $this->pdo->prepare(
-                'SELECT action, table_name, record_id, field_name, created_at
-                 FROM audit_logs WHERE company_id = :company_id ORDER BY created_at DESC, id DESC LIMIT 10'
-            );
-            $audit->execute(['company_id' => $instance['company_id']]);
-            $auditEvents = $audit->fetchAll();
-        }
         if ($recordConsultation) {
             Audit::record($this->pdo, 'consulta', 'newbot_instances', $id, null, (int) $instance['company_id']);
         }
@@ -285,7 +276,7 @@ final class NewbotController
         return View::render('newbot/show', [
             'instance' => $instance,
             'sections' => $sections,
-            'auditEvents' => $auditEvents, 'documents' => $this->newbotDocuments((int) $instance['company_id'], (int) ($instance['source_document_id'] ?? 0)),
+            'documents' => $this->newbotDocuments((int) $instance['company_id'], (int) ($instance['source_document_id'] ?? 0)),
             'errors' => $errors,
             'formState' => $formState,
             'canManage' => $canManage,
