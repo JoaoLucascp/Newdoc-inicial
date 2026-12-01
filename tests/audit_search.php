@@ -1,0 +1,106 @@
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/bootstrap.php';
+
+foreach (['Config', 'Auth', 'Audit', 'Flash', 'Response', 'View', 'Csrf', 'CredentialCipher', 'MigrationRunner'] as $class) {
+    $file = dirname(__DIR__) . '/app/' . $class . '.php';
+    if (is_file($file)) {
+        require_once $file;
+    }
+}
+require_once dirname(__DIR__) . '/app/Controllers/AuditController.php';
+
+use NewDoc\Audit;
+use NewDoc\Controllers\AuditController;
+
+$assert = static function (bool $ok, string $label): void {
+    if (!$ok) {
+        throw new RuntimeException('Falha busca da auditoria: ' . $label);
+    }
+};
+$at = '2026-01-01 00:00:00';
+$previousSession = $_SESSION ?? [];
+$previousGet = $_GET ?? [];
+try {
+    $_SESSION = ['user' => ['id' => 1, 'role' => 'technician']];
+    $pdo = new PDO('sqlite::memory:', null, null, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ]);
+    $pdo->exec('PRAGMA foreign_keys = ON');
+    $pdo->exec('CREATE TABLE schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');
+    foreach (['001_initial_schema.sql', '002_newsic_schema.sql', '003_newbot_schema.sql', '004_newbot_management.sql'] as $migration) {
+        $pdo->exec((string) file_get_contents(dirname(__DIR__) . '/database/migrations/' . $migration));
+        $pdo->prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)')->execute([$migration, $at]);
+    }
+    $pdo->exec("INSERT INTO users (id, name, email, password_hash, role, created_at, updated_at) VALUES (1, 'Teste', 'teste@example.invalid', 'hash-ficticio', 'technician', '$at', '$at'), (2, 'Maria Souza', 'maria@example.invalid', 'hash-ficticio', 'technician', '$at', '$at')");
+    $pdo->exec("INSERT INTO companies (id, name, created_at, updated_at) VALUES (1, 'Newtel Soluções', '$at', '$at'), (2, 'Outra Empresa', '$at', '$at'), (3, 'Cem%Por_Cento', '$at', '$at')");
+    for ($i = 1; $i <= 3; $i++) {
+        Audit::record($pdo, 'alteracao', 'newbot_channels', $i, 'channel_name', 1);
+    }
+    Audit::record($pdo, 'consulta', 'newbot_instances', null, null, 3);
+    Audit::record($pdo, 'login', 'users', 1, 'authentication_succeeded');
+    $_SESSION['user']['id'] = 2;
+    for ($i = 1; $i <= 2; $i++) {
+        Audit::record($pdo, 'criacao', 'newsic_trunks', $i, 'record', 2);
+    }
+    Audit::record($pdo, 'alteracao', 'newbot_integrations', 1, 'password', 1, true);
+    $_SESSION['user']['id'] = 1;
+
+    $controller = new AuditController($pdo);
+    $page = static function (array $query) use ($controller): string {
+        $_GET = $query;
+
+        return $controller->index()->body;
+    };
+    $total = static fn (string $html): ?int => preg_match('#<strong>(\d+)</strong> eventos registrados#', $html, $match) === 1 ? (int) $match[1] : null;
+    $search = static fn (string $text): ?int => $total($page(['q' => $text]));
+
+    $html = $page([]);
+    $assert($total($html) === 8, 'sem busca lista todos os eventos');
+    $assert(substr_count($html, '<input type="search"') === 1 && !str_contains($html, '<select') && !str_contains($html, 'name="table"'), 'um único campo de busca');
+    $assert(str_contains($html, 'Alteração') && str_contains($html, 'Criação') && !str_contains($html, 'Alteracao'), 'rótulos de ação com acento');
+
+    $assert($search('Newtel') === 4, 'empresa');
+    $assert($search('newtel') === 4, 'empresa ignora maiúsculas ASCII');
+    $assert($search('Newtel Soluções') === 4, 'nome completo da empresa em duas palavras');
+    $assert($search('Maria') === 3 && $search('souza') === 3, 'usuário');
+    $assert($search('authentication_succeeded') === 1, 'valor da coluna Campo');
+    $assert($search('channel_name') === 3, 'campo comum');
+    $assert($search('password') === 0, 'nome de campo sensível não é pesquisável');
+    $assert($search('sensível') === 1 && $search('sensivel') === 1, 'rótulo de campo sensível');
+    $assert($search('alteração') === 4 && $search('alteracao') === 4 && $search('ALTERAÇÃO') === 4, 'ação com e sem acento');
+    $assert($search('criação') === 2, 'ação criação');
+    $assert($search('login') === 1, 'ação login');
+    $assert($search('newsic_trunks #2') === 1, 'registro com tabela e número');
+    $assert($search('#1') === 4, 'número do registro');
+
+    $assert($search('maria alteração') === 1, 'palavras combinadas em colunas diferentes');
+    $assert($search('maria newtel') === 1, 'usuário e empresa');
+    $assert($search('newtel criação') === 0, 'palavras sem evento em comum');
+
+    $html = $page(['q' => 'EmpresaInexistente']);
+    $assert($total($html) === 0 && str_contains($html, 'Nenhum evento encontrado') && str_contains($html, 'corresponde à busca'), 'texto inexistente mostra lista vazia');
+
+    $assert($search('%') === 1, 'percentual é literal');
+    $assert($search('Cem_Por') === 0, 'sublinhado é literal');
+    $assert($search('Por_Cento') === 1, 'sublinhado literal encontra o nome correto');
+    $assert($total($page(['q' => ['x']])) === 8, 'parâmetro em formato inválido é ignorado');
+    $assert($search('   ') === 8, 'espaços não filtram');
+
+    for ($i = 1; $i <= 30; $i++) {
+        Audit::record($pdo, 'alteracao', 'newbot_channels', 100 + $i, 'notes', 1);
+    }
+    $html = $page(['q' => 'Newtel']);
+    $assert($total($html) === 34 && str_contains($html, 'Página 1 de 2') && str_contains($html, 'q=Newtel'), 'paginação preserva a busca');
+
+    $_SESSION['user']['role'] = 'viewer';
+    $assert($controller->index()->status === 403, 'viewer não acessa a auditoria');
+
+    echo "OK: busca única da auditoria por usuário, ação, registro, campo e empresa, com palavras combinadas, curingas literais, campo sensível protegido e paginação.\n";
+} finally {
+    $_SESSION = $previousSession;
+    $_GET = $previousGet;
+}
