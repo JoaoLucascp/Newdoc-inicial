@@ -18,42 +18,6 @@ foreach ($sections as $item) {
     $byType[$item['type']] = $item;
 }
 require __DIR__ . '/_spec.php';
-$cell = static function (array $record, array $column) use ($statusLabels): string {
-    $values = $record['values'];
-    $kind = $column['kind'] ?? 'text';
-    $name = $column['name'];
-    if ($kind === 'secret') {
-        return !empty($record['secret_fields'][$name]) ? '••••••••' : '—';
-    }
-    if ($kind === 'status') {
-        $status = (string) ($values['status'] ?? '');
-        if ($status === '') {
-            return '—';
-        }
-
-        return '<span class="nbi-status nbi-status-' . h($status) . '"><i></i>' . h($statusLabels[$status] ?? $status) . '</span>';
-    }
-    if ($kind === 'activation') {
-        $date = (string) ($values['activation_date'] ?? '');
-        if ($date === '') {
-            return '—';
-        }
-        $time = (string) ($values['activation_time'] ?? '');
-        $stamp = strtotime($date);
-        $text = $stamp === false ? $date : date('d/m/Y', $stamp);
-
-        return h($time !== '' ? $text . ' ' . substr($time, 0, 5) : $text);
-    }
-    $value = $values[$name] ?? '';
-    if ($value === null || $value === '') {
-        return '—';
-    }
-    if ($kind === 'platform') {
-        return h(ucfirst((string) $value));
-    }
-
-    return h((string) $value);
-};
 $accessLink = (string) ($instanceValues['access_link'] ?? '');
 $accessLinkValid = $accessLink !== '' && preg_match('#^https?://#i', $accessLink) === 1;
 ?>
