@@ -276,6 +276,7 @@ try {
         'newbot_instance_fields.php',
         'newbot_create_children.php',
         'newbot_create_page.php',
+        'audit_search.php',
     ] as $suite) {
         $process = proc_open(
             [PHP_BINARY, __DIR__ . DIRECTORY_SEPARATOR . $suite],
