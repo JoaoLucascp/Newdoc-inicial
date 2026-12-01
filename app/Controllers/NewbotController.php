@@ -204,10 +204,11 @@ final class NewbotController
             return View::render('errors/404', [], 404);
         }
         [$data, $errors] = $this->validatedInstanceInput($companyId);
+        $pendingChildren = is_array($_POST['children'] ?? null) ? $_POST['children'] : [];
         [$children, $childErrors] = $this->validatedChildrenInput();
         $errors += $childErrors;
         if ($errors !== []) {
-            return $this->renderInstanceForm($company, $data, $errors, 'create', 422);
+            return $this->renderInstanceForm($company, $data, $errors, 'create', 422, $pendingChildren);
         }
         $now = date('Y-m-d H:i:s');
         $this->pdo->beginTransaction();
@@ -241,7 +242,8 @@ final class NewbotController
                     $data,
                     ['status' => 'Esta empresa já possui uma instância Newbot ativa.'],
                     'create',
-                    422
+                    422,
+                    $pendingChildren
                 );
             }
             throw $exception;
@@ -292,7 +294,6 @@ final class NewbotController
         if ($existing === null) {
             return View::render('errors/404', [], 404);
         }
-        $company = ['id' => $existing['company_id'], 'name' => $existing['company_name']];
         [$data, $errors] = $this->validatedInstanceInput((int) $existing['company_id']);
         if ($errors !== []) {
             return $this->show($id, array_values($errors), 422, false, ['section' => 'instance', 'values' => $data]);
@@ -321,12 +322,12 @@ final class NewbotController
                 $this->pdo->rollBack();
             }
             if ($this->isActiveInstanceConflict($exception)) {
-                return $this->renderInstanceForm(
-                    $company,
-                    $data + ['id' => $id],
-                    ['status' => 'Esta empresa já possui outra instância Newbot ativa.'],
-                    'edit',
-                    422
+                return $this->show(
+                    $id,
+                    ['Esta empresa já possui outra instância Newbot ativa.'],
+                    422,
+                    false,
+                    ['section' => 'instance', 'values' => $data]
                 );
             }
             throw $exception;
@@ -494,7 +495,7 @@ final class NewbotController
 
         return Response::redirect('/newbot/' . $instanceId);
     }
-    private function renderInstanceForm(array $company, array $instance, array $errors, string $mode, int $status = 200): Response
+    private function renderInstanceForm(array $company, array $instance, array $errors, string $mode, int $status = 200, array $pendingChildren = []): Response
     {
         return View::render('newbot/form', [
             'company' => $company,
@@ -502,6 +503,8 @@ final class NewbotController
             'documents' => $this->newbotDocuments((int) $company['id'], (int) ($instance['source_document_id'] ?? 0)),
             'errors' => $errors,
             'mode' => $mode,
+            'childSections' => self::CHILD_SECTIONS,
+            'pendingChildren' => $pendingChildren,
             'canManage' => Auth::canManage(),
         ], $status);
     }
