@@ -229,12 +229,13 @@ final class NewsicPdfReport
         if (!$withBar) {
             $headingWidth = number_format(100 * array_sum(array_slice(array_column($columns, 1), 0, $n - 2)) / $totalWidth, 6, '.', '') . '%';
             $countWidth = number_format(100 * array_sum(array_slice(array_column($columns, 1), -2)) / $totalWidth, 6, '.', '') . '%';
-            $h .= '<tr><th class="bar" style="width:' . $headingWidth . '" colspan="' . ($n - 2) . '">' . $this->e(mb_strtoupper($title)) . '</th><th class="bar r" style="width:' . $countWidth . '" colspan="2"><span class="pill">' . $total . ' registro(s)</span></th></tr><tr>';
-            foreach ($columns as $index => [$label, $width, $align]) {
-                $h .= '<th class="col al-' . $align . '" style="width:' . $widths[$index] . '">' . $this->e(mb_strtoupper($label)) . '</th>';
-            }
-            $h .= '</tr>';
+            $h .= '<tr><th class="bar" style="width:' . $headingWidth . '" colspan="' . ($n - 2) . '">' . $this->e(mb_strtoupper($title)) . '</th><th class="bar r" style="width:' . $countWidth . '" colspan="2"><span class="pill">' . $total . ' registro(s)</span></th></tr>';
         }
+        $h .= '<tr>';
+        foreach ($columns as $index => [$label, $width, $align]) {
+            $h .= '<th class="col al-' . $align . '" style="width:' . $widths[$index] . '">' . $this->e(mb_strtoupper($label)) . '</th>';
+        }
+        $h .= '</tr>';
         $h .= '</thead><tbody>';
         foreach ($rows as $index => $row) {
             $data = '<tr class="' . ($index % 2 ? 'alt' : '') . '">';
