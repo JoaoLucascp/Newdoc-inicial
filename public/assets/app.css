@@ -235,7 +235,6 @@ a.table-primary-link:hover { color: var(--blue); }
 .mini-list-item small { color: #9ba6b5; font-size: 8px; }
 .mini-file { display: grid; width: 27px; height: 27px; place-items: center; border-radius: 7px; color: #5c7bd0; background: #f0f4ff; }
 .mini-file svg { width: 14px; height: 14px; }
-.audit-company-panel { margin-top: 16px; }
 
 .error-card { max-width: 520px; margin: 45px auto; padding: 34px; border: 1px solid var(--line); border-radius: 12px; background: #fff; text-align: center; box-shadow: var(--shadow); }
 .error-card h1 { margin: 9px 0; color: #26344e; font: 800 21px "Segoe UI", sans-serif; }
