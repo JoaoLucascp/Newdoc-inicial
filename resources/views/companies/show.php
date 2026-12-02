@@ -20,7 +20,7 @@ foreach ($newsicInstances as $newsicInstance) {
     <?php if ($canManage): ?><a class="button button-secondary" href="/empresas/<?= h($company['id']) ?>/editar">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16z"/></svg> Editar empresa
     </a><?php endif; ?>
-    <a class="btn btn-secondary" href="/auditoria?<?= http_build_query(['q' => $company['name']]) ?>">
+    <a class="button button-secondary" href="/auditoria?<?= http_build_query(['q' => $company['name']]) ?>">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     Ver auditoria
 </a>
