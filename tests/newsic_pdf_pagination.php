@@ -28,6 +28,16 @@ $heads = $xpath->query('//div[@class="section-head keep"]');
 $assert($heads->length === 1 && str_contains($heads->item(0)->textContent, '2004') && str_contains($heads->item(0)->textContent, 'Observação do ramal 2004'), 'título, cabeçalho e primeiro registro no mesmo bloco');
 $cards = $xpath->query('//div[@class="network-card keep"]');
 $assert($cards->length === 1 && str_contains($cards->item(0)->textContent, 'Rede #7') && str_contains($cards->item(0)->textContent, 'Observação da rede 7'), 'rede moderada agrupada');
+$twoRows = ['ramais' => [['extension_number' => '2004', 'notes' => 'a'], ['extension_number' => '2005', 'notes' => 'b']]];
+$twoDoc = new DOMDocument();
+$twoDoc->loadHTML('<?xml encoding="UTF-8">' . $report->html($company, $instance, $twoRows, $at), LIBXML_NOERROR | LIBXML_NOWARNING);
+$twoXpath = new DOMXPath($twoDoc);
+$twoGrids = $twoXpath->query('//table[starts-with(@class, "grid")]');
+$assert($twoGrids->length === 2, 'ramais divididos em tabela do primeiro registro e tabela de continuacao');
+foreach ([0, 1] as $g) {
+    $assert($twoXpath->query('./thead/tr/th[starts-with(@class, "col")]', $twoGrids->item($g))->length === 8, 'linha de colunas no thead da tabela ' . ($g + 1));
+}
+$assert($twoXpath->query('./thead/tr/th[contains(@class, "bar")]', $twoGrids->item(0))->length === 2 && $twoXpath->query('./thead/tr/th[contains(@class, "bar")]', $twoGrids->item(1))->length === 0, 'titulo e contador somente na primeira tabela');
 $sections['ramais'][0]['notes'] = str_repeat('Observação extensa fictícia. ', 120);
 $sections['redes'][0]['notes'] = str_repeat('Observação extensa fictícia. ', 120);
 $html = $report->html($company, $instance, $sections, $at);
