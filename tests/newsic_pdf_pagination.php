@@ -150,4 +150,4 @@ foreach ($wideFields as $section => $fields) {
         $assert(substr_count($all, $unit) >= 80 * min(count($fields), 4) - 80 * 3 * ($unit === 'AbC123' ? 1 : 0), 'nenhum caractere removido: ' . $section);
     }
 }
-echo "OK: seções vazias, bloco fixo de título e primeiro registro, redes, larguras explícitas, cabeçalho em linha única, tudo à esquerda, geometria renderizada e texto longo contido nas colunas. Inspeção visual pendente.\n";
+echo "OK: seções vazias, bloco fixo de título e primeiro registro, redes, larguras explícitas, cabeçalho em linha única, tudo à esquerda, geometria renderizada e texto longo contido nas colunas.\n";
