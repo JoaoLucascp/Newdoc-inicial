@@ -58,6 +58,9 @@ $renderTrunkRow = static function (
     string $labelSuffix
 ) use ($trunkColumns, $trunkFieldsByName, $renderTrunkControl, $instance): string {
     $html = '<tr class="' . h($rowClass) . '">';
+    $html .= $recordId !== ''
+        ? '<td><input type="checkbox" data-trunk-select form="trunk-delete-form" name="ids[]" value="' . h($recordId) . '" aria-label="Selecionar tronco ' . h((string) ($values['pilot_number'] ?? '')) . '"></td>'
+        : '<td></td>';
     foreach ($trunkColumns as $column) {
         $field = $trunkFieldsByName[$column];
         $control = $renderTrunkControl(
@@ -82,8 +85,9 @@ $renderTrunkRow = static function (
     return $html . '</tr>';
 };
 ?>
-<link rel="stylesheet" href="/assets/newsic-trunks.css?v=1">
+<link rel="stylesheet" href="/assets/newsic-trunks.css?v=1.1">
 <script src="/assets/newsic-trunks.js?v=1" defer></script>
+<script src="/assets/newsic-trunk-delete.js?v=1" defer></script>
 <section class="panel newsic-card extensions-panel trunks-panel" id="troncos" data-trunks-panel>
     <div class="panel-heading newsic-card-head extensions-card-head">
         <div class="newsic-card-title">
@@ -94,6 +98,12 @@ $renderTrunkRow = static function (
             <div class="extensions-toolbar trunks-toolbar">
                 <button type="button" class="button button-primary" data-trunk-toggle aria-controls="trunk-rows">Novo tronco</button>
                 <button type="button" class="button button-primary" data-trunk-save>Salvar</button>
+                <form id="trunk-delete-form" data-trunk-delete-form action="/newsic/<?= h($instance['id']) ?>/troncos/excluir" method="post">
+                    <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
+                    <input type="hidden" name="action" value="preview">
+                    <button class="button button-secondary" type="submit" <?= $section['records'] === [] ? 'disabled' : '' ?>>Excluir</button>
+                    <span class="field-help" data-trunk-selection-status role="status" hidden>0 selecionado(s)</span>
+                </form>
             </div>
         <?php endif; ?>
         <span class="newsic-card-count"><?= h($section['record_count']) ?> <?= h($trunkCountLabel) ?></span>
@@ -102,7 +112,7 @@ $renderTrunkRow = static function (
         <?php if ($section['records'] === [] && !$trunkNewState): ?><div class="empty-inline">Nenhum tronco cadastrado.</div><?php endif; ?>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Lista de troncos; role horizontalmente para ver todos os campos">
             <table class="data-table extensions-table trunks-table">
-                <thead><tr><?php foreach ($trunkColumns as $trunkColumn): ?><th scope="col"><?= h($trunkFieldsByName[$trunkColumn]['label']) ?></th><?php endforeach; ?></tr></thead>
+                <thead><tr><th scope="col"><input type="checkbox" data-trunk-select-all aria-label="Selecionar todos os troncos exibidos"></th><?php foreach ($trunkColumns as $trunkColumn): ?><th scope="col"><?= h($trunkFieldsByName[$trunkColumn]['label']) ?></th><?php endforeach; ?></tr></thead>
                 <tbody id="trunk-rows">
                     <?php foreach ($section['records'] as $record): ?>
                         <?php
