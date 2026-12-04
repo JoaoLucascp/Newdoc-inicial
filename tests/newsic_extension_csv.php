@@ -49,4 +49,12 @@ $assert(
     'permissões aceitam Sim/Não, 1/0 e X/-'
 );
 
+$batchJs = (string) file_get_contents(dirname(__DIR__) . '/public/assets/newsic-extensions.js');
+$assert(
+    str_contains($batchJs, "redirect: 'manual'")
+    && str_contains($batchJs, "response.type === 'opaqueredirect'")
+    && !str_contains($batchJs, 'response.redirected'),
+    'envio do lote não segue o redirect, preservando a mensagem de sucesso'
+);
+
 echo "OK: CSV de ramais, preservação de senha e rejeição de entradas inválidas.\n";
