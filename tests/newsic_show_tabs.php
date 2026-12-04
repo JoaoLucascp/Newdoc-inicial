@@ -438,6 +438,30 @@ try {
         && str_contains($emptyExtensionsHtml, 'data-extension-save'),
         'grade e ações permanecem disponíveis quando a instância ainda não possui ramais'
     );
+    $batchJs = (string) file_get_contents(dirname(__DIR__) . '/public/assets/newsic-extensions.js');
+    $importView = (string) file_get_contents(dirname(__DIR__) . '/resources/views/newsic/import.php');
+    $assert(
+        str_contains($html, 'data-extension-batch-open')
+        && str_contains($html, 'data-batch-url="/newsic/1/ramais/lote"'),
+        'botão Cadastrar Lote abre o modal com a URL do lote'
+    );
+    $assert(
+        substr_count($importView, 'name="action"') === 3
+        && str_contains($importView, 'data-batch-upload-form')
+        && str_contains($importView, 'data-batch-confirm-form')
+        && str_contains($importView, 'data-batch-cancel-form'),
+        'formulários do lote usam campo action e ganchos do modal'
+    );
+    $assert(
+        str_contains($batchJs, "form.getAttribute('action')")
+        && !str_contains($batchJs, 'new URL(form.action'),
+        'JS lê o atributo action, não a propriedade sombreada pelo campo action'
+    );
+    $assert(
+    str_contains($batchJs, "document.addEventListener('submit'")
+    && str_contains($batchJs, 'dialog.contains(form)'),
+    'envios do modal são sempre interceptados'
+    );
     echo "OK: abas Newsic, agrupamento de seções, ações de ramais e retorno da validação.\n";
 } finally {
     $_SESSION = $sessionBefore;

@@ -208,19 +208,27 @@ document.addEventListener('change', (event) => {
         }
     });
 
-    dialog.addEventListener('submit', async (event) => {
+    document.addEventListener('submit', async (event) => {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement) || !form.matches(
-            '[data-batch-upload-form], [data-batch-confirm-form], [data-batch-cancel-form]'
-        )) return;
+        if (!(form instanceof HTMLFormElement) || !dialog.contains(form)) return;
         event.preventDefault();
+        if (!form.matches('[data-batch-upload-form], [data-batch-confirm-form], [data-batch-cancel-form]')) return;
         if (busy || !form.reportValidity()) return;
 
-        const action = new URL(form.action, window.location.origin);
-        if (action.origin !== window.location.origin || action.pathname !== expectedPath || form.method.toLowerCase() !== 'post') {
+        let action = null;
+        try {
+            action = new URL(form.getAttribute('action') || '', window.location.origin);
+        } catch {
+            action = null;
+        }
+        const method = (form.getAttribute('method') || 'get').toLowerCase();
+        if (!action || action.origin !== window.location.origin
+            || action.pathname !== expectedPath || method !== 'post') {
             showModalError('O endereço do formulário não é válido. Atualize a página e tente novamente.');
             return;
         }
+        // ... restante igual (busy, fetch, renderSubmissionState)
+    }, true);
 
         busy = true;
         closeButton.disabled = true;

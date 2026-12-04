@@ -40,4 +40,13 @@ $reject("Ramal;Senha\n;segredo-ficticio\n");
 $reject("Ramal;Senha\n2001;\0\n");
 $reject("Ramal\n" . implode("\n", range(1, 1001)) . "\n");
 $reject(str_repeat('x', 2097153));
+
+$rows = NewsicExtensionCsv::parse("Ramal;Gravação;LOF;LOC;DDF;DDC;DDI;SRV\n2001;Sim;x;X;-;1;0;Não\n");
+$assert(
+    $rows[0]['call_recording'] === 1 && $rows[0]['permission_lof'] === 1 && $rows[0]['permission_loc'] === 1
+    && $rows[0]['permission_ddf'] === 0 && $rows[0]['permission_ddc'] === 1
+    && $rows[0]['permission_ddi'] === 0 && $rows[0]['permission_srv'] === 0,
+    'permissões aceitam Sim/Não, 1/0 e X/-'
+);
+
 echo "OK: CSV de ramais, preservação de senha e rejeição de entradas inválidas.\n";

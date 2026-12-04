@@ -21,7 +21,7 @@ $extensionColumnLabels = [
 $permissionFields = ['permission_lof', 'permission_loc', 'permission_ddf', 'permission_ddc', 'permission_ddi', 'permission_srv'];
 ?>
 <link rel="stylesheet" href="/assets/newsic-extensions.css?v=7">
-<script src="/assets/newsic-extensions.js?v=5" defer></script>
+<script src="/assets/newsic-extensions.js?v=6" defer></script>
 <script src="/assets/newsic-extension-selection.js?v=2" defer></script>
 <section class="panel newsic-card extensions-panel" id="ramais">
     <div class="panel-heading newsic-card-head extensions-card-head">

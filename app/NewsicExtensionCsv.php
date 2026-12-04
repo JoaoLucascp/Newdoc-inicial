@@ -83,8 +83,10 @@ final class NewsicExtensionCsv
                 if ($row['ip_address'] !== '' && filter_var($row['ip_address'], FILTER_VALIDATE_IP) === false) self::invalid($record, 'IP inválido');
                 foreach (self::FLAGS as $field) {
                     $flag = self::normalize($row[$field]);
-                    if (!in_array($flag, ['', '0', '1', 'sim', 'nao'], true)) self::invalid($record, 'marcação inválida; use Sim, Não, 1 ou 0');
-                    $row[$field] = in_array($flag, ['1', 'sim'], true) ? 1 : 0;
+                    if (!in_array($flag, ['', '0', '1', 'sim', 'nao', 'x', '-'], true)) {
+                        self::invalid($record, 'marcação inválida; use Sim, Não, 1, 0, X ou -');
+                    }
+                    $row[$field] = in_array($flag, ['1', 'sim', 'x'], true) ? 1 : 0;
                 }
                 $row['status'] = $row['status'] === '' ? 'ativo' : self::normalize($row['status']);
                 if (!in_array($row['status'], ['ativo', 'inativo', 'manutencao'], true)) self::invalid($record, 'Status inválido');
