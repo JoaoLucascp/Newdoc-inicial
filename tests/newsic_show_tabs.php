@@ -37,6 +37,7 @@ try {
     $extensionCipher = CredentialCipher::encrypt('senha-ramal-atual');
     $pdo->exec("INSERT INTO newsic_extensions (id,newsic_instance_id,extension_number,registration_password_encrypted,status,created_at,updated_at) VALUES (1,1,'2001','$extensionCipher','ativo','$timestamp','$timestamp')");
     $pdo->exec("INSERT INTO newsic_extensions (id,newsic_instance_id,extension_number,status,created_at,updated_at) VALUES (2,1,'2002','ativo','$timestamp','$timestamp')");
+    $pdo->exec("INSERT INTO newsic_trunks (id,newsic_instance_id,pilot_number,trunk_type,carrier,receives_calls,channel_quantity,ddrs,status,notes,created_at,updated_at) VALUES (1,1,'2733727000','sip','MEGALINK',1,20,'15','ativo','Teste','$timestamp','$timestamp')");
 
     $controller = new NewsicController($pdo);
     $html = $controller->show(1)->body;
@@ -269,10 +270,11 @@ try {
 
     $assert(
         str_contains($html, 'data-newsic-add-toggle')
-        && str_contains($html, 'aria-controls="newsic-add-1-trunks"')
-        && str_contains($html, 'id="newsic-add-1-trunks"')
+        && str_contains($html, 'aria-controls="newsic-add-1-ura_options"')
+        && str_contains($html, 'id="newsic-add-1-ura_options"')
+        && !str_contains($html, 'aria-controls="newsic-add-1-trunks"')
         && !str_contains($html, 'class="section-number"'),
-        'ações de inclusão nos cabeçalhos sem badges numéricas soltas'
+        'ações de inclusão nos cabeçalhos sem badges numéricas soltas; Troncos usa a grade editável'
     );
     $assert(
         strrpos($html, '</section>') < strrpos($html, '</div>'),
@@ -291,7 +293,7 @@ try {
         && str_contains($html, 'name="notes"')
         && str_contains($html, 'data-extension-flag')
         && str_contains($html, 'data-extension-save')
-        && substr_count($html, '>Salvar</button>') === 1
+        && substr_count($html, '>Salvar</button>') === 2
         && !str_contains($html, 'extension-save-button')
         && !str_contains($html, 'Editar ramal')
         && str_contains($html, 'Cadastrar Lote')
@@ -300,7 +302,7 @@ try {
         && !str_contains($html, 'Atualizar lista')
         && !str_contains($html, '<h2>Ramais</h2><p>')
         && str_contains($html, 'data-extension-selection-status role="status" hidden>0 selecionado(s)</span>'),
-        'barra e cabeçalho de ramais sem atualização, com contador selecionado inicialmente oculto'
+        'barra e cabeçalho de ramais sem atualização, com contador selecionado inicialmente oculto (Salvar de Ramais e de Troncos)'
     );
     $extensionsTableStart = strpos($html, '<table class="data-table extensions-table">');
     $extensionsTableEnd = $extensionsTableStart === false ? false : strpos($html, '</table>', $extensionsTableStart);
@@ -438,6 +440,164 @@ try {
         && str_contains($emptyExtensionsHtml, 'data-extension-save'),
         'grade e ações permanecem disponíveis quando a instância ainda não possui ramais'
     );
+
+    $trunkPageHtml = $controller->show(1)->body;
+    $trunkTabStart = strpos($trunkPageHtml, 'id="newsic-panel-trunks-ura"');
+    $trunkTabEnd = strpos($trunkPageHtml, 'id="newsic-panel-routes-networks"');
+    $trunkTab = $trunkTabStart === false || $trunkTabEnd === false
+        ? ''
+        : substr($trunkPageHtml, $trunkTabStart, $trunkTabEnd - $trunkTabStart);
+    $trunkPanelStart = strpos($trunkTab, 'data-trunks-panel');
+    $trunkPanelEnd = $trunkPanelStart === false ? false : strpos($trunkTab, '</section>', $trunkPanelStart);
+    $trunkPanelHtml = $trunkPanelStart === false || $trunkPanelEnd === false
+        ? ''
+        : substr($trunkTab, $trunkPanelStart, $trunkPanelEnd - $trunkPanelStart);
+    $trunkHeaderStart = strpos($trunkPanelHtml, 'class="panel-heading newsic-card-head extensions-card-head"');
+    $trunkToolbarStart = strpos($trunkPanelHtml, 'class="extensions-toolbar trunks-toolbar"');
+    $trunkTableStart = strpos($trunkPanelHtml, '<table class="data-table extensions-table trunks-table">');
+    $trunkTableEnd = $trunkTableStart === false ? false : strpos($trunkPanelHtml, '</table>', $trunkTableStart);
+    $trunkTable = $trunkTableStart === false || $trunkTableEnd === false
+        ? ''
+        : substr($trunkPanelHtml, $trunkTableStart, $trunkTableEnd - $trunkTableStart);
+    $assert(
+        $trunkPanelHtml !== ''
+        && $trunkHeaderStart !== false
+        && $trunkToolbarStart !== false
+        && $trunkTableStart !== false
+        && $trunkHeaderStart < $trunkToolbarStart
+        && $trunkToolbarStart < $trunkTableStart
+        && preg_match(
+            '/<button\b[^>]*data-trunk-toggle[^>]*>Novo tronco<\/button>\s*<button\b[^>]*data-trunk-save[^>]*>Salvar<\/button>/',
+            $trunkPanelHtml
+        ) === 1
+        && str_contains($trunkPanelHtml, '<span class="newsic-card-count">1 tronco</span>')
+        && !str_contains($trunkPanelHtml, 'registro(s)')
+        && !str_contains($trunkPanelHtml, 'Salvar registro')
+        && !str_contains($trunkPanelHtml, '<details')
+        && !str_contains($trunkPanelHtml, '<h2>Troncos</h2><p>'),
+        'cabeçalho de troncos com Novo tronco, Salvar e contador à direita, sem Salvar registro por item'
+    );
+    $assert(
+        $trunkTable !== ''
+        && substr_count($trunkTable, 'data-trunk-row-form') === 1
+        && str_contains($trunkTable, 'id="trunk-row-1"')
+        && str_contains($trunkTable, 'name="section" value="trunks"')
+        && str_contains($trunkTable, 'name="record_id" value="1"')
+        && str_contains($trunkTable, 'action="/newsic/1/dados"')
+        && str_contains($trunkTable, '>Número piloto</th>')
+        && str_contains($trunkTable, '>Tipo</th>')
+        && str_contains($trunkTable, '>Operadora</th>')
+        && str_contains($trunkTable, '>Recebe chamadas</th>')
+        && str_contains($trunkTable, '>Quantidade de canais</th>')
+        && str_contains($trunkTable, '>DDRs</th>')
+        && str_contains($trunkTable, '>Status</th>')
+        && str_contains($trunkTable, '>Observações</th>')
+        && str_contains($trunkTable, 'value="2733727000"')
+        && str_contains($trunkTable, 'value="MEGALINK"')
+        && str_contains($trunkTable, '<option value="sip" selected>SIP</option>')
+        && str_contains($trunkTable, '<option value="1" selected>Sim</option>')
+        && str_contains($trunkTable, 'value="20"')
+        && str_contains($trunkTable, '>15</textarea>')
+        && str_contains($trunkTable, '<option value="ativo" selected>Ativo</option>')
+        && str_contains($trunkTable, '>Teste</textarea>'),
+        'tabela de troncos com todos os campos e valores atuais editáveis na linha'
+    );
+    foreach (['pilot_number' => 'input', 'trunk_type' => 'select', 'carrier' => 'input', 'receives_calls' => 'select', 'channel_quantity' => 'input', 'ddrs' => 'textarea', 'status' => 'select', 'notes' => 'textarea'] as $trunkFieldName => $trunkTag) {
+        $trunkFieldPattern = '/<' . $trunkTag . '\b(?=[^>]*\bname="' . $trunkFieldName . '")(?=[^>]*\bform="trunk-row-1")[^>]*>/';
+        $assert(preg_match($trunkFieldPattern, $trunkTable) === 1, 'campo do tronco associado à linha editável: ' . $trunkFieldName);
+    }
+    $trunkTemplateStart = strpos($trunkPanelHtml, '<template data-trunk-row-template>');
+    $trunkTemplateEnd = $trunkTemplateStart === false ? false : strpos($trunkPanelHtml, '</template>', $trunkTemplateStart);
+    $trunkTemplate = $trunkTemplateStart === false || $trunkTemplateEnd === false
+        ? ''
+        : substr($trunkPanelHtml, $trunkTemplateStart, $trunkTemplateEnd - $trunkTemplateStart);
+    $assert(
+        $trunkTemplate !== ''
+        && str_contains($trunkTemplate, 'id="trunk-row-__ROW__"')
+        && str_contains($trunkTemplate, 'action="/newsic/1/dados"')
+        && str_contains($trunkTemplate, 'name="section" value="trunks"')
+        && str_contains($trunkTemplate, 'name="record_id" value=""')
+        && str_contains($trunkTemplate, 'id="trunk-new-__ROW__-pilot_number"')
+        && str_contains($trunkTemplate, 'form="trunk-row-__ROW__"')
+        && str_contains($trunkTemplate, 'name="trunk_type"')
+        && str_contains($trunkTemplate, 'name="carrier"')
+        && str_contains($trunkTemplate, 'name="receives_calls"')
+        && str_contains($trunkTemplate, 'name="channel_quantity"')
+        && str_contains($trunkTemplate, 'name="ddrs"')
+        && str_contains($trunkTemplate, 'name="notes"')
+        && str_contains($trunkTemplate, '<option value="ativo" selected>Ativo</option>')
+        && str_contains($trunkPanelHtml, 'id="trunk-rows"')
+        && str_contains($trunkPanelHtml, 'data-trunk-feedback'),
+        'modelo de nova linha de tronco com todos os campos'
+    );
+    $assert(
+        str_contains($trunkTab, 'Opções de URA')
+        && str_contains($trunkTab, 'aria-controls="newsic-add-1-ura_options"')
+        && str_contains($trunkTab, 'Adicionar registro')
+        && str_contains($trunkTab, '/assets/newsic-trunks.css?v=1')
+        && str_contains($trunkTab, '/assets/newsic-trunks.js?v=1'),
+        'seção de URA permanece inalterada e os assets de troncos são carregados'
+    );
+    $trunkJs = (string) file_get_contents(dirname(__DIR__) . '/public/assets/newsic-trunks.js');
+    $assert(
+        is_file(dirname(__DIR__) . '/public/assets/newsic-trunks.css')
+        && str_contains($trunkJs, 'data-trunk-row-form')
+        && str_contains($trunkJs, "redirect: 'manual'")
+        && str_contains($trunkJs, 'opaqueredirect')
+        && str_contains($trunkJs, "form.getAttribute('action')"),
+        'JS dos troncos salva por linha sem seguir o redirect'
+    );
+
+    $_POST = [
+        'section' => 'trunks',
+        'record_id' => '1',
+        'pilot_number' => '2733727000',
+        'trunk_type' => 'sip_trunk',
+        'carrier' => 'OPERADORA-NOVA',
+        'receives_calls' => '0',
+        'channel_quantity' => '30',
+        'ddrs' => '20',
+        'status' => 'manutencao',
+        'notes' => 'Atualizado',
+    ];
+    $savedTrunk = $controller->saveChild(1);
+    $trunkRow = $pdo->query(
+        'SELECT trunk_type, carrier, receives_calls, channel_quantity, ddrs, status, notes FROM newsic_trunks WHERE id = 1'
+    )->fetch(PDO::FETCH_ASSOC);
+    $assert(
+        $savedTrunk->status === 303
+        && $trunkRow['trunk_type'] === 'sip_trunk'
+        && $trunkRow['carrier'] === 'OPERADORA-NOVA'
+        && (int) $trunkRow['receives_calls'] === 0
+        && (int) $trunkRow['channel_quantity'] === 30
+        && (string) $trunkRow['ddrs'] === '20'
+        && $trunkRow['status'] === 'manutencao'
+        && $trunkRow['notes'] === 'Atualizado',
+        'edição na linha persiste todos os campos do tronco pelo endpoint existente'
+    );
+
+    $_POST = ['section' => 'trunks', 'record_id' => '', 'pilot_number' => '2733727001'];
+    $createdTrunk = $controller->saveChild(1);
+    $trunkCount = (int) $pdo->query('SELECT COUNT(*) FROM newsic_trunks WHERE newsic_instance_id = 1')->fetchColumn();
+    $assert(
+        $createdTrunk->status === 303
+        && $trunkCount === 2
+        && (int) $pdo->query("SELECT COUNT(*) FROM newsic_trunks WHERE pilot_number = '2733727001'")->fetchColumn() === 1,
+        'nova linha de tronco cria somente o registro enviado'
+    );
+
+    $_POST = ['section' => 'trunks', 'record_id' => '', 'pilot_number' => '', 'carrier' => 'OPERADORA-ERRO'];
+    $invalidTrunk = $controller->saveChild(1);
+    $assert(
+        $invalidTrunk->status === 422
+        && str_contains($invalidTrunk->body, 'data-active-tab="trunks-ura"')
+        && str_contains($invalidTrunk->body, 'data-trunk-row-template')
+        && str_contains($invalidTrunk->body, 'id="trunk-rows"')
+        && str_contains($invalidTrunk->body, 'extension-new-row')
+        && str_contains($invalidTrunk->body, 'OPERADORA-ERRO'),
+        'erro de tronco reabre a aba com a grade, o modelo e a linha nova preenchida'
+    );
+
     $batchJs = (string) file_get_contents(dirname(__DIR__) . '/public/assets/newsic-extensions.js');
     $importView = (string) file_get_contents(dirname(__DIR__) . '/resources/views/newsic/import.php');
     $assert(
@@ -462,7 +622,7 @@ try {
     && str_contains($batchJs, 'dialog.contains(form)'),
     'envios do modal são sempre interceptados'
     );
-    echo "OK: abas Newsic, agrupamento de seções, ações de ramais e retorno da validação.\n";
+    echo "OK: abas Newsic, agrupamento de seções, ações de ramais, grade editável de troncos e retorno da validação.\n";
 } finally {
     $_SESSION = $sessionBefore;
     $_POST = $postBefore;
