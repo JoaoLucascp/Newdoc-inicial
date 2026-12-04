@@ -1,0 +1,10 @@
+.trunks-panel .extensions-table.trunks-table { min-width: 1040px; }
+.trunks-table th, .trunks-table td { vertical-align: top; }
+.trunks-table td:first-child .extension-inline-input { min-width: 140px; }
+.trunks-table select.extension-inline-input { height: 32px; min-height: 32px; padding: 0 26px 0 8px; }
+.trunks-table input[type="number"].extension-inline-input { min-width: 90px; }
+.trunks-table .extension-notes-input { min-height: 32px; }
+.trunks-table .extension-new-row .extension-inline-input { background: #fff; }
+@media (max-width: 600px) {
+    .trunks-panel .extensions-table.trunks-table { min-width: 900px; }
+}
