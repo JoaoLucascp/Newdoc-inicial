@@ -108,7 +108,6 @@ document.addEventListener('change', (event) => {
     dialog.append(header, status, content);
     document.body.append(dialog);
 
-    const instancePath = `/newsic/${instanceMatch[1]}`;
     let loadingController = null;
     let busy = false;
 
@@ -244,13 +243,14 @@ document.addEventListener('change', (event) => {
                 body: new FormData(form),
                 credentials: 'same-origin',
                 cache: 'no-store',
+                redirect: 'manual',
             });
-            const responseUrl = new URL(response.url);
-            if (response.redirected && responseUrl.pathname === instancePath) {
+            if (response.type === 'opaqueredirect') {
                 dialog.close();
                 window.location.reload();
                 return;
             }
+            const responseUrl = new URL(response.url);
             const page = new DOMParser().parseFromString(await response.text(), 'text/html');
             if (responseUrl.pathname !== expectedPath || !renderSubmissionState(page)) {
                 showModalError('Não foi possível concluir o lote. O formulário e o arquivo selecionado foram mantidos; revise e tente novamente.');
