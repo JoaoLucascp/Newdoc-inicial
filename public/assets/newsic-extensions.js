@@ -227,8 +227,6 @@ document.addEventListener('change', (event) => {
             showModalError('O endereço do formulário não é válido. Atualize a página e tente novamente.');
             return;
         }
-        // ... restante igual (busy, fetch, renderSubmissionState)
-    }, true);
 
         busy = true;
         closeButton.disabled = true;
@@ -267,5 +265,5 @@ document.addEventListener('change', (event) => {
             content.removeAttribute('aria-busy');
             content.querySelectorAll('button[type="submit"]').forEach((button) => { button.disabled = false; });
         }
-    });
+    }, true);
 })();
