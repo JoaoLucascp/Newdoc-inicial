@@ -28,6 +28,8 @@ try {
         '002_newsic_schema.sql',
         '003_newbot_schema.sql',
         '004_newbot_management.sql',
+        '005_newsic_routing_fields.sql',
+        '006_newsic_network_details.sql',
     ];
 
     expect(
@@ -277,6 +279,11 @@ try {
         'newbot_create_children.php',
         'newbot_create_page.php',
         'audit_search.php',
+        'settings_page.php',
+        'company_services.php',
+        'newsic_show_tabs.php',
+        'newsic_routing_fields.php',
+        'newsic_network_fields.php',
     ] as $suite) {
         $process = proc_open(
             [PHP_BINARY, __DIR__ . DIRECTORY_SEPARATOR . $suite],

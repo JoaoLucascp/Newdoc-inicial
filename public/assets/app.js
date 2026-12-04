@@ -4,19 +4,107 @@ document.querySelectorAll('[data-sidebar-toggle]').forEach((toggle) => {
         const sidebar = document.getElementById('sidebar');
         const isOpen = sidebar.classList.toggle('is-open');
         document.body.classList.toggle('sidebar-open', isOpen);
-        document.querySelectorAll('[aria-controls="sidebar"]').forEach((button) => button.setAttribute('aria-expanded', String(isOpen)));
+        document.querySelectorAll('[data-sidebar-toggle][aria-controls="sidebar"]').forEach((button) => button.setAttribute('aria-expanded', String(isOpen)));
     });
 });
+const readSidebarPreference = (key, fallback) => {
+    try {
+        return localStorage.getItem(key) ?? fallback;
+    } catch (error) {
+        console.warn('Não foi possível ler a preferência da barra lateral.', error);
+        return fallback;
+    }
+};
+const writeSidebarPreference = (key, value) => {
+    try {
+        localStorage.setItem(key, value);
+    } catch (error) {
+        console.warn('Não foi possível salvar a preferência da barra lateral.', error);
+    }
+};
 (() => {
-    const closers = [];
+    const shell = document.querySelector('.app-shell');
+    const sidebar = document.getElementById('sidebar');
+    const collapseButton = document.querySelector('[data-sidebar-collapse]');
+    if (!shell || !sidebar || !(collapseButton instanceof HTMLButtonElement)) return;
+
+    const modeKey = 'newdoc-sidebar-mode';
+    const collapsedKey = 'newdoc-sidebar-collapsed';
+    let mode = readSidebarPreference(modeKey, 'manual');
+    if (mode !== 'auto' && mode !== 'manual') mode = 'manual';
+    let manuallyCollapsed = readSidebarPreference(collapsedKey, 'false') === 'true';
+
+    const updateSidebar = () => {
+        const autoMode = mode === 'auto';
+        const collapsed = autoMode || manuallyCollapsed;
+        shell.classList.toggle('sidebar-auto', autoMode);
+        shell.classList.toggle('sidebar-is-collapsed', collapsed);
+        collapseButton.setAttribute('aria-expanded', String(!collapsed));
+        collapseButton.setAttribute('aria-label', collapsed ? 'Expandir menu' : 'Recolher menu');
+        collapseButton.title = collapsed ? 'Expandir menu' : 'Recolher menu';
+    };
+
+    window.addEventListener('newdoc:sidebar-mode-change', (event) => {
+        const selectedMode = event.detail && event.detail.mode;
+        if (selectedMode !== 'auto' && selectedMode !== 'manual') return;
+        mode = selectedMode;
+        if (mode === 'manual') manuallyCollapsed = false;
+        updateSidebar();
+    });
+    collapseButton.addEventListener('click', () => {
+        if (mode !== 'manual') return;
+        manuallyCollapsed = !manuallyCollapsed;
+        writeSidebarPreference(collapsedKey, String(manuallyCollapsed));
+        updateSidebar();
+    });
+    sidebar.addEventListener('click', (event) => {
+        if (mode !== 'manual' || !manuallyCollapsed || !window.matchMedia('(min-width: 761px)').matches) return;
+        if (!(event.target instanceof Element)
+            || event.target.closest('a, button, input, select, textarea, [role="button"]')) return;
+        manuallyCollapsed = false;
+        writeSidebarPreference(collapsedKey, 'false');
+        updateSidebar();
+    });
+    updateSidebar();
+})();
+(() => {
+    const modeButtons = document.querySelectorAll('[data-sidebar-mode]');
+    if (modeButtons.length === 0) return;
+
+    const modeKey = 'newdoc-sidebar-mode';
+    const collapsedKey = 'newdoc-sidebar-collapsed';
+    let mode = readSidebarPreference(modeKey, 'manual');
+    if (mode !== 'auto' && mode !== 'manual') mode = 'manual';
+
+    const updateModeButtons = () => {
+        modeButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.sidebarMode === mode)));
+    };
+    modeButtons.forEach((button) => {
+        button.addEventListener('click', (event) => {
+            const selectedMode = button.dataset.sidebarMode;
+            if (selectedMode !== 'auto' && selectedMode !== 'manual') return;
+            mode = selectedMode;
+            writeSidebarPreference(modeKey, mode);
+            if (mode === 'manual') writeSidebarPreference(collapsedKey, 'false');
+            updateModeButtons();
+            window.dispatchEvent(new CustomEvent('newdoc:sidebar-mode-change', { detail: { mode } }));
+            if (mode === 'auto' && event.detail > 0) button.blur();
+        });
+    });
+    updateModeButtons();
+})();
+(() => {
     document.querySelectorAll('[data-credential]').forEach((box) => {
         const field = box.closest('.form-field');
-        const input = field?.querySelector('input[type="password"]');
         const button = box.querySelector('[data-credential-toggle]');
-        if (!input || !button) return;
+        const inputId = button?.getAttribute('aria-controls');
+        const input = inputId ? document.getElementById(inputId) : null;
+        if (!field || !input || !field.contains(input) || !button) return;
         const message = box.nextElementSibling;
         const name = input.name;
-        let dirty = false, pending = null, timer = null;
+        const unchangedValue = input.value;
+        const changedInput = field.querySelector(`input[name="${name}_changed"]`);
+        let dirty = false, pending = null;
         box.prepend(input);
         input.style.paddingRight = '48px';
         input.placeholder = '********';
@@ -31,36 +119,23 @@ document.querySelectorAll('[data-sidebar-toggle]').forEach((toggle) => {
         const close = () => {
             pending?.abort();
             pending = null;
-            clearTimeout(timer);
             input.type = 'password';
-            if (!dirty) { input.value = ''; input.name = name; }
+            if (!dirty) { input.value = unchangedValue; input.name = name; }
             button.disabled = false;
             icons(false);
         };
-        closers.push(close);
-        input.addEventListener('beforeinput', () => {
-            if (!dirty && !input.hasAttribute('name')) {
-                input.value = '';
-                input.name = name;
-            }
-        });
         input.addEventListener('input', () => {
             pending?.abort();
             pending = null;
-            clearTimeout(timer);
             dirty = true;
             input.name = name;
+            if (changedInput) changedInput.value = '1';
             button.disabled = false;
         });
-        field.closest('form')?.addEventListener('submit', () => {
-            if (!dirty) close();
-        });
-        field.closest('form')?.addEventListener('reset', () => { dirty = false; close(); });
         button.addEventListener('click', async () => {
             if (input.type === 'text') { close(); return; }
             if (dirty) {
                 input.type = 'text'; icons(true);
-                timer = setTimeout(close, 30000);
                 return;
             }
             if (pending) return;
@@ -86,7 +161,6 @@ document.querySelectorAll('[data-sidebar-toggle]').forEach((toggle) => {
                 data.value = '';
                 input.type = 'text';
                 icons(true);
-                timer = setTimeout(close, 30000);
             } catch {
                 if (!controller.signal.aborted && message) message.textContent = 'Não foi possível consultar a credencial. Verifique sua sessão e tente novamente.';
             } finally {
@@ -95,9 +169,6 @@ document.querySelectorAll('[data-sidebar-toggle]').forEach((toggle) => {
             }
         });
     });
-    const closeAll = () => closers.forEach((close) => close());
-    document.addEventListener('visibilitychange', () => { if (document.hidden) closeAll(); });
-    window.addEventListener('pagehide', closeAll);
 })();
 
 (() => {

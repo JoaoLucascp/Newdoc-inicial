@@ -106,11 +106,20 @@ final class NewsicController
             'label' => 'Direcionamentos',
             'summary_field' => 'number',
             'fields' => [
-                'ipo' => ['label' => 'IPO', 'type' => 'text', 'max' => 120],
                 'number' => ['label' => 'Número', 'type' => 'text', 'max' => 80],
                 'name' => ['label' => 'Nome', 'type' => 'text', 'max' => 160],
-                'forwarding' => ['label' => 'Transbordo', 'type' => 'text', 'max' => 500],
-                'recording' => ['label' => 'Gravação', 'type' => 'text', 'max' => 500],
+                'forwarding' => [
+                    'label' => 'Transbordo',
+                    'type' => 'select',
+                    'options' => ['sim' => 'Sim', 'nao' => 'Não'],
+                    'default' => 'nao',
+                ],
+                'recording' => [
+                    'label' => 'Gravação',
+                    'type' => 'select',
+                    'options' => ['sim' => 'Sim', 'nao' => 'Não'],
+                    'default' => 'nao',
+                ],
                 'destination' => ['label' => 'Destino', 'type' => 'text', 'max' => 500],
                 'notes' => ['label' => 'Observações', 'type' => 'textarea', 'max' => 2000],
             ],
@@ -120,18 +129,66 @@ final class NewsicController
             'label' => 'Redes',
             'summary_field' => 'network_type',
             'fields' => [
-                'gateway' => ['label' => 'Gateway', 'type' => 'ip', 'max' => 45],
+                'device_ip' => ['label' => 'IP do dispositivo', 'type' => 'ip', 'max' => 45],
+                'device_name' => ['label' => 'Nome', 'type' => 'text', 'max' => 160],
+                'device_password' => [
+                    'label' => 'Senha',
+                    'type' => 'secret',
+                    'column' => 'device_password_encrypted',
+                ],
+                'network_ip' => ['label' => 'IP da rede', 'type' => 'ip', 'max' => 45],
                 'network_type' => ['label' => 'Tipo de rede', 'type' => 'text', 'max' => 120],
-                'interface_ip' => ['label' => 'IP da interface', 'type' => 'ip', 'max' => 45],
-                'subnet_mask' => ['label' => 'Máscara de sub-rede', 'type' => 'ip', 'max' => 45],
-                'dns' => ['label' => 'DNS', 'type' => 'text', 'max' => 255],
+                'subnet_mask' => ['label' => 'Máscara de rede', 'type' => 'ip', 'max' => 45],
+                'dns' => ['label' => 'DNS da rede', 'type' => 'text', 'max' => 255],
+                'interface_ip' => ['label' => 'IP da placa', 'type' => 'ip', 'max' => 45],
+                'pabx_subnet_mask' => ['label' => 'Máscara de rede', 'type' => 'ip', 'max' => 45],
+                'gateway' => ['label' => 'IP do gateway', 'type' => 'ip', 'max' => 45],
                 'proxy_ip' => ['label' => 'IP do proxy', 'type' => 'ip', 'max' => 45],
                 'proxy_port' => ['label' => 'Porta do proxy', 'type' => 'text', 'max' => 20],
                 'proxy_type' => ['label' => 'Tipo do proxy', 'type' => 'text', 'max' => 80],
-                'audio_ip' => ['label' => 'IP de áudio', 'type' => 'ip', 'max' => 45],
-                'audio_subnet_mask' => ['label' => 'Máscara de áudio', 'type' => 'ip', 'max' => 45],
-                'audio_gateway' => ['label' => 'Gateway de áudio', 'type' => 'ip', 'max' => 45],
+                'audio_ip' => ['label' => 'IP da rede', 'type' => 'ip', 'max' => 45],
+                'audio_subnet_mask' => ['label' => 'Máscara de rede', 'type' => 'ip', 'max' => 45],
+                'audio_gateway' => ['label' => 'IP do gateway', 'type' => 'ip', 'max' => 45],
                 'notes' => ['label' => 'Observações', 'type' => 'textarea', 'max' => 2000],
+            ],
+            'field_groups' => [
+                [
+                    'key' => 'device-gateway',
+                    'title' => 'Gateway do dispositivo',
+                    'subtitle' => 'Identificação e credenciais do dispositivo.',
+                    'fields' => ['device_ip', 'device_name', 'device_password'],
+                ],
+                [
+                    'key' => 'network',
+                    'title' => 'Informações da rede',
+                    'subtitle' => 'Endereçamento e resolução da rede principal.',
+                    'fields' => ['network_ip', 'subnet_mask', 'dns', 'network_type'],
+                ],
+                [
+                    'key' => 'pabx',
+                    'title' => 'Informações da rede do PABX',
+                    'subtitle' => 'Endereço da placa e gateway do PABX.',
+                    'fields' => ['interface_ip', 'pabx_subnet_mask', 'gateway'],
+                ],
+                [
+                    'key' => 'proxy',
+                    'title' => 'Proxy de saída',
+                    'subtitle' => 'Configuração de acesso ao proxy.',
+                    'fields' => ['proxy_ip', 'proxy_port', 'proxy_type'],
+                ],
+                [
+                    'key' => 'audio',
+                    'title' => 'PABX: tráfego de áudio',
+                    'subtitle' => 'Endereçamento usado pelo tráfego de áudio.',
+                    'fields' => ['audio_ip', 'audio_subnet_mask', 'audio_gateway'],
+                ],
+                [
+                    'key' => 'notes',
+                    'title' => 'Observações',
+                    'subtitle' => 'Informações adicionais sobre a rede.',
+                    'fields' => ['notes'],
+                    'columns' => 1,
+                ],
             ],
         ],
     ];
@@ -212,7 +269,7 @@ final class NewsicController
             return View::render('errors/404', [], 404);
         }
 
-        return $this->renderInstanceForm($company, [], [], 'create');
+        return $this->renderInstanceForm($company, ['server_name' => 'Newsic'], []);
     }
 
     public function store(int $companyId): Response
@@ -227,7 +284,7 @@ final class NewsicController
 
         [$data, $values, $errors] = $this->validatedInstanceInput($companyId, null);
         if ($errors !== []) {
-            return $this->renderInstanceForm($company, $values, $errors, 'create', 422);
+            return $this->renderInstanceForm($company, $values, $errors, 422);
         }
 
         $now = date('Y-m-d H:i:s');
@@ -269,7 +326,6 @@ final class NewsicController
                     $company,
                     $values,
                     ['status' => 'Esta empresa já possui uma instância Newsic ativa.'],
-                    'create',
                     422
                 );
             }
@@ -334,6 +390,16 @@ final class NewsicController
         }
 
         $companyId = (int) $instance['company_id'];
+        $serverFormValues = $instance;
+        if (
+            ($formState['section'] ?? null) === 'server'
+            && is_array($formState['values'] ?? null)
+        ) {
+            $serverFormValues = array_replace($instance, $formState['values']);
+        }
+        $documents = $canManage
+            ? $this->newsicDocuments($companyId, (int) ($instance['source_document_id'] ?? 0))
+            : [];
         $sections = $this->loadChildSections($id, $canManage);
         if ($recordConsultation) {
             Audit::record($this->pdo, 'consulta', 'newsic_instances', $id, null, $companyId);
@@ -341,41 +407,14 @@ final class NewsicController
 
         return View::render('newsic/show', [
             'instance' => $instance,
+            'serverFormValues' => $serverFormValues,
+            'serverFieldErrors' => $formState['field_errors'] ?? [],
+            'documents' => $documents,
             'sections' => $sections,
             'errors' => $errors,
             'formState' => $formState,
             'canManage' => $canManage,
         ], $statusCode);
-    }
-
-    public function edit(int $id): Response
-    {
-        if (!Auth::canManage()) {
-            return View::render('errors/403', [], 403);
-        }
-        $statement = $this->pdo->prepare(
-            'SELECT n.id, n.company_id, n.server_name, n.internal_ip, n.external_ip,
-                    n.web_port, n.web_username,
-                    CASE WHEN n.web_password_encrypted IS NULL THEN 0 ELSE 1 END AS has_web_password,
-                    n.ssh_port, n.ssh_username,
-                    CASE WHEN n.ssh_password_encrypted IS NULL THEN 0 ELSE 1 END AS has_ssh_password,
-                    n.server_type, n.freemyip_link, n.software_version, n.documentation_path,
-                    n.status, n.notes, n.source_document_id, n.created_at, n.updated_at,
-                    c.name AS company_name
-             FROM newsic_instances n JOIN companies c ON c.id = n.company_id WHERE n.id = :id'
-        );
-        $statement->execute(['id' => $id]);
-        $instance = $statement->fetch();
-        if (!$instance) {
-            return View::render('errors/404', [], 404);
-        }
-
-        return $this->renderInstanceForm(
-            ['id' => $instance['company_id'], 'name' => $instance['company_name']],
-            $instance,
-            [],
-            'edit'
-        );
     }
 
     public function update(int $id): Response
@@ -394,29 +433,47 @@ final class NewsicController
 
         [$data, $values, $errors] = $this->validatedInstanceInput((int) $company['id'], $existing);
         if ($errors !== []) {
-            return $this->renderInstanceForm($company, $values + ['id' => $id], $errors, 'edit', 422);
+            return $this->show(
+                $id,
+                array_values($errors),
+                422,
+                false,
+                ['section' => 'server', 'values' => $values, 'field_errors' => $errors]
+            );
         }
 
         $now = date('Y-m-d H:i:s');
         $this->pdo->beginTransaction();
         try {
+            $instanceData = $data;
+            foreach (self::SECRET_COLUMNS as $column => $_field) {
+                unset($instanceData[$column]);
+            }
             $update = $this->pdo->prepare(
                 'UPDATE newsic_instances SET
                     server_name = :server_name, internal_ip = :internal_ip, external_ip = :external_ip,
                     web_port = :web_port, web_username = :web_username,
-                    web_password_encrypted = :web_password_encrypted, ssh_port = :ssh_port,
-                    ssh_username = :ssh_username, ssh_password_encrypted = :ssh_password_encrypted,
+                    ssh_port = :ssh_port, ssh_username = :ssh_username,
                     server_type = :server_type, freemyip_link = :freemyip_link,
                     software_version = :software_version, documentation_path = :documentation_path,
                     status = :status, notes = :notes, source_document_id = :source_document_id,
                     updated_at = :updated_at, updated_by = :updated_by
                  WHERE id = :id'
             );
-            $update->execute($data + [
+            $update->execute($instanceData + [
                 'updated_at' => $now,
                 'updated_by' => Auth::user()['id'],
                 'id' => $id,
             ]);
+            foreach (self::SECRET_COLUMNS as $column => $_field) {
+                if (($existing[$column] ?? null) === $data[$column]) {
+                    continue;
+                }
+                $credentialUpdate = $this->pdo->prepare(
+                    'UPDATE newsic_instances SET ' . $column . ' = :credential WHERE id = :id'
+                );
+                $credentialUpdate->execute(['credential' => $data[$column], 'id' => $id]);
+            }
             foreach ($data as $field => $value) {
                 if (($existing[$field] ?? null) !== $value) {
                     $isSensitive = isset(self::SECRET_COLUMNS[$field]);
@@ -437,12 +494,12 @@ final class NewsicController
                 $this->pdo->rollBack();
             }
             if ($this->isActiveInstanceConflict($exception)) {
-                return $this->renderInstanceForm(
-                    $company,
-                    $values + ['id' => $id],
-                    ['status' => 'Esta empresa já possui outra instância Newsic ativa.'],
-                    'edit',
-                    422
+                return $this->show(
+                    $id,
+                    ['Esta empresa já possui outra instância Newsic ativa.'],
+                    422,
+                    false,
+                    ['section' => 'server', 'values' => $values, 'field_errors' => ['status' => 'Esta empresa já possui outra instância Newsic ativa.']]
                 );
             }
 
@@ -602,7 +659,6 @@ final class NewsicController
         array $company,
         array $instance,
         array $errors,
-        string $mode,
         int $statusCode = 200
     ): Response {
         $documents = $this->newsicDocuments((int) $company['id'], (int) ($instance['source_document_id'] ?? 0));
@@ -612,7 +668,6 @@ final class NewsicController
             'instance' => $instance,
             'documents' => $documents,
             'errors' => $errors,
-            'mode' => $mode,
             'canManage' => Auth::canManage(),
         ], $statusCode);
     }
@@ -653,11 +708,21 @@ final class NewsicController
         foreach (['internal_ip', 'external_ip'] as $field) {
             $raw = $_POST[$field] ?? '';
             $value = is_string($raw) ? trim($raw) : '';
+            $maxLength = $field === 'external_ip' ? 500 : 45;
+            $validAddress = filter_var($value, FILTER_VALIDATE_IP) !== false;
+            $errorMessage = 'Informe um endereço IPv4 ou IPv6 válido.';
             if (!is_string($raw)) {
-                $errors[$field] = 'Informe um endereço IPv4 ou IPv6 válido.';
+                $errors[$field] = $errorMessage;
             }
-            if ($value !== '' && (!filter_var($value, FILTER_VALIDATE_IP) || strlen($value) > 45)) {
-                $errors[$field] = 'Informe um endereço IPv4 ou IPv6 válido.';
+            if ($field === 'external_ip' && $value !== '' && !$validAddress) {
+                $url = preg_match('#^https?://#i', $value) === 1 ? $value : 'https://' . $value;
+                $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+                $validAddress = in_array($scheme, ['http', 'https'], true)
+                    && filter_var($url, FILTER_VALIDATE_URL) !== false;
+                $errorMessage = 'Informe um IP ou link HTTP/HTTPS válido.';
+            }
+            if ($value !== '' && (!$validAddress || strlen($value) > $maxLength)) {
+                $errors[$field] = $errorMessage;
             }
             $data[$field] = $value === '' ? null : $value;
             $values[$field] = $value;
@@ -724,28 +789,45 @@ final class NewsicController
         $values['source_document_id'] = $sourceDocumentInput;
 
         foreach (self::SECRET_COLUMNS as $column => $field) {
-            $raw = $_POST[$field] ?? '';
-            unset($_POST[$field]);
+            $wasSubmitted = array_key_exists($field, $_POST);
+            $raw = $wasSubmitted ? $_POST[$field] : '';
+            $wasChanged = ($_POST[$field . '_changed'] ?? null) === '1';
+            unset($_POST[$field], $_POST[$field . '_changed']);
             if (!is_string($raw)) {
                 $errors[$field] = 'Informe um valor válido.';
                 $raw = '';
             }
-            $clear = ($_POST['clear_' . $field] ?? '') === '1';
-            $values['has_' . $field] = !empty($existing[$column]);
-            $values['clear_' . $field] = $clear ? '1' : '';
-            if ($raw !== '') {
-                $secretInputs[$column] = $raw;
+            $storedCredential = $existing[$column] ?? null;
+            $values['has_' . $field] = !empty($storedCredential);
+
+            if (!$wasSubmitted) {
+                $data[$column] = $storedCredential;
+                continue;
             }
-            if ($raw !== '' && $clear) {
-                $errors[$field] = 'Escolha entre substituir ou remover a credencial.';
-            }
-            if ($clear) {
+            if (trim($raw) === '') {
                 $data[$column] = null;
-            } elseif ($raw === '') {
-                $data[$column] = $existing[$column] ?? null;
-            } else {
-                $data[$column] = $existing[$column] ?? null;
+                continue;
             }
+            if (
+                !$wasChanged
+                && is_string($storedCredential)
+                && $storedCredential !== ''
+                && preg_match('/^\*+$/', trim($raw)) === 1
+            ) {
+                $data[$column] = $storedCredential;
+                continue;
+            }
+            if (
+                is_string($storedCredential)
+                && $storedCredential !== ''
+                && $this->credentialMatches($storedCredential, $raw)
+            ) {
+                $data[$column] = $storedCredential;
+                continue;
+            }
+
+            $secretInputs[$column] = $raw;
+            $data[$column] = $storedCredential;
         }
 
         if ($secretInputs !== []) {
@@ -771,6 +853,19 @@ final class NewsicController
         }
 
         return [$data, $values, $errors];
+    }
+
+    private function credentialMatches(string $encrypted, string $plaintext): bool
+    {
+        try {
+            return hash_equals(CredentialCipher::decrypt($encrypted), $plaintext);
+        } catch (RuntimeException $exception) {
+            error_log(
+                'Não foi possível comparar uma credencial Newsic existente; a senha informada será tratada como substituição. '
+                . $exception->getMessage()
+            );
+            return false;
+        }
     }
 
     private function validatedChildInput(array $definition, ?array $existing): array
@@ -902,6 +997,7 @@ final class NewsicController
                     'type' => $type,
                     'label' => $definition['label'],
                     'summary_field' => $definition['summary_field'],
+                    'field_groups' => $definition['field_groups'] ?? [],
                     'fields' => [],
                     'records' => [],
                     'record_count' => (int) $count->fetchColumn(),
@@ -929,6 +1025,7 @@ final class NewsicController
                 'type' => $type,
                 'label' => $definition['label'],
                 'summary_field' => $definition['summary_field'],
+                'field_groups' => $definition['field_groups'] ?? [],
                 'fields' => array_map(
                     static fn (string $name, array $field): array => ['name' => $name] + $field,
                     array_keys($definition['fields']),

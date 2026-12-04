@@ -21,7 +21,7 @@ try {
     $_SESSION = ['user' => ['id' => 1, 'name' => 'Técnico fictício', 'role' => 'technician']];
     $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $pdo->exec('PRAGMA foreign_keys = ON');
-    foreach (['001_initial_schema.sql', '002_newsic_schema.sql'] as $migration) {
+    foreach (['001_initial_schema.sql', '002_newsic_schema.sql', '006_newsic_network_details.sql'] as $migration) {
         $sql = file_get_contents(dirname(__DIR__) . '/database/migrations/' . $migration);
         if ($sql === false) throw new RuntimeException('Migration de teste indisponível.');
         $pdo->exec($sql);

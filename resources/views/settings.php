@@ -1,0 +1,27 @@
+<?php
+
+$title = 'Configurações';
+$active = 'settings';
+?>
+<div class="page-heading">
+    <div>
+        <span class="eyebrow">PREFERÊNCIAS DO SISTEMA</span>
+        <h1>Configurações</h1>
+        <p class="page-subtitle">Personalize o comportamento da barra lateral.</p>
+    </div>
+</div>
+<section class="panel">
+    <div class="panel-heading">
+        <div><h2>Barra lateral</h2><p>Escolha como deseja recolher e expandir o menu.</p></div>
+    </div>
+    <div class="settings-choice-grid" role="group" aria-label="Modo da barra lateral">
+        <button class="settings-choice" type="button" data-sidebar-mode="auto" aria-pressed="false">
+            <strong>Automático</strong>
+            <span>Expande ao passar o mouse e recolhe quando o ponteiro sai.</span>
+        </button>
+        <button class="settings-choice" type="button" data-sidebar-mode="manual" aria-pressed="false">
+            <strong>Manual</strong>
+            <span>Recolha pelo botão no topo; para expandir, clique em uma área livre da barra lateral.</span>
+        </button>
+    </div>
+</section>

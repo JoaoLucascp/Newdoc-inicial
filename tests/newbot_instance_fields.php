@@ -77,6 +77,33 @@ try {
     $assert(str_contains($html, 'cod-a'), 'ID exibido no detalhe');
     $assert(str_contains($html, 'a.invalid/x'), 'link exibido no detalhe');
     $assert(!str_contains($html, 'x"y'), 'aspas do link escapadas');
+    $assert(substr_count($html, 'role="tab"') === 4 && str_contains($html, 'role="tablist"'), 'quatro abas acessíveis na gestão');
+    $assert(str_contains($html, 'data-active-tab="overview"') && str_contains($html, 'id="nbi-panel-overview"'), 'visão geral ativa por padrão');
+    $channelsPanel = strpos($html, 'id="nbi-panel-channels"');
+    $teamPanel = strpos($html, 'id="nbi-panel-team"');
+    $integrationsPanel = strpos($html, 'id="nbi-panel-integrations"');
+    $channelsTitle = $channelsPanel === false ? false : strpos($html, 'Canais de Atendimento', $channelsPanel);
+    $authenticationsTitle = $channelsPanel === false ? false : strpos($html, 'Autenticações', $channelsPanel);
+    $administratorsTitle = $teamPanel === false ? false : strpos($html, 'Administradores', $teamPanel);
+    $attendantsTitle = $teamPanel === false ? false : strpos($html, 'Atendentes', $teamPanel);
+    $integrationsTitle = $integrationsPanel === false ? false : strpos($html, 'Integrações', $integrationsPanel);
+    $assert(
+        $channelsPanel !== false && $teamPanel !== false && $integrationsPanel !== false
+        && $channelsTitle !== false && $channelsTitle < $teamPanel
+        && $authenticationsTitle !== false && $authenticationsTitle < $teamPanel
+        && $administratorsTitle !== false && $administratorsTitle < $integrationsPanel
+        && $attendantsTitle !== false && $attendantsTitle < $integrationsPanel
+        && $integrationsTitle !== false,
+        'seções agrupadas em suas abas'
+    );
+    $_POST = ['section' => 'channels', 'record_id' => '', 'activation_date' => 'data-inválida'];
+    $invalidChannel = $controller->saveChild(1);
+    $assert(
+        $invalidChannel->status === 422
+        && str_contains($invalidChannel->body, 'data-active-tab="channels"')
+        && str_contains($invalidChannel->body, 'id="nbi-new-channels"') && str_contains($invalidChannel->body, 'data-open'),
+        'erros de validação retornam para a aba correta com o diálogo aberto'
+    );
     $assert(str_contains($html, '/newbot/1/dados/excluir') && str_contains($html, 'Excluir registro') && str_contains($html, 'nbi-icon-danger'), 'botão Excluir presente e em estilo de perigo');
     $assert(str_contains($html, 'sup-sem-nome') && !str_contains($html, 'Registro #'), 'rótulo do supervisor sem nome');
 

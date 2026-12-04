@@ -20,120 +20,151 @@ foreach ($sections as $item) {
 require __DIR__ . '/_spec.php';
 $accessLink = (string) ($instanceValues['access_link'] ?? '');
 $accessLinkValid = $accessLink !== '' && preg_match('#^https?://#i', $accessLink) === 1;
+$tabs = [
+    'overview' => ['label' => 'Visão geral e instância', 'sections' => []],
+    'channels' => ['label' => 'Canais e autenticação', 'sections' => ['channels', 'authentications']],
+    'team' => ['label' => 'Equipe e acessos', 'sections' => ['administrators', 'supervisors', 'responsibles', 'attendants']],
+    'integrations' => ['label' => 'Integrações', 'sections' => ['integrations']],
+];
+$sectionTabs = [
+    'instance' => 'overview',
+    'channels' => 'channels',
+    'authentications' => 'channels',
+    'administrators' => 'team',
+    'supervisors' => 'team',
+    'responsibles' => 'team',
+    'attendants' => 'team',
+    'integrations' => 'integrations',
+];
+$activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
 ?>
 <link rel="stylesheet" href="/assets/newbot-form.css?v=2">
-<link rel="stylesheet" href="/assets/newbot-instance.css?v=2">
+<link rel="stylesheet" href="/assets/newbot-instance.css?v=3">
 <script src="/assets/newbot-form.js?v=2" defer></script>
-<script src="/assets/newbot-instance.js?v=1" defer></script>
+<script src="/assets/newbot-instance.js?v=2" defer></script>
 <div class="nb-page">
 <nav class="nb-crumbs" aria-label="Trilha de navegação"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/newbot">Newbot</a><span aria-hidden="true">›</span><a href="/empresas/<?= $companyId ?>/newbot">Instâncias</a><span aria-hidden="true">›</span><span aria-current="page"><?= h($instance['instance_name'] ?: 'Instância #' . $instanceId) ?></span></nav>
 <header class="nb-head"><div><h1><?= h($instance['company_name']) ?></h1><p>Cadastre e gerencie a instância do Newbot.</p></div></header>
 
-<?php if ($errors !== []): ?>
-    <div class="alert alert-error" role="alert">
-        <strong>Não foi possível salvar as alterações:</strong>
-        <ul>
-            <?php foreach ($errors as $error): ?>
-                <li><?= h($error) ?></li>
-            <?php endforeach; ?>
-        </ul>
-    </div>
-<?php endif; ?>
-
-<?php if ($canManage): ?>
-<form id="nbi-instance-form" action="/newbot/<?= $instanceId ?>" method="post">
-<input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
-<section class="nb-card" aria-labelledby="nbi-data-title">
-<div class="nb-card-head"><div class="nbi-head-main"><span class="nbi-title-icon" aria-hidden="true"><?= $iconDb ?></span><div><h2 id="nbi-data-title">Dados da Instância</h2><p>Identificação e situação operacional do robô.</p></div></div></div>
-<div class="nb-grid">
-<label class="nb-field" for="nbi-internal-id"><span>ID interno do Newdoc</span><input class="nb-input" id="nbi-internal-id" value="#<?= $instanceId ?>" readonly></label>
-<label class="nb-field" for="instance_name"><span>Nome da Instância</span><input class="nb-input" id="instance_name" name="instance_name" maxlength="160" value="<?= h($instanceValues['instance_name'] ?? '') ?>" placeholder="Digite o nome da instância..."></label>
-<label class="nb-field" for="status"><span>Status <em>*</em></span><select class="nb-select" id="status" name="status" required><?php foreach ($instanceStatuses as $key => $label): ?><option value="<?= h($key) ?>" <?= ($instanceValues['status'] ?? 'ativo') === $key ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select></label>
-<label class="nb-field" for="source_document_id"><span>Documento de Origem</span><select class="nb-select" id="source_document_id" name="source_document_id"><option value="">Sem vínculo</option><?php foreach ($documents as $document): ?><option value="<?= h($document['id']) ?>" <?= (string) ($instanceValues['source_document_id'] ?? '') === (string) $document['id'] ? 'selected' : '' ?>>#<?= h($document['id']) ?> · <?= h($document['original_filename']) ?><?= $document['company_id'] === null ? ' · sem empresa' : '' ?></option><?php endforeach; ?></select></label>
-<label class="nb-field" for="instance_code"><span>ID da Instância</span><input class="nb-input" id="instance_code" name="instance_code" maxlength="160" value="<?= h($instanceValues['instance_code'] ?? '') ?>" placeholder="Ex.: newtel-comercial"></label>
-<div class="nb-field"><label for="access_link"><span>Link de acesso</span></label><input class="nb-input" id="access_link" name="access_link" type="url" maxlength="500" value="<?= h($accessLink) ?>" placeholder="https://"><?php if ($accessLinkValid): ?><a class="nbi-open-link" href="<?= h($accessLink) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir link de acesso" title="Abrir link de acesso"><?= $iconExternal ?> Abrir link</a><?php endif; ?></div>
-<label class="nb-field nb-wide" for="notes"><span>Observações</span><textarea class="nb-textarea" id="notes" name="notes" rows="3" maxlength="2000" data-nb-counter="nb-count" aria-describedby="nb-count"><?= h($instanceValues['notes'] ?? '') ?></textarea><small class="nb-counter" id="nb-count"><?= h((string) mb_strlen((string) ($instanceValues['notes'] ?? ''))) ?>/2000</small></label>
+<div class="nbi-tabs" role="tablist" aria-label="Seções da instância"
+     data-nbi-tabs data-instance-id="<?= $instanceId ?>" data-active-tab="<?= h($activeTab) ?>"
+     data-has-errors="<?= $errors !== [] ? 'true' : 'false' ?>">
+    <?php foreach ($tabs as $tabKey => $tab): ?>
+        <button class="nbi-tab" id="nbi-tab-<?= h($tabKey) ?>" type="button" role="tab"
+                aria-controls="nbi-panel-<?= h($tabKey) ?>" aria-selected="<?= $activeTab === $tabKey ? 'true' : 'false' ?>"
+                tabindex="<?= $activeTab === $tabKey ? '0' : '-1' ?>" data-nbi-tab="<?= h($tabKey) ?>">
+            <?= h($tab['label']) ?>
+        </button>
+    <?php endforeach; ?>
 </div>
-<p class="nbi-meta">Criada em <?= h(date('d/m/Y H:i', strtotime($instance['created_at']))) ?> · Atualizada em <?= h(date('d/m/Y H:i', strtotime($instance['updated_at']))) ?></p>
-</section>
-</form>
-<?php else: ?>
-<section class="nb-card">
-<div class="nb-card-head"><div><h2>Dados da Instância</h2><p>Identificação e situação operacional do robô.</p></div><span class="nb-tag"><?= h($statusLabels[$instance['status']] ?? $instance['status']) ?></span></div>
-<dl class="nbi-dl">
-<div><dt>ID da instância</dt><dd><?= $instance['instance_code'] ? h($instance['instance_code']) : 'Não informado' ?></dd></div>
-<div><dt>Link de acesso</dt><dd><?php if ($accessLinkValid): ?><a class="nbi-open-link" href="<?= h($accessLink) ?>" target="_blank" rel="noopener noreferrer"><?= h($accessLink) ?></a><?php else: ?>Não informado<?php endif; ?></dd></div>
-<div><dt>Documento de origem</dt><dd><?= $instance['source_document_id'] ? 'Documento #' . h($instance['source_document_id']) : 'Não vinculado' ?></dd></div>
-<?php if ($instance['notes']): ?><div><dt>Observações</dt><dd><?= nl2br(h($instance['notes'])) ?></dd></div><?php endif; ?>
-</dl>
-</section>
-<?php endif; ?>
 
-<?php foreach ($layout as $group): ?>
-<div class="nbi-row nbi-row-<?= count($group) ?>">
-<?php foreach ($group as $type): ?>
-    <?php
-    if (!isset($byType[$type])) {
-        continue;
-    }
-    $section = $byType[$type];
-    $spec = $tables[$type];
-    ?>
-    <section class="nbi-card" aria-labelledby="nbi-title-<?= h($type) ?>">
-        <div class="nbi-card-head">
-            <h2 id="nbi-title-<?= h($type) ?>"><span class="nbi-title-icon" aria-hidden="true"><?= $titleIcons[$type] ?? '' ?></span><?= h($spec['title']) ?></h2>
+<?php foreach ($tabs as $tabKey => $tab): ?>
+    <section class="nbi-tab-panel" id="nbi-panel-<?= h($tabKey) ?>" role="tabpanel"
+             aria-labelledby="nbi-tab-<?= h($tabKey) ?>" tabindex="0" <?= $activeTab !== $tabKey ? 'hidden' : '' ?>>
+        <?php if ($errors !== []): ?>
+            <div class="alert alert-error" role="alert">
+                <strong>Não foi possível salvar as alterações:</strong>
+                <ul><?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?></ul>
+            </div>
+        <?php endif; ?>
+
+        <?php if ($tabKey === 'overview'): ?>
             <?php if ($canManage): ?>
-                <button class="nbi-add" type="button" data-dialog-open="nbi-new-<?= h($type) ?>"><?= $iconPlus ?><?= h($spec['add']) ?></button>
+                <form id="nbi-instance-form" action="/newbot/<?= $instanceId ?>" method="post">
+                    <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
+                    <section class="nb-card" aria-labelledby="nbi-data-title">
+                        <div class="nb-card-head">
+                            <div class="nbi-head-main"><span class="nbi-title-icon" aria-hidden="true"><?= $iconDb ?></span><div><h2 id="nbi-data-title">Dados da Instância</h2><p>Identificação e situação operacional do robô.</p></div></div>
+                            <span class="nb-tag"><?= h($statusLabels[$instanceValues['status'] ?? ''] ?? $instanceValues['status'] ?? '') ?></span>
+                        </div>
+                        <div class="nb-grid">
+                            <label class="nb-field" for="nbi-internal-id"><span>ID interno do Newdoc</span><input class="nb-input" id="nbi-internal-id" value="#<?= $instanceId ?>" readonly></label>
+                            <label class="nb-field" for="instance_name"><span>Nome da Instância</span><input class="nb-input" id="instance_name" name="instance_name" maxlength="160" value="<?= h($instanceValues['instance_name'] ?? '') ?>" placeholder="Digite o nome da instância..."></label>
+                            <label class="nb-field" for="status"><span>Status <em>*</em></span><select class="nb-select" id="status" name="status" required><?php foreach ($instanceStatuses as $key => $label): ?><option value="<?= h($key) ?>" <?= ($instanceValues['status'] ?? 'ativo') === $key ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select></label>
+                            <label class="nb-field" for="source_document_id"><span>Documento de Origem</span><select class="nb-select" id="source_document_id" name="source_document_id"><option value="">Sem vínculo</option><?php foreach ($documents as $document): ?><option value="<?= h($document['id']) ?>" <?= (string) ($instanceValues['source_document_id'] ?? '') === (string) $document['id'] ? 'selected' : '' ?>>#<?= h($document['id']) ?> · <?= h($document['original_filename']) ?><?= $document['company_id'] === null ? ' · sem empresa' : '' ?></option><?php endforeach; ?></select></label>
+                            <label class="nb-field" for="instance_code"><span>ID da Instância</span><input class="nb-input" id="instance_code" name="instance_code" maxlength="160" value="<?= h($instanceValues['instance_code'] ?? '') ?>" placeholder="Ex.: newtel-comercial"></label>
+                            <div class="nb-field"><label for="access_link"><span>Link de acesso</span></label><input class="nb-input" id="access_link" name="access_link" type="url" maxlength="500" value="<?= h($accessLink) ?>" placeholder="https://"><?php if ($accessLinkValid): ?><a class="nbi-open-link" href="<?= h($accessLink) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir link de acesso" title="Abrir link de acesso"><?= $iconExternal ?> Abrir link</a><?php endif; ?></div>
+                            <label class="nb-field nb-wide" for="notes"><span>Observações</span><textarea class="nb-textarea" id="notes" name="notes" rows="3" maxlength="2000" data-nb-counter="nb-count" aria-describedby="nb-count"><?= h($instanceValues['notes'] ?? '') ?></textarea><small class="nb-counter" id="nb-count"><?= h((string) mb_strlen((string) ($instanceValues['notes'] ?? ''))) ?>/2000</small></label>
+                        </div>
+                        <p class="nbi-meta">Criada em <?= h(date('d/m/Y H:i', strtotime($instance['created_at']))) ?> · Atualizada em <?= h(date('d/m/Y H:i', strtotime($instance['updated_at']))) ?></p>
+                    </section>
+                </form>
+            <?php else: ?>
+                <section class="nb-card">
+                    <div class="nb-card-head"><div><h2>Dados da Instância</h2><p>Identificação e situação operacional do robô.</p></div><span class="nb-tag"><?= h($statusLabels[$instance['status']] ?? $instance['status']) ?></span></div>
+                    <dl class="nbi-dl">
+                        <div><dt>ID da instância</dt><dd><?= $instance['instance_code'] ? h($instance['instance_code']) : 'Não informado' ?></dd></div>
+                        <div><dt>Link de acesso</dt><dd><?php if ($accessLinkValid): ?><a class="nbi-open-link" href="<?= h($accessLink) ?>" target="_blank" rel="noopener noreferrer"><?= h($accessLink) ?></a><?php else: ?>Não informado<?php endif; ?></dd></div>
+                        <div><dt>Documento de origem</dt><dd><?= $instance['source_document_id'] ? 'Documento #' . h($instance['source_document_id']) : 'Não vinculado' ?></dd></div>
+                        <?php if ($instance['notes']): ?><div><dt>Observações</dt><dd><?= nl2br(h($instance['notes'])) ?></dd></div><?php endif; ?>
+                    </dl>
+                </section>
             <?php endif; ?>
-        </div>
-        <?php if (!$canManage): ?>
-            <div class="nbi-note"><?= (int) $section['record_count'] > 0 ? 'Dados técnicos restritos a técnicos e administradores.' : 'Nenhum registro cadastrado.' ?></div>
+            <div class="nb-actions nbi-sticky">
+                <a class="nb-btn nb-btn-quiet" href="/empresas/<?= $companyId ?>/newbot">Voltar</a>
+                <?php if ($canManage): ?>
+                    <button class="nb-btn nb-btn-primary" type="submit" form="nbi-instance-form"><?= $iconSave ?>Salvar Instância</button>
+                <?php endif; ?>
+            </div>
         <?php else: ?>
-            <div class="nbi-table-wrap">
-                <table class="nbi-table">
-                    <thead>
-                        <tr>
-                            <?php foreach ($spec['columns'] as $column): ?><th><?= h($column['label']) ?></th><?php endforeach; ?>
-                            <th class="nbi-actions-col">Ações</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php if ($section['records'] === []): ?>
-                            <tr><td class="nbi-note" colspan="<?= count($spec['columns']) + 1 ?>">Nenhum registro cadastrado.</td></tr>
+            <div class="nbi-row">
+                <?php foreach ($tab['sections'] as $type): ?>
+                    <?php
+                    if (!isset($byType[$type])) {
+                        continue;
+                    }
+                    $section = $byType[$type];
+                    $spec = $tables[$type];
+                    ?>
+                    <section class="nbi-card" aria-labelledby="nbi-title-<?= h($type) ?>">
+                        <div class="nbi-card-head">
+                            <h2 id="nbi-title-<?= h($type) ?>"><span class="nbi-title-icon" aria-hidden="true"><?= $titleIcons[$type] ?? '' ?></span><?= h($spec['title']) ?></h2>
+                            <?php if ($canManage): ?>
+                                <button class="nbi-add" type="button" data-dialog-open="nbi-new-<?= h($type) ?>"><?= $iconPlus ?><?= h($spec['add']) ?></button>
+                            <?php endif; ?>
+                        </div>
+                        <?php if (!$canManage): ?>
+                            <div class="nbi-note"><?= (int) $section['record_count'] > 0 ? 'Dados técnicos restritos a técnicos e administradores.' : 'Nenhum registro cadastrado.' ?></div>
+                        <?php else: ?>
+                            <div class="nbi-table-wrap">
+                                <table class="nbi-table">
+                                    <thead>
+                                        <tr>
+                                            <?php foreach ($spec['columns'] as $column): ?><th><?= h($column['label']) ?></th><?php endforeach; ?>
+                                            <th class="nbi-actions-col">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php if ($section['records'] === []): ?>
+                                            <tr><td class="nbi-note" colspan="<?= count($spec['columns']) + 1 ?>">Nenhum registro cadastrado.</td></tr>
+                                        <?php endif; ?>
+                                        <?php foreach ($section['records'] as $record): ?>
+                                            <?php $recordId = (int) $record['values']['id']; ?>
+                                            <tr>
+                                                <?php foreach ($spec['columns'] as $column): ?><td><?= $cell($record, $column) ?></td><?php endforeach; ?>
+                                                <td class="nbi-actions-col">
+                                                    <div class="nbi-actions-cell">
+                                                        <button class="nbi-icon nbi-icon-edit" type="button" data-dialog-open="nbi-edit-<?= h($type) ?>-<?= h($recordId) ?>" aria-label="Editar registro" title="Editar registro"><?= $iconEdit ?></button>
+                                                        <form class="nbi-inline" action="/newbot/<?= $instanceId ?>/dados/excluir" method="post" data-confirm="Excluir este registro permanentemente? Esta ação não pode ser desfeita.">
+                                                            <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
+                                                            <input type="hidden" name="section" value="<?= h($type) ?>">
+                                                            <input type="hidden" name="record_id" value="<?= h($recordId) ?>">
+                                                            <button class="nbi-icon nbi-icon-danger" type="submit" aria-label="Excluir registro" title="Excluir registro"><?= $iconTrash ?></button>
+                                                        </form>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
                         <?php endif; ?>
-                        <?php foreach ($section['records'] as $record): ?>
-                            <?php $recordId = (int) $record['values']['id']; ?>
-                            <tr>
-                                <?php foreach ($spec['columns'] as $column): ?><td><?= $cell($record, $column) ?></td><?php endforeach; ?>
-                                <td class="nbi-actions-col">
-                                    <div class="nbi-actions-cell">
-                                        <button class="nbi-icon nbi-icon-edit" type="button" data-dialog-open="nbi-edit-<?= h($type) ?>-<?= h($recordId) ?>" aria-label="Editar registro" title="Editar registro"><?= $iconEdit ?></button>
-                                        <form class="nbi-inline" action="/newbot/<?= $instanceId ?>/dados/excluir" method="post" data-confirm="Excluir este registro permanentemente? Esta ação não pode ser desfeita.">
-                                            <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
-                                            <input type="hidden" name="section" value="<?= h($type) ?>">
-                                            <input type="hidden" name="record_id" value="<?= h($recordId) ?>">
-                                            <button class="nbi-icon nbi-icon-danger" type="submit" aria-label="Excluir registro" title="Excluir registro"><?= $iconTrash ?></button>
-                                        </form>
-                                    </div>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    </tbody>
-                </table>
+                    </section>
+                <?php endforeach; ?>
             </div>
         <?php endif; ?>
     </section>
 <?php endforeach; ?>
-</div>
-<?php endforeach; ?>
-
-
-<div class="nb-actions nbi-sticky">
-    <a class="nb-btn nb-btn-quiet" href="/empresas/<?= $companyId ?>/newbot">Voltar</a>
-    <?php if ($canManage): ?>
-        <button class="nb-btn nb-btn-primary" type="submit" form="nbi-instance-form"><?= $iconSave ?>Salvar Instância</button>
-    <?php endif; ?>
-</div>
 
 <?php if ($canManage): ?>
     <?php foreach ($byType as $type => $section): ?>

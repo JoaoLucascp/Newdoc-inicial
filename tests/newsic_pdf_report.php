@@ -33,6 +33,33 @@ $html = $report->html($company, $instance, $sections, new DateTimeImmutable('202
 foreach (['NEWSIC', 'NEWTEL', 'FICHA TÉCNICA DO SERVIDOR', 'DADOS DO SERVIDOR', 'RAMAIS', 'TRONCOS', 'OPÇÕES DE URA', 'DIRECIONAMENTOS', 'REDES', '24/11/2026 10:00', 'Nenhum registro cadastrado.', 'Rede #7', '192.0.2.53', 'Observação fictícia 1'] as $text) {
     $assert(str_contains($html, $text), 'conteúdo esperado: ' . $text);
 }
+$routingHtml = $report->html($company, $instance, [
+    'roteamentos' => [['number' => '2001', 'name' => 'Recepção', 'forwarding' => 'sim', 'recording' => 'nao', 'destination' => 'Suporte']],
+], new DateTimeImmutable('2026-11-24 10:00:00'));
+$assert(
+    str_contains($routingHtml, 'TRANSBORDO')
+    && !str_contains($routingHtml, 'IPO')
+    && str_contains($routingHtml, '2001'),
+    'direcionamentos não exibem IPO e preservam os campos padronizados'
+);
+$networkHtml = $report->html($company, $instance, [
+    'redes' => [[
+        'id' => 8, 'device_ip' => '192.0.2.20', 'device_name' => 'Gateway fictício',
+        'has_device_password' => true, 'network_ip' => '192.0.2.0', 'network_type' => 'LAN',
+        'subnet_mask' => '255.255.255.0', 'dns' => '192.0.2.53', 'interface_ip' => '192.0.2.10',
+        'pabx_subnet_mask' => '255.255.255.0', 'gateway' => '192.0.2.1',
+        'proxy_ip' => '198.51.100.20', 'proxy_port' => '8080', 'proxy_type' => 'HTTPS',
+        'audio_ip' => '192.0.2.30', 'audio_subnet_mask' => '255.255.255.0',
+        'audio_gateway' => '192.0.2.1', 'notes' => 'Rede fictícia',
+    ]],
+], new DateTimeImmutable('2026-11-24 10:00:00'));
+foreach ([
+    'Gateway do dispositivo', 'Informações da rede', 'Informações da rede do PABX',
+    'Proxy de saída', 'PABX: tráfego de áudio', 'IP do dispositivo', 'IP da placa',
+    '192.0.2.20', '••••••••', 'Rede fictícia',
+] as $text) {
+    $assert(str_contains($networkHtml, $text), 'grupo de rede no PDF: ' . $text);
+}
 $assert(substr_count($html, '••••••••') >= 3, 'senhas configuradas mascaradas');
 $assert(str_contains($html, 'Não configurada'), 'senha ausente não é inventada');
 $assert(str_contains($html, '&lt;b&gt;fictício&lt;/b&gt;') && !str_contains($html, '<b>fictício</b>'), 'HTML escapado');

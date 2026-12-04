@@ -1,0 +1,185 @@
+.newsic-page {
+    --nb-navy: #102442;
+    --nb-bg: #f4f6fa;
+    --nb-line: #e3e8f0;
+    --nb-muted: #607089;
+    width: 100%;
+    min-width: 0;
+    color: var(--nb-navy);
+    font-family: Inter, Poppins, "Segoe UI", system-ui, sans-serif;
+}
+.newsic-page * { box-sizing: border-box; }
+.newsic-tabs {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    margin: 0 0 20px;
+    padding: 6px;
+    border: 1px solid var(--nb-line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: var(--shadow);
+}
+.newsic-tab {
+    flex: 1 0 auto;
+    min-height: 42px;
+    padding: 9px 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    color: var(--nb-muted);
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.newsic-tab:hover { color: var(--nb-navy); background: #f7f9fc; }
+.newsic-tab[aria-selected="true"] { border-color: #dbe5fb; color: #315fd5; background: #f3f6ff; }
+.newsic-tab:focus-visible { outline: 3px solid rgba(60, 111, 240, .27); outline-offset: 2px; }
+.newsic-tab-panel { min-width: 0; }
+.newsic-tab-panel[hidden] { display: none; }
+.newsic-page .newsic-card {
+    width: 100%;
+    min-width: 0;
+    margin-bottom: 22px;
+    overflow: hidden;
+    border: 1px solid var(--nb-line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: var(--shadow);
+}
+.newsic-page .newsic-card-head {
+    display: flex;
+    min-height: 70px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--nb-line);
+}
+.newsic-page .newsic-card-title { display: flex; min-width: 0; align-items: center; gap: 12px; }
+.newsic-page .newsic-card-title > div { min-width: 0; }
+.newsic-page .newsic-card-title h2 { margin: 0; color: var(--nb-navy); font-size: 16px; }
+.newsic-page .newsic-card-title p { margin: 4px 0 0; color: var(--nb-muted); font-size: 13px; }
+.newsic-page .newsic-data-panel .newsic-card-title > div { display: flex; align-items: center; gap: 12px; }
+.newsic-page .newsic-data-panel .newsic-card-title h2 { white-space: nowrap; }
+.newsic-page .newsic-data-panel .newsic-card-title p { margin: 0; padding-left: 12px; border-left: 1px solid var(--nb-line); white-space: nowrap; }
+.newsic-page .newsic-title-icon {
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    color: #fff;
+    background: var(--nb-navy);
+}
+.newsic-page .newsic-title-icon svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.newsic-page .newsic-add {
+    display: inline-flex;
+    min-height: 36px;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 14px;
+    border: 1px solid #dbe5fb;
+    border-radius: 8px;
+    color: #315fd5;
+    background: #f3f6ff;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.newsic-page .newsic-add:hover { border-color: #c5d5fb; background: #eaf0ff; }
+.newsic-page .newsic-add-form[open] { display: block; border-bottom: 1px solid var(--nb-line); background: #fbfcff; }
+.newsic-page .newsic-add-form:not([open]) { display: none; }
+.newsic-page .newsic-field-group {
+    min-width: 0;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--nb-line);
+    border-radius: 10px;
+    background: #fff;
+}
+.newsic-page .newsic-field-group-head { margin-bottom: 14px; }
+.newsic-page .newsic-field-group-head h3 { margin: 0; color: var(--nb-navy); font-size: 14px; }
+.newsic-page .newsic-field-group-head p { margin: 4px 0 0; color: var(--nb-muted); font-size: 12px; }
+.newsic-page .newsic-instance-edit-fields .newsic-field-group > .form-grid {
+    gap: 16px;
+    padding: 0;
+}
+.newsic-page .newsic-instance-edit-fields .newsic-server-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.newsic-page .newsic-server-grid > .newsic-span-1,
+.newsic-page .newsic-server-grid > .newsic-span-2,
+.newsic-page .newsic-server-grid > .newsic-span-full,
+.newsic-page .newsic-access-grid > .form-field {
+    min-width: 0;
+}
+.newsic-page .newsic-server-grid > .newsic-span-1 { grid-column: span 1; }
+.newsic-page .newsic-server-grid > .newsic-span-2 { grid-column: span 2; }
+.newsic-page .newsic-server-grid > .newsic-span-full { grid-column: 1 / -1; }
+.newsic-page .newsic-instance-edit-fields .newsic-access-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(100px, 1fr) minmax(0, 3fr);
+}
+.newsic-page .newsic-documents-grid > .field-wide { min-width: 0; }
+.newsic-page .newsic-field-group-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.newsic-page .newsic-field-group-grid.is-single-column { grid-template-columns: minmax(0, 1fr); }
+.newsic-page .newsic-field-group-grid > .field-wide { grid-column: auto; }
+.newsic-page .newsic-record { margin: 0 20px; border-bottom: 1px solid var(--nb-line); }
+.newsic-page .newsic-record:last-of-type { border-bottom: 0; }
+.newsic-page .newsic-record > summary {
+    display: flex;
+    min-height: 64px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 11px 4px;
+    color: var(--nb-navy);
+    list-style: none;
+    cursor: pointer;
+}
+.newsic-page .newsic-record > summary::-webkit-details-marker { display: none; }
+.newsic-page .newsic-record > summary::after { order: 2; color: var(--nb-muted); content: "+"; font-size: 20px; line-height: 1; }
+.newsic-page .newsic-record[open] > summary::after { content: "-"; }
+.newsic-page .newsic-record-name { display: flex; min-width: 0; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.newsic-page .newsic-record-name strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.newsic-page .newsic-record-name small { color: var(--nb-muted); font-size: 12px; white-space: nowrap; }
+.newsic-page .newsic-record .status-badge { order: 1; margin-left: auto; }
+.newsic-page .newsic-record-form { border-top: 1px solid var(--nb-line); background: #fbfcff; }
+.newsic-page .newsic-add-form .newsic-record-form { padding: 20px; }
+.newsic-page .newsic-instance-edit-fields { display: grid; gap: 14px; padding: 16px; }
+.newsic-page .newsic-instance-edit-form .form-actions { padding: 0 16px 16px; }
+.newsic-page .detail-list { padding-top: 5px; }
+.newsic-page .newsic-card-count { padding: 5px 10px; border: 1px solid var(--nb-line); border-radius: 999px; color: var(--nb-muted); background: var(--nb-bg); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.newsic-page .extensions-panel { margin-bottom: 0; }
+.newsic-page .extensions-panel .panel-heading { border-bottom: 0; }
+.newsic-page .extensions-panel .extensions-toolbar { border-top: 1px solid var(--nb-line); }
+.newsic-page .extensions-panel .table-wrap { max-width: 100%; overflow-x: auto; }
+.newsic-tab-panel #ramais { scroll-margin-top: 90px; }
+@media (max-width: 600px) {
+    .newsic-page .newsic-card-head { align-items: flex-start; gap: 10px; padding: 13px 14px; }
+    .newsic-page .newsic-title-icon { width: 32px; height: 32px; flex-basis: 32px; }
+    .newsic-page .newsic-data-panel .newsic-card-title > div { flex-wrap: wrap; gap: 5px 8px; }
+    .newsic-page .newsic-data-panel .newsic-card-title p { padding-left: 0; border-left: 0; }
+    .newsic-page .newsic-record { margin-right: 14px; margin-left: 14px; }
+    .newsic-page .newsic-record > summary { gap: 8px; }
+    .newsic-page .newsic-record .status-badge { white-space: normal; }
+    .newsic-page .newsic-add { padding: 6px 10px; }
+    .newsic-page .newsic-field-group { padding: 13px; }
+    .newsic-page .newsic-field-group-grid { grid-template-columns: minmax(0, 1fr); }
+    .newsic-page .newsic-instance-edit-fields .newsic-field-group > .form-grid { gap: 14px; }
+    .newsic-page .newsic-instance-edit-fields .newsic-server-grid,
+    .newsic-page .newsic-instance-edit-fields .newsic-access-grid { grid-template-columns: minmax(0, 1fr); }
+    .newsic-page .newsic-server-grid > .newsic-span-1,
+    .newsic-page .newsic-server-grid > .newsic-span-2 { grid-column: span 1; }
+}
+@media (min-width: 601px) and (max-width: 980px) {
+    .newsic-page .newsic-field-group-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .newsic-page .newsic-instance-edit-fields .newsic-server-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .newsic-page .newsic-server-grid > .newsic-span-2 { grid-column: span 1; }
+}

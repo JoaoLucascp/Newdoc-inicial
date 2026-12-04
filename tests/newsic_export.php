@@ -22,7 +22,7 @@ try {
     $_SESSION = ['user' => ['id' => 1, 'role' => 'technician']];
     $pdo = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $pdo->exec('PRAGMA foreign_keys = ON');
-    foreach (['001_initial_schema.sql', '002_newsic_schema.sql'] as $migration) {
+    foreach (['001_initial_schema.sql', '002_newsic_schema.sql', '006_newsic_network_details.sql'] as $migration) {
         $pdo->exec((string) file_get_contents(dirname(__DIR__) . '/database/migrations/' . $migration));
     }
     $pdo->exec("INSERT INTO users (id,name,email,password_hash,role,created_at,updated_at) VALUES (1,'Teste','teste@example.invalid','ficticio','technician','2026-01-01','2026-01-01'); INSERT INTO companies (id,name,created_at,updated_at) VALUES (1,'Empresa fictícia','2026-01-01','2026-01-01'); INSERT INTO newsic_instances (id,company_id,server_name,status,created_at,updated_at) VALUES (1,1,'Servidor fictício A','ativo','2026-01-01','2026-01-01'),(2,1,'Servidor exclusivo B','inativo','2026-01-01','2026-01-01')");

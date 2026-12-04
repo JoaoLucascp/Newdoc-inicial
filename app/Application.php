@@ -51,6 +51,9 @@ final class Application
         if ($path === '/' && $method === 'GET') {
             return (new DashboardController($this->pdo))->index();
         }
+        if ($path === '/configuracoes' && $method === 'GET') {
+            return View::render('settings');
+        }
         if ($path === '/empresas' && $method === 'GET') {
             return (new CompanyController($this->pdo))->index();
         }
@@ -99,9 +102,6 @@ final class Application
         }
         if (preg_match('#^/newsic/([1-9][0-9]*)/ramais/excluir$#', $path, $matches) === 1) {
             return (new \NewDoc\Controllers\NewsicDeleteController($this->pdo))->handle((int) $matches[1]);
-        }
-        if (preg_match('#^/newsic/([1-9][0-9]*)/editar$#', $path, $matches) === 1 && $method === 'GET') {
-            return (new NewsicController($this->pdo))->edit((int) $matches[1]);
         }
         if (preg_match('#^/newsic/([1-9][0-9]*)/dados$#', $path, $matches) === 1 && $method === 'POST') {
             return (new NewsicController($this->pdo))->saveChild((int) $matches[1]);

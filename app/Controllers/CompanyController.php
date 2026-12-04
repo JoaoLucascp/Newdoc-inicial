@@ -161,12 +161,19 @@ final class CompanyController
              ORDER BY CASE status WHEN \'ativo\' THEN 0 ELSE 1 END, updated_at DESC, id DESC'
         );
         $newsicStatement->execute(['company_id' => $id]);
+        $newbotStatement = $this->pdo->prepare(
+            "SELECT 1 FROM newbot_instances
+             WHERE company_id = :company_id AND status = 'ativo'
+             LIMIT 1"
+        );
+        $newbotStatement->execute(['company_id' => $id]);
         Audit::record($this->pdo, 'consulta', 'companies', $id, null, $id);
 
         return View::render('companies/show', [
             'company' => $company,
             'documents' => $documentsStatement->fetchAll(),
             'newsicInstances' => $newsicStatement->fetchAll(),
+            'newbotActive' => $newbotStatement->fetchColumn() !== false,
             'canManage' => Auth::canManage(),
         ]);
     }

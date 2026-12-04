@@ -9,15 +9,18 @@ if (in_array($active, ['newsic', 'newbot', 'newvoz', 'documents'], true)) {
     $active = 'companies';
 }
 $user = Auth::user();
+$appCssVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/app.css');
 $navItems = [
     ['label' => 'Visão geral', 'href' => '/', 'icon' => 'grid', 'key' => 'dashboard'],
     ['label' => 'Empresas', 'href' => '/empresas', 'icon' => 'building', 'key' => 'companies'],
     ['label' => 'Auditoria', 'href' => '/auditoria', 'icon' => 'history', 'key' => 'audit'],
+    ['label' => 'Configurações', 'href' => '/configuracoes', 'icon' => 'settings', 'key' => 'settings'],
 ];
 $icons = [
     'grid' => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>',
     'building' => '<path d="M3 21h18M5 21V5l7-2 7 2v16M9 8h.01M15 8h.01M9 12h.01M15 12h.01M10 21v-5h4v5"/>',
     'history' => '<path d="M3 12a9 9 0 1 0 2.64-6.36L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>',
+    'settings' => '<circle cx="12" cy="12" r="3"/><path d="M19.14 12.94a7.49 7.49 0 0 0 0-1.88l2.03-1.58-2-3.46-2.39.96a7.1 7.1 0 0 0-1.63-.94L14.79 3h-4l-.36 3.04a7.1 7.1 0 0 0-1.63.94l-2.39-.96-2 3.46 2.03 1.58a7.49 7.49 0 0 0 0 1.88l-2.03 1.58 2 3.46 2.39-.96c.5.39 1.04.7 1.63.94L10.79 21h4l.36-3.04c.59-.24 1.13-.55 1.63-.94l2.39.96 2-3.46-2.03-1.58z"/>',
 ];
 ?>
 <!doctype html>
@@ -27,16 +30,22 @@ $icons = [
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f7fb">
     <title><?= h($title) ?> | NewDOC</title>
-    <link rel="stylesheet" href="/assets/app.css">
+    <link rel="stylesheet" href="/assets/app.css?v=<?= h((string) $appCssVersion) ?>">
     <script src="/assets/app.js" defer></script>
 </head>
 <body>
 <div class="app-shell">
     <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
-        <a class="brand" href="/" aria-label="NewDOC - início">
-            <span class="brand-mark">N</span>
-            <span class="brand-copy"><strong>NewDOC</strong><small>Gestão técnica</small></span>
-        </a>
+        <div class="sidebar-header">
+            <a class="brand" href="/" aria-label="NewDOC - início">
+                <span class="brand-mark">N</span>
+                <span class="brand-copy"><strong>NewDOC</strong><small>Gestão técnica</small></span>
+            </a>
+            <button class="icon-button sidebar-collapse-button" type="button" aria-label="Recolher menu"
+                    title="Recolher menu" aria-controls="sidebar" aria-expanded="true" data-sidebar-collapse>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+            </button>
+        </div>
         <div class="sidebar-caption">MENU PRINCIPAL</div>
         <nav class="nav-list">
             <?php foreach ($navItems as $item): ?>
@@ -67,12 +76,6 @@ $icons = [
                 <span class="eyebrow">NEWTEL SOLUÇÕES</span>
                 <span class="topbar-title"><?= h($title) ?></span>
             </div>
-            <form class="global-search" action="/empresas" method="get" role="search">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-                <label class="sr-only" for="global-q">Buscar empresa</label>
-                <input id="global-q" type="search" name="q" placeholder="Buscar empresa, CNPJ, responsável..." maxlength="160">
-                <kbd>Enter</kbd>
-            </form>
             <div class="user-menu">
                 <span class="avatar"><?= h(strtoupper(substr((string) ($user['name'] ?? 'U'), 0, 1))) ?></span>
                 <span class="user-info"><strong><?= h($user['name'] ?? '') ?></strong>

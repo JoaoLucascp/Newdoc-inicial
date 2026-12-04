@@ -50,7 +50,7 @@ $widthCases = [
     'ramais' => [9, 11, 15, 14, 16, 9, 18, 8],
     'troncos' => [17, 12, 15, 10, 9, 22, 15],
     'ura' => [18, 14, 18, 20, 30],
-    'roteamentos' => [10, 14, 20, 20, 16, 20],
+    'roteamentos' => [15, 22, 22, 18, 23],
 ];
 foreach ($widthCases as $section => $weights) {
     foreach (['curta', str_repeat('Observação extensa fictícia. ', 120)] as $note) {
@@ -117,7 +117,7 @@ $wideFields = [
     'ramais' => ['extension_number', 'ip_address', 'user_name', 'department'],
     'troncos' => ['pilot_number', 'carrier', 'channel_quantity', 'ddrs'],
     'ura' => ['ura_type', 'option', 'schedule', 'recording', 'destination'],
-    'roteamentos' => ['ipo', 'number', 'name', 'forwarding', 'recording', 'destination'],
+    'roteamentos' => ['number', 'name', 'forwarding', 'recording', 'destination'],
 ];
 foreach ($wideFields as $section => $fields) {
     $weights = $widthCases[$section];

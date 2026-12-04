@@ -8,6 +8,7 @@ if (!Auth::canManage()) {
 }
 
 $readonlyId = 'credential-' . $credentialTarget . '-' . (int) $credentialId;
+$credentialInputId = $readonlyId;
 ?>
 <form class="form-field" method="post" action="<?= h('/credenciais/' . $credentialTarget . '/' . (int) $credentialId . '/revelar') ?>" aria-label="<?= h($credentialLabel) ?>">
     <button type="submit" hidden disabled aria-hidden="true" tabindex="-1"></button>

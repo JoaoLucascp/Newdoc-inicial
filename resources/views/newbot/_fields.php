@@ -19,6 +19,7 @@
                 };
                 if ($credentialTarget !== null) {
                     $credentialId = $recordId;
+                    $credentialInputId = $id;
                     require dirname(__DIR__) . '/partials/credential.php';
                 }
                 ?>

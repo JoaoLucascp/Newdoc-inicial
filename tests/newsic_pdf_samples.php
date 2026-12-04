@@ -69,10 +69,18 @@ for ($n = 1; $n <= 140; $n++) $sections['ramais'][] = $extension($n);
 for ($n = 1; $n <= 12; $n++) {
     $sections['troncos'][] = ['pilot_number' => 'PILOTO-' . $n, 'trunk_type' => 'sip_trunk', 'carrier' => 'Operadora fictícia ' . $n, 'receives_calls' => 1, 'channel_quantity' => 20, 'ddrs' => $token, 'status' => 'ativo', 'notes' => $long];
     $sections['ura'][] = ['ura_type' => 'Principal', 'option' => (string) $n, 'schedule' => 'Segunda a sexta - horário fictício', 'recording' => 'Áudio fictício ' . $n, 'destination' => $token, 'notes' => $long];
-    $sections['roteamentos'][] = ['ipo' => 'IPO-' . $n, 'number' => 'NUMERO-' . $n, 'name' => 'Destino fictício ' . $n, 'forwarding' => $token, 'recording' => 'Áudio fictício', 'destination' => 'Setor fictício', 'notes' => $long];
+    $sections['roteamentos'][] = ['number' => 'NUMERO-' . $n, 'name' => 'Destino fictício ' . $n, 'forwarding' => 'sim', 'recording' => 'nao', 'destination' => 'Setor fictício', 'notes' => $long];
 }
 for ($n = 1; $n <= 6; $n++) {
-    $sections['redes'][] = ['id' => $n, 'gateway' => '192.0.2.1', 'network_type' => 'LAN fictícia', 'interface_ip' => '192.0.2.10', 'subnet_mask' => '255.255.255.0', 'dns' => '192.0.2.53', 'proxy_ip' => '198.51.100.20', 'proxy_port' => 5060, 'proxy_type' => 'Proxy fictício', 'audio_ip' => '192.0.2.30', 'audio_subnet_mask' => '255.255.255.0', 'audio_gateway' => '192.0.2.1', 'notes' => $long . "\n" . $token];
+    $sections['redes'][] = [
+        'id' => $n, 'device_ip' => '192.0.2.20', 'device_name' => 'Gateway fictício',
+        'has_device_password' => true, 'network_ip' => '192.0.2.0', 'network_type' => 'LAN fictícia',
+        'subnet_mask' => '255.255.255.0', 'dns' => '192.0.2.53', 'interface_ip' => '192.0.2.10',
+        'pabx_subnet_mask' => '255.255.255.0', 'gateway' => '192.0.2.1',
+        'proxy_ip' => '198.51.100.20', 'proxy_port' => 5060, 'proxy_type' => 'Proxy fictício',
+        'audio_ip' => '192.0.2.30', 'audio_subnet_mask' => '255.255.255.0',
+        'audio_gateway' => '192.0.2.1', 'notes' => $long . "\n" . $token,
+    ];
 }
 $save('02-volume-e-textos-longos', $sections);
 fwrite(STDOUT, 'Amostras geradas. A inspeção visual continua obrigatória; este script não certifica ausência de cortes.' . PHP_EOL);

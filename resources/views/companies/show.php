@@ -48,16 +48,26 @@ foreach ($newsicInstances as $newsicInstance) {
     <aside class="detail-side">
         <section class="panel side-card">
             <div class="panel-heading"><div><h2>Serviços</h2><p>Módulos da empresa</p></div></div>
-            <div class="future-module"><span class="module-icon icon-blue">N</span><span><strong>Newsic / IPBX</strong><small><?= $newsicStatus ? h($newsicStatus['server_name']) : 'Configurações técnicas' ?></small></span>
-                <?php if ($newsicStatus): ?><span class="status-badge status-ativo"><span></span>Ativo</span>
-                <?php elseif ($newsicInstances !== []): ?><span class="status-badge status-muted"><span></span>Histórico</span>
-                <?php else: ?><span class="status-badge status-muted"><span></span>Não cadastrado</span><?php endif; ?>
-                <a class="text-link" href="/empresas/<?= h($company['id']) ?>/newsic">Abrir</a>
+            <div class="future-module"><span class="module-icon icon-blue">N</span>
+                <div class="module-info"><strong>Newsic / IPBX</strong><small><?= $newsicStatus ? h($newsicStatus['server_name']) : 'Configurações técnicas' ?></small></div>
+                <div class="module-actions">
+                    <?php if ($newsicStatus): ?><span class="status-badge status-ativo"><span></span>Ativo</span>
+                    <?php elseif ($newsicInstances !== []): ?><span class="status-badge status-muted"><span></span>Histórico</span>
+                    <?php else: ?><span class="status-badge status-muted"><span></span>Não cadastrado</span><?php endif; ?>
+                    <a class="text-link" href="/empresas/<?= h($company['id']) ?>/newsic">Abrir</a>
+                </div>
             </div>
-            <div class="future-module"><span class="module-icon icon-purple">B</span><span><strong>Newbot</strong><small>Instâncias, canais e integrações</small></span>
-                <a class="text-link" href="/empresas/<?= h($company['id']) ?>/newbot">Abrir</a>
+            <div class="future-module"><span class="module-icon icon-purple">B</span>
+                <div class="module-info"><strong>Newbot</strong><small>Instâncias, canais e integrações</small></div>
+                <div class="module-actions">
+                    <span class="status-badge <?= $newbotActive ? 'status-ativo' : 'status-muted' ?>"><span></span><?= $newbotActive ? 'Ativo' : 'Indisponível' ?></span>
+                    <a class="text-link" href="/empresas/<?= h($company['id']) ?>/newbot">Abrir</a>
+                </div>
             </div>
-            <div class="future-module"><span class="module-icon icon-amber">V</span><span><strong>Newvoz</strong><small>Módulo de fase futura</small></span><span class="status-badge status-muted"><span></span>Indisponível</span></div>
+            <div class="future-module"><span class="module-icon icon-amber">V</span>
+                <div class="module-info"><strong>Newvoz</strong><small>Módulo de fase futura</small></div>
+                <div class="module-actions"><span class="status-badge status-muted"><span></span>Indisponível</span></div>
+            </div>
         </section>
         <section class="panel side-card">
             <div class="panel-heading"><div><h2>Documentos</h2><p>Arquivos de origem vinculados</p></div><a class="text-link" href="/documentos?company_id=<?= h($company['id']) ?>">Ver todos</a></div>

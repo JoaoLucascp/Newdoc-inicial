@@ -18,6 +18,7 @@ final class CredentialController
         'newsic_web' => ['newsic_instances', 'web_password_encrypted', 'web_password', null],
         'newsic_ssh' => ['newsic_instances', 'ssh_password_encrypted', 'ssh_password', null],
         'newsic_extension' => ['newsic_extensions', 'registration_password_encrypted', 'registration_password', 'newsic_instances'],
+        'newsic_network' => ['newsic_networks', 'device_password_encrypted', 'device_password', 'newsic_instances'],
         'newbot_administrator' => ['newbot_administrators', 'password_encrypted', 'password', 'newbot_instances'],
         'newbot_integration' => ['newbot_integrations', 'password_encrypted', 'password', 'newbot_instances'],
     ];

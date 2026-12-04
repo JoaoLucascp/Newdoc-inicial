@@ -12,7 +12,10 @@
         const update = () => {
             const count = boxes.filter((box) => box.checked).length;
             if (button) button.disabled = busy || count === 0 || count > 500;
-            if (status) status.textContent = count + ' selecionado(s)' + (count > 500 ? ' — máximo 500 por exclusão' : '');
+            if (status) {
+                status.textContent = count + ' selecionado(s)' + (count > 500 ? ' — máximo 500 por exclusão' : '');
+                status.hidden = count === 0;
+            }
             if (all) {
                 all.checked = boxes.length > 0 && count === boxes.length;
                 all.indeterminate = count > 0 && count < boxes.length;

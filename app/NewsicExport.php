@@ -16,8 +16,8 @@ final class NewsicExport
         'ramais' => 'id,newsic_instance_id,extension_number,registration_password_encrypted,ip_address,user_name,department,call_recording,permission_lof,permission_loc,permission_ddf,permission_ddc,permission_ddi,permission_srv,status,notes,created_at,updated_at',
         'troncos' => 'id,newsic_instance_id,pilot_number,trunk_type,carrier,receives_calls,channel_quantity,ddrs,status,notes,created_at,updated_at',
         'ura' => 'id,newsic_instance_id,ura_type,option,schedule,recording,destination,notes,created_at,updated_at',
-        'roteamentos' => 'id,newsic_instance_id,ipo,number,name,forwarding,recording,destination,notes,created_at,updated_at',
-        'redes' => 'id,newsic_instance_id,gateway,network_type,interface_ip,subnet_mask,dns,proxy_ip,proxy_port,proxy_type,audio_ip,audio_subnet_mask,audio_gateway,notes,created_at,updated_at',
+        'roteamentos' => 'id,newsic_instance_id,number,name,forwarding,recording,destination,notes,created_at,updated_at',
+        'redes' => 'id,newsic_instance_id,device_ip,device_name,device_password_encrypted,network_ip,network_type,subnet_mask,dns,interface_ip,pabx_subnet_mask,gateway,proxy_ip,proxy_port,proxy_type,audio_ip,audio_subnet_mask,audio_gateway,notes,created_at,updated_at',
     ];
     private const TABLES = ['ramais' => 'newsic_extensions', 'troncos' => 'newsic_trunks', 'ura' => 'newsic_ura_options', 'roteamentos' => 'newsic_routings', 'redes' => 'newsic_networks'];
 

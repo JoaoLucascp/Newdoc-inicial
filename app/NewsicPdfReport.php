@@ -150,11 +150,11 @@ final class NewsicPdfReport
 
     private function routings(array $rows): string
     {
-        $columns = [['IPO', 10, 'l'], ['Número', 14, 'l'], ['Nome', 20, 'l'], ['Encaminhamento', 20, 'l'], ['Gravação', 16, 'l'], ['Destino', 20, 'l']];
+        $columns = [['Número', 15, 'l'], ['Nome', 22, 'l'], ['Transbordo', 22, 'l'], ['Gravação', 18, 'l'], ['Destino', 23, 'l']];
         $w = $this->limits($columns);
         $out = [];
         foreach ($rows as $r) {
-            $out[] = ['cells' => [$this->text($r['ipo'] ?? null, $w[0]), $this->text($r['number'] ?? null, $w[1]), $this->text($r['name'] ?? null, $w[2]), $this->text($r['forwarding'] ?? null, $w[3]), $this->text($r['recording'] ?? null, $w[4]), $this->text($r['destination'] ?? null, $w[5])], 'note' => $r['notes'] ?? null];
+            $out[] = ['cells' => [$this->text($r['number'] ?? null, $w[0]), $this->text($r['name'] ?? null, $w[1]), $this->text($r['forwarding'] ?? null, $w[2]), $this->text($r['recording'] ?? null, $w[3]), $this->text($r['destination'] ?? null, $w[4])], 'note' => $r['notes'] ?? null];
         }
         return $this->table('Direcionamentos', $columns, $out);
     }
@@ -164,17 +164,37 @@ final class NewsicPdfReport
         if ($rows === []) return $this->emptySection('Redes');
         $h = $this->bar('Redes', count($rows));
         foreach ($rows as $r) {
-            $pairs = [
-                ['Gateway', $this->text($r['gateway'] ?? null)], ['Tipo de rede', $this->text($r['network_type'] ?? null)],
-                ['IP da interface', $this->text($r['interface_ip'] ?? null)], ['Máscara', $this->text($r['subnet_mask'] ?? null)],
-                ['DNS', $this->text($r['dns'] ?? null)], ['IP do proxy', $this->text($r['proxy_ip'] ?? null)],
-                ['Porta do proxy', $this->text($r['proxy_port'] ?? null)], ['Tipo de proxy', $this->text($r['proxy_type'] ?? null)],
-                ['IP de áudio', $this->text($r['audio_ip'] ?? null)], ['Máscara de áudio', $this->text($r['audio_subnet_mask'] ?? null)],
-                ['Gateway de áudio', $this->text($r['audio_gateway'] ?? null)], ['', ''],
+            $groups = [
+                ['Gateway do dispositivo', [
+                    ['IP do dispositivo', $this->text($r['device_ip'] ?? null)],
+                    ['Nome', $this->text($r['device_name'] ?? null)],
+                    ['Senha', $this->secret($r['has_device_password'] ?? false, false)],
+                ]],
+                ['Informações da rede', [
+                    ['IP da rede', $this->text($r['network_ip'] ?? null)],
+                    ['Máscara de rede', $this->text($r['subnet_mask'] ?? null)],
+                    ['DNS da rede', $this->text($r['dns'] ?? null)],
+                    ['Tipo de rede', $this->text($r['network_type'] ?? null)],
+                ]],
+                ['Informações da rede do PABX', [
+                    ['IP da placa', $this->text($r['interface_ip'] ?? null)],
+                    ['Máscara de rede', $this->text($r['pabx_subnet_mask'] ?? null)],
+                    ['IP do gateway', $this->text($r['gateway'] ?? null)],
+                ]],
+                ['Proxy de saída', [
+                    ['IP do proxy', $this->text($r['proxy_ip'] ?? null)],
+                    ['Porta do proxy', $this->text($r['proxy_port'] ?? null)],
+                    ['Tipo do proxy', $this->text($r['proxy_type'] ?? null)],
+                ]],
+                ['PABX: tráfego de áudio', [
+                    ['IP da rede', $this->text($r['audio_ip'] ?? null)],
+                    ['Máscara de rede', $this->text($r['audio_subnet_mask'] ?? null)],
+                    ['IP do gateway', $this->text($r['audio_gateway'] ?? null)],
+                ]],
             ];
             $label = 'Rede #' . (string) ($r['id'] ?? '');
             $heading = '<tr><th class="cardh" colspan="4">' . $this->e($label) . '</th></tr>';
-            $content = $this->kv($pairs, $r['notes'] ?? null);
+            $content = $this->kvGroups($groups, $r['notes'] ?? null);
             $moderate = $this->moderate($content);
             if ($moderate) {
                 $h .= '<div class="network-card keep">' . '<div class="cardh">' . $this->e($label) . '</div>' . $content . '</div>';
@@ -185,6 +205,28 @@ final class NewsicPdfReport
             }
         }
         return $h;
+    }
+
+    private function kvGroups(array $groups, mixed $note): string
+    {
+        $h = '<table class="kv">';
+        foreach ($groups as [$title, $pairs]) {
+            $h .= '<tr><th class="kv-group" colspan="4">' . $this->e($title) . '</th></tr>';
+            foreach (array_chunk($pairs, 2) as $row) {
+                $h .= '<tr>';
+                foreach ($row as [$label, $value]) {
+                    $h .= '<td class="l">' . $this->e($label) . '</td><td class="v">' . $value . '</td>';
+                }
+                if (count($row) === 1) $h .= '<td class="l"></td><td class="v"></td>';
+                $h .= '</tr>';
+            }
+        }
+        if (trim((string) $note) !== '') {
+            foreach (mb_str_split((string) $note, 600) as $part) {
+                $h .= '<tr><td class="l">Observações</td><td class="v" colspan="3">' . $this->text($part) . '</td></tr>';
+            }
+        }
+        return $h . '</table>';
     }
 
     private function emptySection(string $title): string
@@ -401,6 +443,7 @@ td.empty,.emptybox{text-align:center;color:#6b7a90;padding:10px}
 .kv{width:100%;margin-bottom:6px}
 .kv td.l{width:17%;background:#f6f9fd;color:#44546a;font-weight:bold}
 .kv td.v{width:33%}
+.kv th.kv-group{background:#e8eef7;color:#0b2545;text-align:left;padding:4px 6px}
 .cardh{background:#e8eef7;color:#0b2545;font-weight:bold;padding:4px 8px;border:1px solid #cfd9e8;margin-top:8px;text-align:left;page-break-after:avoid}
 CSS;
     }
