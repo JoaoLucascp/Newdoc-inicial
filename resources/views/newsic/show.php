@@ -9,16 +9,20 @@ $typeLabels = ['virtual' => 'Virtual', 'cloud' => 'Cloud', 'fisico' => 'Físico'
 $tabs = [
     'server' => ['label' => 'Servidor e acessos', 'sections' => []],
     'extensions' => ['label' => 'Ramais', 'sections' => ['extensions']],
-    'trunks-ura' => ['label' => 'Troncos e URA', 'sections' => ['trunks', 'ura_options']],
-    'routes-networks' => ['label' => 'Direcionamentos e redes', 'sections' => ['routings', 'networks']],
+    'trunks-networks' => ['label' => 'Troncos e Rede', 'sections' => ['trunks', 'networks']],
+    'routes-ura' => ['label' => 'Direcionamentos e URA', 'sections' => ['routings', 'ura_options']],
 ];
 $sectionTabs = [
     'extensions' => 'extensions',
-    'trunks' => 'trunks-ura',
-    'ura_options' => 'trunks-ura',
-    'routings' => 'routes-networks',
-    'networks' => 'routes-networks',
+    'trunks' => 'trunks-networks',
+    'networks' => 'trunks-networks',
+    'routings' => 'routes-ura',
+    'ura_options' => 'routes-ura',
 ];
+$sectionsByType = [];
+foreach ($sections as $loadedSection) {
+    $sectionsByType[$loadedSection['type']] = $loadedSection;
+}
 $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'server';
 $sectionIcons = [
     'trunks' => '<path d="M5 7h14M5 17h14"/><path d="m15 4 4 3-4 3M9 14l-4 3 4 3"/>',
@@ -105,8 +109,9 @@ $sectionIcons = [
                 <strong>Credenciais protegidas:</strong> técnicos e administradores podem consultar as senhas pelo olho. A consulta é auditada sem registrar o valor da senha. Apague o campo da senha desejada e salve para removê-la; uma máscara inalterada mantém a credencial.
             </span></div>
         <?php else: ?>
-            <?php foreach ($sections as $sectionIndex => $section): ?>
-                <?php if (!in_array($section['type'], $tab['sections'], true)) { continue; } ?>
+            <?php foreach ($tab['sections'] as $sectionType): ?>
+                <?php $section = $sectionsByType[$sectionType] ?? null; ?>
+                <?php if ($section === null) { continue; } ?>
                 <?php if ($section['type'] === 'extensions'): ?>
                     <?php require __DIR__ . '/_extensions.php'; continue; ?>
                 <?php endif; ?>

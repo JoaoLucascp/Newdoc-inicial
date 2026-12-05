@@ -45,23 +45,23 @@ try {
     $assert(str_contains($html, 'data-active-tab="server"'), 'servidor e acesso ativos por padrão');
     $serverPanel = strpos($html, 'id="newsic-panel-server"');
     $extensionsPanel = strpos($html, 'id="newsic-panel-extensions"');
-    $trunksPanel = strpos($html, 'id="newsic-panel-trunks-ura"');
-    $networksPanel = strpos($html, 'id="newsic-panel-routes-networks"');
+    $trunksPanel = strpos($html, 'id="newsic-panel-trunks-networks"');
+    $routesPanel = strpos($html, 'id="newsic-panel-routes-ura"');
     $serverTitle = $serverPanel === false ? false : strpos($html, 'Dados do servidor', $serverPanel);
     $credentialNotice = $serverPanel === false ? false : strpos($html, 'Credenciais protegidas', $serverPanel);
     $extensionsTitle = $extensionsPanel === false ? false : strpos($html, 'Ramais', $extensionsPanel);
     $trunksTitle = $trunksPanel === false ? false : strpos($html, 'Troncos', $trunksPanel);
-    $uraTitle = $trunksPanel === false ? false : strpos($html, 'Opções de URA', $trunksPanel);
-    $routingsTitle = $networksPanel === false ? false : strpos($html, 'Direcionamentos', $networksPanel);
-    $networksTitle = $networksPanel === false ? false : strpos($html, 'Redes', $networksPanel);
+    $networksTitle = $trunksPanel === false ? false : strpos($html, 'Redes', $trunksPanel);
+    $routingsTitle = $routesPanel === false ? false : strpos($html, 'Direcionamentos', $routesPanel);
+    $uraTitle = $routesPanel === false ? false : strpos($html, 'Opções de URA', $routesPanel);
     $assert(
-        $serverPanel !== false && $extensionsPanel !== false && $trunksPanel !== false && $networksPanel !== false
+        $serverPanel !== false && $extensionsPanel !== false && $trunksPanel !== false && $routesPanel !== false
         && $serverTitle !== false && $serverTitle < $extensionsPanel
         && $credentialNotice !== false && $credentialNotice < $extensionsPanel
         && $extensionsTitle !== false && $extensionsTitle < $trunksPanel
-        && $trunksTitle !== false && $trunksTitle < $networksPanel
-        && $uraTitle !== false && $uraTitle < $networksPanel
-        && $routingsTitle !== false && $networksTitle !== false,
+        && $trunksTitle !== false && $trunksTitle < $routesPanel
+        && $networksTitle !== false && $networksTitle < $routesPanel
+        && $routingsTitle !== false && $uraTitle !== false && $routingsTitle < $uraTitle,
         'seções agrupadas nas abas corretas'
     );
     $serverFields = [
@@ -442,8 +442,8 @@ try {
     );
 
     $trunkPageHtml = $controller->show(1)->body;
-    $trunkTabStart = strpos($trunkPageHtml, 'id="newsic-panel-trunks-ura"');
-    $trunkTabEnd = strpos($trunkPageHtml, 'id="newsic-panel-routes-networks"');
+    $trunkTabStart = strpos($trunkPageHtml, 'id="newsic-panel-trunks-networks"');
+    $trunkTabEnd = strpos($trunkPageHtml, 'id="newsic-panel-routes-ura"');
     $trunkTab = $trunkTabStart === false || $trunkTabEnd === false
         ? ''
         : substr($trunkPageHtml, $trunkTabStart, $trunkTabEnd - $trunkTabStart);
@@ -530,13 +530,25 @@ try {
         && str_contains($trunkPanelHtml, 'data-trunk-feedback'),
         'modelo de nova linha de tronco com todos os campos'
     );
+    $routesTabStart = strpos($trunkPageHtml, 'id="newsic-panel-routes-ura"');
+    $routesTab = $routesTabStart === false ? '' : substr($trunkPageHtml, $routesTabStart);
     $assert(
-        str_contains($trunkTab, 'Opções de URA')
-        && str_contains($trunkTab, 'aria-controls="newsic-add-1-ura_options"')
-        && str_contains($trunkTab, 'Adicionar registro')
+        str_contains($trunkPageHtml, 'Troncos e Rede')
+        && str_contains($trunkPageHtml, 'Direcionamentos e URA')
+        && !str_contains($trunkPageHtml, 'Troncos e URA')
+        && !str_contains($trunkPageHtml, 'Direcionamentos e redes')
+        && str_contains($trunkTab, 'Redes')
+        && !str_contains($trunkTab, 'Opções de URA')
+        && !str_contains($trunkTab, 'Direcionamentos')
         && str_contains($trunkTab, '/assets/newsic-trunks.css?v=1')
-        && str_contains($trunkTab, '/assets/newsic-trunks.js?v=1'),
-        'seção de URA permanece inalterada e os assets de troncos são carregados'
+        && str_contains($trunkTab, '/assets/newsic-trunks.js?v=1')
+        && $routesTab !== ''
+        && str_contains($routesTab, 'Direcionamentos')
+        && str_contains($routesTab, 'Opções de URA')
+        && str_contains($routesTab, 'aria-controls="newsic-add-1-ura_options"')
+        && str_contains($routesTab, 'Adicionar registro')
+        && !str_contains($routesTab, 'data-trunks-panel'),
+        'Troncos e Rede juntos e Direcionamentos e URA na outra aba, sem mistura de conteúdo'
     );
     $trunkJs = (string) file_get_contents(dirname(__DIR__) . '/public/assets/newsic-trunks.js');
     $assert(
@@ -590,7 +602,7 @@ try {
     $invalidTrunk = $controller->saveChild(1);
     $assert(
         $invalidTrunk->status === 422
-        && str_contains($invalidTrunk->body, 'data-active-tab="trunks-ura"')
+        && str_contains($invalidTrunk->body, 'data-active-tab="trunks-networks"')
         && str_contains($invalidTrunk->body, 'data-trunk-row-template')
         && str_contains($invalidTrunk->body, 'id="trunk-rows"')
         && str_contains($invalidTrunk->body, 'extension-new-row')
