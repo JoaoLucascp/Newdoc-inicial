@@ -70,7 +70,7 @@
                     continue;
                 }
                 const responseDocument = new DOMParser().parseFromString(await response.text(), 'text/html');
-                const serverFeedback = responseDocument.querySelector('#newsic-panel-trunks-ura .alert-error');
+                const serverFeedback = responseDocument.querySelector('#newsic-panel-trunks-networks .alert-error');
                 showFeedback(
                     serverFeedback?.textContent.trim().replace(/\s+/g, ' ')
                     || 'Não foi possível salvar todos os troncos. Revise os dados e tente novamente.'

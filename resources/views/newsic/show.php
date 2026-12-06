@@ -118,6 +118,9 @@ $sectionIcons = [
                 <?php if ($section['type'] === 'trunks'): ?>
                     <?php require __DIR__ . '/_trunks.php'; continue; ?>
                 <?php endif; ?>
+                <?php if ($section['type'] === 'networks'): ?>
+                    <?php require __DIR__ . '/_networks.php'; continue; ?>
+                <?php endif; ?>
                 <?php $addDetailsId = 'newsic-add-' . (int) $instance['id'] . '-' . $section['type']; ?>
                 <?php $newFormStateMatches = ($formState['section'] ?? null) === $section['type'] && ($formState['record_id'] ?? null) === null; ?>
                 <section class="panel newsic-card newsic-data-panel">

@@ -293,7 +293,7 @@ try {
         && str_contains($html, 'name="notes"')
         && str_contains($html, 'data-extension-flag')
         && str_contains($html, 'data-extension-save')
-        && substr_count($html, '>Salvar</button>') === 2
+        && substr_count($html, '>Salvar</button>') === 3
         && !str_contains($html, 'extension-save-button')
         && !str_contains($html, 'Editar ramal')
         && str_contains($html, 'Cadastrar Lote')
@@ -302,7 +302,7 @@ try {
         && !str_contains($html, 'Atualizar lista')
         && !str_contains($html, '<h2>Ramais</h2><p>')
         && str_contains($html, 'data-extension-selection-status role="status" hidden>0 selecionado(s)</span>'),
-        'barra e cabeçalho de ramais sem atualização, com contador selecionado inicialmente oculto (Salvar de Ramais e de Troncos)'
+        'barra e cabeçalho de ramais sem atualização, com contador selecionado inicialmente oculto (Salvar de Ramais, Troncos e Redes)'
     );
     $extensionsTableStart = strpos($html, '<table class="data-table extensions-table">');
     $extensionsTableEnd = $extensionsTableStart === false ? false : strpos($html, '</table>', $extensionsTableStart);
