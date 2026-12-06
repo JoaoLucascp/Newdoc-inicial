@@ -103,6 +103,9 @@ final class Application
         if (preg_match('#^/newsic/([1-9][0-9]*)/ramais/excluir$#', $path, $matches) === 1) {
             return (new \NewDoc\Controllers\NewsicDeleteController($this->pdo))->handle((int) $matches[1]);
         }
+        if (preg_match('#^/newsic/([1-9][0-9]*)/troncos/excluir$#', $path, $matches) === 1) {
+            return (new \NewDoc\Controllers\NewsicTrunkDeleteController($this->pdo))->handle((int) $matches[1]);
+        }
         if (preg_match('#^/newsic/([1-9][0-9]*)/dados$#', $path, $matches) === 1 && $method === 'POST') {
             return (new NewsicController($this->pdo))->saveChild((int) $matches[1]);
         }

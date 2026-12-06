@@ -2,12 +2,13 @@
 
 declare(strict_types=1);
 
-foreach (['Config', 'Auth', 'Audit', 'CredentialCipher', 'NewsicExtensionDelete'] as $class) {
+foreach (['Config', 'Auth', 'Audit', 'CredentialCipher', 'NewsicExtensionDelete', 'NewsicTrunkDelete'] as $class) {
     require_once dirname(__DIR__) . '/app/' . $class . '.php';
 }
 
 use NewDoc\CredentialCipher;
 use NewDoc\NewsicExtensionDelete;
+use NewDoc\NewsicTrunkDelete;
 
 $assert = static function (bool $ok, string $label): void {
     if (!$ok) throw new RuntimeException('Falha exclusão: ' . $label);
@@ -65,7 +66,30 @@ try {
     $assert((int) $pdo->query('SELECT COUNT(*) FROM newsic_extensions WHERE id = 3')->fetchColumn() === 1, 'outro servidor preservado');
     $assert((int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action = 'exclusao' AND sensitive_field = 1 AND old_value IS NULL AND new_value IS NULL")->fetchColumn() === 2, 'auditoria sem valores');
     $reject(static fn () => $service->commit(1, $draft['sealed'], true));
-    echo "OK: exclusão confirmada, isolamento por servidor, expiração, alteração de registros e rollback auditado.\n";
+
+    $pdo->exec("INSERT INTO newsic_trunks (id, newsic_instance_id, pilot_number, created_at, updated_at) VALUES (1, 1, 'T-1', '2026-01-01', '2026-01-01'), (2, 1, 'T-2', '2026-01-01', '2026-01-01'), (3, 2, 'T-1', '2026-01-01', '2026-01-01')");
+    $trunkService = new NewsicTrunkDelete($pdo);
+    $trunkDraft = $trunkService->preview(1, ['1', '2']);
+    $assert(count($trunkDraft['rows']) === 2, 'prévia de troncos');
+    $assert(array_keys($trunkDraft['rows'][0]) === ['id', 'pilot_number'], 'prévia de troncos só com id e número piloto');
+    $assert((int) $pdo->query('SELECT COUNT(*) FROM newsic_trunks')->fetchColumn() === 3, 'prévia de troncos não exclui');
+    $reject(static fn () => $trunkService->commit(1, $trunkDraft['sealed']));
+    $reject(static fn () => $trunkService->preview(1, [1, 3]));
+    $reject(static fn () => $trunkService->preview(1, []));
+    $reject(static fn () => $trunkService->preview(1, [1, 1]));
+    $reject(static fn () => $trunkService->commit(2, $trunkDraft['sealed'], true));
+    $reject(static fn () => $trunkService->commit(1, $draft['sealed'], true));
+    $reject(static fn () => $service->commit(1, $trunkDraft['sealed'], true));
+    $assert((int) $pdo->query('SELECT COUNT(*) FROM newsic_trunks')->fetchColumn() === 3, 'confirmações inválidas não excluem troncos');
+    $_SESSION['user']['role'] = 'viewer';
+    $reject(static fn () => $trunkService->preview(1, [1]));
+    $_SESSION['user']['role'] = 'technician';
+    $assert($trunkService->commit(1, $trunkDraft['sealed'], true) === 2, 'exclusão de troncos confirmada');
+    $assert((int) $pdo->query('SELECT COUNT(*) FROM newsic_trunks WHERE id = 3')->fetchColumn() === 1, 'tronco de outro servidor preservado');
+    $assert((int) $pdo->query('SELECT COUNT(*) FROM newsic_trunks WHERE newsic_instance_id = 1')->fetchColumn() === 0, 'troncos selecionados excluídos');
+    $assert((int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action = 'exclusao' AND table_name = 'newsic_trunks' AND sensitive_field = 1")->fetchColumn() === 2, 'auditoria da exclusão de troncos');
+    $reject(static fn () => $trunkService->commit(1, $trunkDraft['sealed'], true));
+    echo "OK: exclusão confirmada de ramais e troncos, isolamento por servidor, expiração, alteração de registros e rollback auditado.\n";
 } finally {
     if ($previousKey === false) putenv('CREDENTIALS_KEY');
     else putenv('CREDENTIALS_KEY=' . $previousKey);

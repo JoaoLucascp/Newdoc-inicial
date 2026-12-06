@@ -1,0 +1,42 @@
+.newsic-page .networks-panel { margin-bottom: 16px; }
+.networks-panel .extensions-card-head .networks-toolbar { flex: 1 1 320px; justify-content: center; }
+.network-records { display: grid; gap: 20px; padding: 18px 20px 20px; }
+.network-record { display: grid; gap: 12px; min-width: 0; }
+.network-record + .network-record { padding-top: 20px; border-top: 1px dashed var(--nb-line); }
+.network-record-head { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
+.network-record-head small { color: var(--muted); font-size: 12px; }
+.network-row-form { margin: 0; }
+.network-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.network-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--nb-line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+}
+.network-record-new .network-group { background: #f8faff; }
+.network-group-head h3 { margin: 0; font-size: 14px; }
+.network-group-head p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+.network-group-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; align-content: start; }
+.network-group-fields.is-single-column { grid-template-columns: minmax(0, 1fr); }
+.network-group-fields > .network-field:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.network-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.network-label { color: var(--muted); font-size: 12px; font-weight: 600; }
+.network-field .form-input { width: 100%; min-width: 0; }
+.network-field textarea.form-input { min-height: 96px; resize: vertical; }
+.network-field .extension-password-field { display: block; width: 100%; min-width: 0; }
+.network-field .extension-credential-form { margin: 0; }
+.network-field .credential-control { display: block; position: relative; width: 100%; min-width: 0; }
+.network-field .credential-control > .form-input { display: block; width: 100%; min-width: 0; }
+@media (max-width: 1280px) {
+    .network-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+    .network-records { padding: 14px; }
+    .network-groups, .network-group-fields { grid-template-columns: minmax(0, 1fr); }
+    .networks-panel .extensions-card-head .networks-toolbar { flex-basis: 100%; }
+}

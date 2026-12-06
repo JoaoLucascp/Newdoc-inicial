@@ -7,27 +7,8 @@ $required = !empty($field['required']);
 <?php if ($field['type'] === 'secret'): ?>
     <div class="form-field field-wide">
         <label for="<?= h($id) ?>"><span><?= h($field['label']) ?></span></label>
-        <input class="form-input" id="<?= h($id) ?>" name="<?= h($name) ?>" type="password" autocomplete="new-password">
-        <small class="field-help">
-            <?= !empty($secretFields[$name]) ? 'Configurada. Deixe em branco para manter. Use o olho para consultar a senha salva.' : 'Será criptografada antes de ser gravada.' ?>
-        </small>
-        <?php if (!empty($secretFields[$name])): ?>
-            <?php
-            if (($section['type'] ?? '') === 'extensions' && $name === 'registration_password' && (int) ($recordId ?? 0) > 0) {
-                $credentialTarget = 'newsic_extension';
-                $credentialId = (int) $recordId;
-                $credentialInputId = $id;
-                require dirname(__DIR__) . '/partials/credential.php';
-            } elseif (($section['type'] ?? '') === 'networks' && $name === 'device_password' && (int) ($recordId ?? 0) > 0) {
-                $credentialTarget = 'newsic_network';
-                $credentialId = (int) $recordId;
-                $credentialInputId = $id;
-                require dirname(__DIR__) . '/partials/credential.php';
-            }
-            ?>
-            <label class="checkbox-label"><input type="checkbox" name="clear_<?= h($name) ?>" value="1"
-                <?= ($values['clear_' . $name] ?? '') === '1' ? 'checked' : '' ?>> Remover a credencial</label>
-        <?php endif; ?>
+        <input class="form-input" id="<?= h($id) ?>" name="<?= h($name) ?>" type="password" autocomplete="new-password"
+               placeholder="<?= !empty($secretFields[$name]) ? '********' : '' ?>">
     </div>
 <?php elseif ($field['type'] === 'checkbox'): ?>
     <label class="checkbox-label">

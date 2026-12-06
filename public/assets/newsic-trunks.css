@@ -1,0 +1,20 @@
+.trunks-panel .extensions-table.trunks-table { width: 100%; min-width: 1160px; table-layout: fixed; }
+.newsic-page .trunks-panel { margin-bottom: 16px; }
+.trunks-table th, .trunks-table td { padding: 9px 10px; vertical-align: top; }
+.trunks-table thead th { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.trunks-table thead th:nth-child(1) { width: 44px; }
+.trunks-table thead th:nth-child(2) { width: 140px; }
+.trunks-table thead th:nth-child(3) { width: 120px; }
+.trunks-table thead th:nth-child(4) { width: 150px; }
+.trunks-table thead th:nth-child(5) { width: 160px; }
+.trunks-table thead th:nth-child(6) { width: 200px; }
+.trunks-table thead th:nth-child(7) { width: 90px; }
+.trunks-table thead th:nth-child(8) { width: 100px; }
+.trunks-panel .trunks-table td.extension-notes { min-width: 0; max-width: none; }
+.trunks-panel .trunks-table .extension-inline-input { width: 100%; min-width: 0; }
+.trunks-table select.extension-inline-input { height: 32px; min-height: 32px; padding: 0 22px 0 8px; }
+.trunks-panel .trunks-table .extension-notes-input { min-width: 0; max-width: 100%; min-height: 32px; resize: vertical; }
+.trunks-table .extension-new-row .extension-inline-input { background: #fff; }
+@media (max-width: 600px) {
+    .trunks-panel .extensions-table.trunks-table { min-width: 1080px; }
+}

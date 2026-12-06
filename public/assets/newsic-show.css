@@ -127,9 +127,6 @@
     grid-template-columns: minmax(0, 3fr) minmax(100px, 1fr) minmax(0, 3fr);
 }
 .newsic-page .newsic-documents-grid > .field-wide { min-width: 0; }
-.newsic-page .newsic-field-group-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.newsic-page .newsic-field-group-grid.is-single-column { grid-template-columns: minmax(0, 1fr); }
-.newsic-page .newsic-field-group-grid > .field-wide { grid-column: auto; }
 .newsic-page .newsic-record { margin: 0 20px; border-bottom: 1px solid var(--nb-line); }
 .newsic-page .newsic-record:last-of-type { border-bottom: 0; }
 .newsic-page .newsic-record > summary {
@@ -171,7 +168,6 @@
     .newsic-page .newsic-record .status-badge { white-space: normal; }
     .newsic-page .newsic-add { padding: 6px 10px; }
     .newsic-page .newsic-field-group { padding: 13px; }
-    .newsic-page .newsic-field-group-grid { grid-template-columns: minmax(0, 1fr); }
     .newsic-page .newsic-instance-edit-fields .newsic-field-group > .form-grid { gap: 14px; }
     .newsic-page .newsic-instance-edit-fields .newsic-server-grid,
     .newsic-page .newsic-instance-edit-fields .newsic-access-grid { grid-template-columns: minmax(0, 1fr); }
@@ -179,7 +175,6 @@
     .newsic-page .newsic-server-grid > .newsic-span-2 { grid-column: span 1; }
 }
 @media (min-width: 601px) and (max-width: 980px) {
-    .newsic-page .newsic-field-group-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .newsic-page .newsic-instance-edit-fields .newsic-server-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .newsic-page .newsic-server-grid > .newsic-span-2 { grid-column: span 1; }
 }

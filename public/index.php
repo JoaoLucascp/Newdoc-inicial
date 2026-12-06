@@ -13,7 +13,12 @@ try {
     $response = $application->handle();
 } catch (Throwable $exception) {
     $reference = bin2hex(random_bytes(6));
-    error_log('[NewDOC][' . $reference . '] ' . get_class($exception));
+    $detail = substr(trim((string) preg_replace('/\s+/', ' ', $exception->getMessage())), 0, 500);
+    error_log(
+        '[NewDOC][' . $reference . '] ' . get_class($exception)
+        . ($detail !== '' ? ': ' . $detail : '')
+        . ' @ ' . basename($exception->getFile()) . ':' . $exception->getLine()
+    );
     $response = NewDoc\Response::html(
         '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
         . '<title>Erro interno | NewDOC</title><link rel="stylesheet" href="/assets/app.css">'
