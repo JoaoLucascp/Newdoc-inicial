@@ -269,9 +269,9 @@ try {
     $assert($legacyEditResponse->status === 404, 'página antiga de edição removida');
 
     $assert(
-        str_contains($html, 'data-newsic-add-toggle')
-        && str_contains($html, 'aria-controls="newsic-add-1-ura_options"')
-        && str_contains($html, 'id="newsic-add-1-ura_options"')
+        str_contains($html, 'data-grid-toggle')
+        && str_contains($html, 'aria-controls="ura-rows"')
+        && str_contains($html, 'id="ura-rows"')
         && !str_contains($html, 'aria-controls="newsic-add-1-trunks"')
         && !str_contains($html, 'class="section-number"'),
         'ações de inclusão nos cabeçalhos sem badges numéricas soltas; Troncos usa a grade editável'
@@ -293,7 +293,7 @@ try {
         && str_contains($html, 'name="notes"')
         && str_contains($html, 'data-extension-flag')
         && str_contains($html, 'data-extension-save')
-        && substr_count($html, '>Salvar</button>') === 3
+        && substr_count($html, '>Salvar</button>') === 5
         && !str_contains($html, 'extension-save-button')
         && !str_contains($html, 'Editar ramal')
         && str_contains($html, 'Cadastrar Lote')
@@ -302,7 +302,7 @@ try {
         && !str_contains($html, 'Atualizar lista')
         && !str_contains($html, '<h2>Ramais</h2><p>')
         && str_contains($html, 'data-extension-selection-status role="status" hidden>0 selecionado(s)</span>'),
-        'barra e cabeçalho de ramais sem atualização, com contador selecionado inicialmente oculto (Salvar de Ramais, Troncos e Redes)'
+        'barra e cabeçalho de ramais sem atualização, com contador selecionado inicialmente oculto (Salvar de Ramais, Troncos, Redes, Direcionamentos e URA)'
     );
     $extensionsTableStart = strpos($html, '<table class="data-table extensions-table">');
     $extensionsTableEnd = $extensionsTableStart === false ? false : strpos($html, '</table>', $extensionsTableStart);
@@ -545,8 +545,8 @@ try {
         && $routesTab !== ''
         && str_contains($routesTab, 'Direcionamentos')
         && str_contains($routesTab, 'Opções de URA')
-        && str_contains($routesTab, 'aria-controls="newsic-add-1-ura_options"')
-        && str_contains($routesTab, 'Adicionar registro')
+        && str_contains($routesTab, 'aria-controls="ura-rows"')
+        && str_contains($routesTab, 'Nova opção')
         && !str_contains($routesTab, 'data-trunks-panel'),
         'Troncos e Rede juntos e Direcionamentos e URA na outra aba, sem mistura de conteúdo'
     );

@@ -19,6 +19,13 @@ $sectionTabs = [
     'routings' => 'routes-ura',
     'ura_options' => 'routes-ura',
 ];
+$sectionViews = [
+    'extensions' => '_extensions.php',
+    'trunks' => '_trunks.php',
+    'networks' => '_networks.php',
+    'routings' => '_grid_section.php',
+    'ura_options' => '_grid_section.php',
+];
 $sectionsByType = [];
 foreach ($sections as $loadedSection) {
     $sectionsByType[$loadedSection['type']] = $loadedSection;
@@ -32,7 +39,7 @@ $sectionIcons = [
 ];
 ?>
 <link rel="stylesheet" href="/assets/newsic-show.css?v=4">
-<script src="/assets/newsic-show.js?v=2" defer></script>
+<script src="/assets/newsic-show.js?v=3" defer></script>
 <div class="newsic-page">
 <div class="page-heading">
     <div><a class="back-link" href="/empresas/<?= h($instance['company_id']) ?>/newsic">← Voltar às instâncias</a>
@@ -111,85 +118,8 @@ $sectionIcons = [
         <?php else: ?>
             <?php foreach ($tab['sections'] as $sectionType): ?>
                 <?php $section = $sectionsByType[$sectionType] ?? null; ?>
-                <?php if ($section === null) { continue; } ?>
-                <?php if ($section['type'] === 'extensions'): ?>
-                    <?php require __DIR__ . '/_extensions.php'; continue; ?>
-                <?php endif; ?>
-                <?php if ($section['type'] === 'trunks'): ?>
-                    <?php require __DIR__ . '/_trunks.php'; continue; ?>
-                <?php endif; ?>
-                <?php if ($section['type'] === 'networks'): ?>
-                    <?php require __DIR__ . '/_networks.php'; continue; ?>
-                <?php endif; ?>
-                <?php $addDetailsId = 'newsic-add-' . (int) $instance['id'] . '-' . $section['type']; ?>
-                <?php $newFormStateMatches = ($formState['section'] ?? null) === $section['type'] && ($formState['record_id'] ?? null) === null; ?>
-                <section class="panel newsic-card newsic-data-panel">
-                    <div class="panel-heading newsic-card-head">
-                        <div class="newsic-card-title">
-                            <span class="newsic-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><?= $sectionIcons[$section['type']] ?? '<circle cx="12" cy="12" r="8"/>' ?></svg></span>
-                            <div><h2><?= h($section['label']) ?></h2><p><?= h($section['record_count']) ?> registro(s)</p></div>
-                        </div>
-                        <?php if ($canManage): ?>
-                            <button class="button button-secondary newsic-add" type="button" data-newsic-add-toggle aria-controls="<?= h($addDetailsId) ?>"
-                                    aria-expanded="<?= $newFormStateMatches ? 'true' : 'false' ?>">Adicionar</button>
-                        <?php endif; ?>
-                    </div>
-                    <?php if ($section['record_count'] === 0): ?><div class="empty-inline">Nenhum registro cadastrado.</div><?php endif; ?>
-                    <?php if (!$canManage && $section['record_count'] > 0): ?>
-                        <div class="empty-inline">Dados técnicos restritos a técnicos e administradores.</div>
-                    <?php endif; ?>
-                    <?php foreach ($section['records'] as $record): ?>
-                        <?php
-                        $recordId = (int) $record['values']['id'];
-                        $summary = $record['values'][$section['summary_field']] ?? '';
-                        $summary = $summary === '' ? 'Registro #' . $recordId : (string) $summary;
-                        $formStateMatches = ($formState['section'] ?? null) === $section['type']
-                            && (int) ($formState['record_id'] ?? 0) === $recordId;
-                        $recordValues = $formStateMatches
-                            ? array_replace($record['values'], $formState['values'] ?? [])
-                            : $record['values'];
-                        ?>
-                        <?php if ($canManage): ?><details class="newsic-record">
-                            <summary>
-                                <span class="newsic-record-name"><strong><?= h($summary) ?></strong><small>· Registro #<?= h($recordId) ?></small></span>
-                                <?php if (!empty($record['values']['status'])): ?>
-                                    <span class="status-badge status-<?= h($record['values']['status']) ?>"><span></span><?= h($statusLabels[$record['values']['status']] ?? $record['values']['status']) ?></span>
-                                <?php endif; ?>
-                            </summary>
-                                <form action="/newsic/<?= h($instance['id']) ?>/dados" method="post" class="form-grid newsic-record-form">
-                                    <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
-                                    <input type="hidden" name="section" value="<?= h($section['type']) ?>">
-                                    <input type="hidden" name="record_id" value="<?= h($recordId) ?>">
-                                    <?php
-                                    $fields = $section['fields'];
-                                    $values = $recordValues;
-                                    $secretFields = $record['secret_fields'];
-                                    $prefix = 'record-' . $section['type'] . '-' . $recordId;
-                                    require __DIR__ . '/_fields.php';
-                                    ?>
-                                    <div class="form-actions form-wide"><button class="button button-secondary" type="submit">Salvar registro</button></div>
-                                </form>
-                        </details><?php endif; ?>
-                    <?php endforeach; ?>
-                    <?php if ($canManage): ?>
-                        <?php $newValues = $newFormStateMatches ? ($formState['values'] ?? []) : []; ?>
-                        <details class="newsic-add-form" id="<?= h($addDetailsId) ?>" <?= $newFormStateMatches ? 'open' : '' ?>>
-                            <form action="/newsic/<?= h($instance['id']) ?>/dados" method="post" class="form-grid newsic-record-form">
-                                <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
-                                <input type="hidden" name="section" value="<?= h($section['type']) ?>">
-                                <input type="hidden" name="record_id" value="">
-                                <?php
-                                $fields = $section['fields'];
-                                $values = $newValues;
-                                $secretFields = [];
-                                $prefix = 'new-' . $section['type'];
-                                require __DIR__ . '/_fields.php';
-                                ?>
-                                <div class="form-actions form-wide"><button class="button button-primary" type="submit">Adicionar registro</button></div>
-                            </form>
-                        </details>
-                    <?php endif; ?>
-                </section>
+                <?php if ($section === null || !isset($sectionViews[$section['type']])) { continue; } ?>
+                <?php require __DIR__ . '/' . $sectionViews[$section['type']]; ?>
             <?php endforeach; ?>
         <?php endif; ?>
     </section>

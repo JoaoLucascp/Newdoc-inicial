@@ -54,16 +54,4 @@
             activateTab(tabs[nextIndex]);
         });
     });
-
-    document.querySelectorAll('[data-newsic-add-toggle]').forEach((button) => {
-        const details = document.getElementById(button.getAttribute('aria-controls'));
-        if (!(details instanceof HTMLDetailsElement)) return;
-        const updateExpanded = () => button.setAttribute('aria-expanded', String(details.open));
-        details.addEventListener('toggle', updateExpanded);
-        button.addEventListener('click', () => {
-            details.open = !details.open;
-            updateExpanded();
-        });
-        updateExpanded();
-    });
 })();
