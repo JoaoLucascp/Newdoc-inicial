@@ -280,6 +280,7 @@ try {
         'newbot_create_page.php',
         'audit_search.php',
         'settings_page.php',
+        'user_management.php',
         'company_services.php',
         'newsic_show_tabs.php',
         'newsic_routing_fields.php',
