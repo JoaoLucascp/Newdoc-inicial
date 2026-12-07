@@ -1,14 +1,9 @@
 'use strict';
 (() => {
     const panel = document.querySelector('[data-networks-panel]');
-    const records = panel?.querySelector('#network-records');
-    const template = panel?.querySelector('[data-network-row-template]');
-    const addButton = panel?.querySelector('[data-network-toggle]');
     const saveButton = panel?.querySelector('[data-network-save]');
     const feedback = panel?.querySelector('[data-network-feedback]');
-    if (!panel || !records || !template || !addButton || !saveButton || !feedback) return;
-
-    let sequence = 0;
+    if (!panel || !saveButton || !feedback) return;
 
     const showFeedback = (message) => {
         feedback.textContent = message;
@@ -26,31 +21,11 @@
     panel.addEventListener('input', markDirty);
     panel.addEventListener('change', markDirty);
 
-    addButton.addEventListener('click', () => {
-        sequence += 1;
-        const rowKey = `${Date.now()}-${sequence}`;
-        const fragment = template.content.cloneNode(true);
-        fragment.querySelectorAll('[id], [form], [for], [aria-labelledby]').forEach((element) => {
-            ['id', 'form', 'for', 'aria-labelledby'].forEach((attribute) => {
-                if (element.hasAttribute(attribute)) {
-                    element.setAttribute(attribute, element.getAttribute(attribute).replaceAll('__ROW__', rowKey));
-                }
-            });
-        });
-        const newRecord = fragment.querySelector('[data-network-new]');
-        records.append(fragment);
-        panel.querySelector('.empty-inline')?.setAttribute('hidden', '');
-        newRecord?.scrollIntoView({ block: 'nearest' });
-        newRecord?.querySelector('[name="device_ip"]')?.focus();
-    });
-
     saveButton.addEventListener('click', async () => {
         feedback.hidden = true;
         feedback.textContent = '';
-        const forms = Array.from(panel.querySelectorAll('[data-network-row-form]')).filter((form) => {
-            if (form.dataset.networkSaved === '1') return false;
-            return form.dataset.networkDirty === '1' || form.closest('[data-network-new]') !== null;
-        });
+        const forms = Array.from(panel.querySelectorAll('[data-network-row-form]'))
+            .filter((form) => form.dataset.networkSaved !== '1' && form.dataset.networkDirty === '1');
         if (forms.length === 0) {
             showFeedback('Nenhuma alteração para salvar.');
             return;
@@ -58,7 +33,6 @@
         if (forms.some((form) => !form.reportValidity())) return;
 
         saveButton.disabled = true;
-        addButton.disabled = true;
         try {
             for (const form of forms) {
                 const response = await fetch(form.getAttribute('action') || '', {
@@ -87,7 +61,6 @@
             console.error(error);
         } finally {
             saveButton.disabled = false;
-            addButton.disabled = false;
         }
     });
 })();
