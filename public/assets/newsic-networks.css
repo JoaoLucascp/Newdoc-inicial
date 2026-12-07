@@ -16,7 +16,6 @@
 }
 .network-record-new .network-group { background: #f8faff; }
 .network-group-head h3 { margin: 0; font-size: 14px; }
-.network-group-head p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
 .network-group-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; align-content: start; }
 .network-group-fields.is-single-column { grid-template-columns: minmax(0, 1fr); }
 .network-group-fields > .network-field:last-child:nth-child(odd) { grid-column: 1 / -1; }

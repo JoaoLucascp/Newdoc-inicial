@@ -65,8 +65,7 @@ $renderNetworkRecord = static function (
     foreach ($networkGroups as $group) {
         $headingId = $idPrefix . '-group-' . $group['key'];
         $html .= '<section class="network-group network-group-' . h((string) $group['key']) . '" aria-labelledby="' . h($headingId) . '">'
-            . '<header class="network-group-head"><h3 id="' . h($headingId) . '">' . h((string) $group['title']) . '</h3>'
-            . '<p>' . h((string) ($group['subtitle'] ?? '')) . '</p></header>'
+            . '<header class="network-group-head"><h3 id="' . h($headingId) . '">' . h((string) $group['title']) . '</h3>' . '</header>'
             . '<div class="network-group-fields' . (($group['columns'] ?? 2) === 1 ? ' is-single-column' : '') . '">';
         foreach ($group['fields'] as $fieldName) {
             if (!isset($networkFields[$fieldName])) {
@@ -88,7 +87,7 @@ $renderNetworkRecord = static function (
 };
 ?>
 <link rel="stylesheet" href="/assets/credentials.css?v=1">
-<link rel="stylesheet" href="/assets/newsic-networks.css?v=4">
+<link rel="stylesheet" href="/assets/newsic-networks.css?v=5">
 <script src="/assets/newsic-networks.js?v=3" defer></script>
 <section class="panel newsic-card extensions-panel networks-panel" id="redes" data-networks-panel>
     <div class="panel-heading newsic-card-head extensions-card-head">
