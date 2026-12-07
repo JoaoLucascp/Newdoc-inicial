@@ -72,6 +72,7 @@ final class AuthController
             'email' => (string) $user['email'],
             'role' => (string) $user['role'],
         ];
+        Auth::refresh($this->pdo, true);
         Audit::record($this->pdo, 'login', 'users', (int) $user['id'], 'authentication_succeeded');
 
         return Response::redirect('/');

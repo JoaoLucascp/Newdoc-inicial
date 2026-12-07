@@ -156,7 +156,7 @@ final class NewbotController
             'page' => $page,
             'pages' => $pages,
             'total' => $total,
-            'canManage' => Auth::canManage(),
+            'canManage' => Auth::canWrite('newbot'),
         ]);
     }
 
@@ -177,13 +177,13 @@ final class NewbotController
         return View::render('newbot/company', [
             'company' => $company,
             'instances' => $statement->fetchAll(),
-            'canManage' => Auth::canManage(),
+            'canManage' => Auth::canWrite('newbot'),
         ]);
     }
 
     public function create(int $companyId): Response
     {
-        if (!Auth::canManage()) {
+        if (!Auth::canWrite('newbot')) {
             return View::render('errors/403', [], 403);
         }
         $company = $this->findCompany($companyId);
@@ -196,7 +196,7 @@ final class NewbotController
 
     public function store(int $companyId): Response
     {
-        if (!Auth::canManage()) {
+        if (!Auth::canWrite('newbot')) {
             return View::render('errors/403', [], 403);
         }
         $company = $this->findCompany($companyId);
@@ -269,7 +269,7 @@ final class NewbotController
         if ($instance === null) {
             return View::render('errors/404', [], 404);
         }
-        $canManage = Auth::canManage();
+        $canManage = Auth::canWrite('newbot');
         $sections = $this->loadChildSections($id, $canManage);
         if ($recordConsultation) {
             Audit::record($this->pdo, 'consulta', 'newbot_instances', $id, null, (int) $instance['company_id']);
@@ -287,7 +287,7 @@ final class NewbotController
 
     public function update(int $id): Response
     {
-        if (!Auth::canManage()) {
+        if (!Auth::canWrite('newbot')) {
             return View::render('errors/403', [], 403);
         }
         $existing = $this->findInstanceWithCompany($id);
@@ -344,7 +344,7 @@ final class NewbotController
 
     public function saveChild(int $instanceId): Response
     {
-        if (!Auth::canManage()) {
+        if (!Auth::canWrite('newbot')) {
             return View::render('errors/403', [], 403);
         }
         $instance = $this->findInstance($instanceId);
@@ -432,7 +432,7 @@ final class NewbotController
 
     public function deleteChild(int $instanceId): Response
     {
-        if (!Auth::canManage()) {
+        if (!Auth::canWrite('newbot')) {
             return View::render('errors/403', [], 403);
         }
         $instance = $this->findInstance($instanceId);
@@ -505,7 +505,7 @@ final class NewbotController
             'mode' => $mode,
             'childSections' => self::CHILD_SECTIONS,
             'pendingChildren' => $pendingChildren,
-            'canManage' => Auth::canManage(),
+            'canManage' => Auth::canWrite('newbot'),
         ], $status);
     }
 

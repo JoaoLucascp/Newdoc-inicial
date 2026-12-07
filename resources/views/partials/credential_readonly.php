@@ -3,7 +3,7 @@
 use NewDoc\Auth;
 use NewDoc\Csrf;
 
-if (!Auth::canManage()) {
+if (!Auth::canRevealSecrets()) {
     return;
 }
 

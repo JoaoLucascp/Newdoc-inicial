@@ -139,7 +139,7 @@ final class NewsicRecordDelete
     private function authorize(): int
     {
         $id = (int) (Auth::user()['id'] ?? 0);
-        if (!Auth::canManage() || $id < 1) {
+        if (!Auth::can('newsic', 'delete') || $id < 1) {
             throw new RuntimeException('Acesso negado.');
         }
 

@@ -233,7 +233,7 @@ final class NewsicController
             'page' => $page,
             'pages' => $pages,
             'total' => $total,
-            'canManage' => Auth::canManage(),
+            'canManage' => Auth::canWrite('newsic'),
         ]);
     }
 
@@ -255,13 +255,13 @@ final class NewsicController
         return View::render('newsic/company', [
             'company' => $company,
             'instances' => $statement->fetchAll(),
-            'canManage' => Auth::canManage(),
+            'canManage' => Auth::canWrite('newsic'),
         ]);
     }
 
     public function create(int $companyId): Response
     {
-        if (!Auth::canManage()) {
+        if (!Auth::canWrite('newsic')) {
             return View::render('errors/403', [], 403);
         }
         $company = $this->findCompany($companyId);
@@ -274,7 +274,7 @@ final class NewsicController
 
     public function store(int $companyId): Response
     {
-        if (!Auth::canManage()) {
+        if (!Auth::canWrite('newsic')) {
             return View::render('errors/403', [], 403);
         }
         $company = $this->findCompany($companyId);
@@ -350,7 +350,7 @@ final class NewsicController
         bool $recordConsultation = true,
         array $formState = []
     ): Response {
-        $canManage = Auth::canManage();
+        $canManage = Auth::canWrite('newsic');
         $columns = [
             'n.id',
             'n.company_id',
@@ -419,7 +419,7 @@ final class NewsicController
 
     public function update(int $id): Response
     {
-        if (!Auth::canManage()) {
+        if (!Auth::canWrite('newsic')) {
             return View::render('errors/403', [], 403);
         }
         $existing = $this->findInstance($id);
@@ -518,7 +518,7 @@ final class NewsicController
 
     public function saveChild(int $instanceId): Response
     {
-        if (!Auth::canManage()) {
+        if (!Auth::canWrite('newsic')) {
             return View::render('errors/403', [], 403);
         }
         $instanceStatement = $this->pdo->prepare(
@@ -668,7 +668,7 @@ final class NewsicController
             'instance' => $instance,
             'documents' => $documents,
             'errors' => $errors,
-            'canManage' => Auth::canManage(),
+            'canManage' => Auth::canWrite('newsic'),
         ], $statusCode);
     }
 

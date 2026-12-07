@@ -30,6 +30,7 @@ try {
         '004_newbot_management.sql',
         '005_newsic_routing_fields.sql',
         '006_newsic_network_details.sql',
+        '007_user_permissions.sql',
     ];
 
     expect(

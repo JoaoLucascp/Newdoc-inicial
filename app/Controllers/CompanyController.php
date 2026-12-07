@@ -68,7 +68,7 @@ final class CompanyController
             'page' => $page,
             'pages' => $pages,
             'total' => $total,
-            'canManage' => Auth::canManage(),
+            'canManage' => Auth::canWrite('companies'),
         ]);
     }
 
@@ -84,7 +84,7 @@ final class CompanyController
 
     public function store(): Response
     {
-        if (!Auth::canManage()) {
+        if (!Auth::canWrite('companies')) {
             return View::render('errors/403', [], 403);
         }
 
@@ -174,7 +174,7 @@ final class CompanyController
             'documents' => $documentsStatement->fetchAll(),
             'newsicInstances' => $newsicStatement->fetchAll(),
             'newbotActive' => $newbotStatement->fetchColumn() !== false,
-            'canManage' => Auth::canManage(),
+            'canManage' => Auth::canWrite('companies'),
         ]);
     }
 
@@ -197,7 +197,7 @@ final class CompanyController
 
     public function update(int $id): Response
     {
-        if (!Auth::canManage()) {
+        if (!Auth::canWrite('companies')) {
             return View::render('errors/403', [], 403);
         }
         $existingStatement = $this->pdo->prepare('SELECT id FROM companies WHERE id = :id');

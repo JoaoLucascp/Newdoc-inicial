@@ -85,7 +85,7 @@ final class NewsicExtensionImport
     private function authorize(): int
     {
         $id = (int) (Auth::user()['id'] ?? 0);
-        if (!Auth::canManage() || $id < 1) throw new RuntimeException('Acesso negado.');
+        if (!Auth::can('newsic', 'add') || $id < 1) throw new RuntimeException('Acesso negado.');
         return $id;
     }
 
