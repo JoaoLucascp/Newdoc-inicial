@@ -44,7 +44,7 @@ try {
         'interface_ip', 'pabx_subnet_mask', 'gateway', 'proxy_ip', 'proxy_port', 'proxy_type',
         'audio_ip', 'audio_subnet_mask', 'audio_gateway', 'notes',
     ];
-    $removedMarkup = ['data-network-toggle', 'data-network-row-template', '>Nova rede</button>', '<table', 'networks-table', '<colgroup', 'Remover a credencial', 'clear_device_password', 'Deixe em branco para manter', 'newsic-add-1-networks', 'network-record-head', 'Registro #'];
+    $removedMarkup = ['data-network-toggle', 'data-network-row-template', '>Nova rede</button>', '<table', 'networks-table', '<colgroup', 'Remover a credencial', 'clear_device_password', 'Deixe em branco para manter', 'newsic-add-1-networks', 'network-record-head', 'Registro #', 'Identificação e credenciais do dispositivo.', 'Endereçamento e resolução da rede principal.', 'Endereço da placa e gateway do PABX.', 'Configuração de acesso ao proxy.', 'Endereçamento usado pelo tráfego de áudio.', 'Informações adicionais sobre a rede.'];
 
     $controller = new NewsicController($pdo);
     $emptyPanel = $panelOf($controller->show(1)->body);
