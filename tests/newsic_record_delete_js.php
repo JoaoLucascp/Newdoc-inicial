@@ -11,8 +11,8 @@ $root = dirname(__DIR__);
 $read = static fn (string $path): string => is_file($root . '/' . $path) ? (string) file_get_contents($root . '/' . $path) : '';
 
 $js = $read('public/assets/newsic-record-delete.js');
-$trunkView = $read('resources/views/newsic/_trunks.php');
-$gridView = $read('resources/views/newsic/_grid_section.php');
+$trunkView = $read('resources/views/newsic/_trunks.php') . $read('resources/views/newsic/_record_grid.php');
+$gridView = $read('resources/views/newsic/_grid_section.php') . $read('resources/views/newsic/_record_grid.php');
 $routes = $read('app/Application.php');
 $service = $read('app/NewsicRecordDelete.php');
 
