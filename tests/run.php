@@ -288,6 +288,7 @@ try {
         'newsic_grid_sections.php',
         'newsic_grid_delete.php',
         'newsic_record_delete_js.php',
+        'newsic_record_grid_js.php',
     ] as $suite) {
         $process = proc_open(
             [PHP_BINARY, __DIR__ . DIRECTORY_SEPARATOR . $suite],
