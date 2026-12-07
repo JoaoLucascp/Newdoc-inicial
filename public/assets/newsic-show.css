@@ -62,9 +62,6 @@
 .newsic-page .newsic-card-title > div { min-width: 0; }
 .newsic-page .newsic-card-title h2 { margin: 0; color: var(--nb-navy); font-size: 16px; }
 .newsic-page .newsic-card-title p { margin: 4px 0 0; color: var(--nb-muted); font-size: 13px; }
-.newsic-page .newsic-data-panel .newsic-card-title > div { display: flex; align-items: center; gap: 12px; }
-.newsic-page .newsic-data-panel .newsic-card-title h2 { white-space: nowrap; }
-.newsic-page .newsic-data-panel .newsic-card-title p { margin: 0; padding-left: 12px; border-left: 1px solid var(--nb-line); white-space: nowrap; }
 .newsic-page .newsic-title-icon {
     display: inline-flex;
     width: 36px;
@@ -77,25 +74,6 @@
     background: var(--nb-navy);
 }
 .newsic-page .newsic-title-icon svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.8; }
-.newsic-page .newsic-add {
-    display: inline-flex;
-    min-height: 36px;
-    flex: 0 0 auto;
-    align-items: center;
-    justify-content: center;
-    padding: 7px 14px;
-    border: 1px solid #dbe5fb;
-    border-radius: 8px;
-    color: #315fd5;
-    background: #f3f6ff;
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    cursor: pointer;
-}
-.newsic-page .newsic-add:hover { border-color: #c5d5fb; background: #eaf0ff; }
-.newsic-page .newsic-add-form[open] { display: block; border-bottom: 1px solid var(--nb-line); background: #fbfcff; }
-.newsic-page .newsic-add-form:not([open]) { display: none; }
 .newsic-page .newsic-field-group {
     min-width: 0;
     margin: 0;
@@ -127,28 +105,6 @@
     grid-template-columns: minmax(0, 3fr) minmax(100px, 1fr) minmax(0, 3fr);
 }
 .newsic-page .newsic-documents-grid > .field-wide { min-width: 0; }
-.newsic-page .newsic-record { margin: 0 20px; border-bottom: 1px solid var(--nb-line); }
-.newsic-page .newsic-record:last-of-type { border-bottom: 0; }
-.newsic-page .newsic-record > summary {
-    display: flex;
-    min-height: 64px;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 11px 4px;
-    color: var(--nb-navy);
-    list-style: none;
-    cursor: pointer;
-}
-.newsic-page .newsic-record > summary::-webkit-details-marker { display: none; }
-.newsic-page .newsic-record > summary::after { order: 2; color: var(--nb-muted); content: "+"; font-size: 20px; line-height: 1; }
-.newsic-page .newsic-record[open] > summary::after { content: "-"; }
-.newsic-page .newsic-record-name { display: flex; min-width: 0; align-items: baseline; gap: 6px; flex-wrap: wrap; }
-.newsic-page .newsic-record-name strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.newsic-page .newsic-record-name small { color: var(--nb-muted); font-size: 12px; white-space: nowrap; }
-.newsic-page .newsic-record .status-badge { order: 1; margin-left: auto; }
-.newsic-page .newsic-record-form { border-top: 1px solid var(--nb-line); background: #fbfcff; }
-.newsic-page .newsic-add-form .newsic-record-form { padding: 20px; }
 .newsic-page .newsic-instance-edit-fields { display: grid; gap: 14px; padding: 16px; }
 .newsic-page .newsic-instance-edit-form .form-actions { padding: 0 16px 16px; }
 .newsic-page .detail-list { padding-top: 5px; }
@@ -161,12 +117,6 @@
 @media (max-width: 600px) {
     .newsic-page .newsic-card-head { align-items: flex-start; gap: 10px; padding: 13px 14px; }
     .newsic-page .newsic-title-icon { width: 32px; height: 32px; flex-basis: 32px; }
-    .newsic-page .newsic-data-panel .newsic-card-title > div { flex-wrap: wrap; gap: 5px 8px; }
-    .newsic-page .newsic-data-panel .newsic-card-title p { padding-left: 0; border-left: 0; }
-    .newsic-page .newsic-record { margin-right: 14px; margin-left: 14px; }
-    .newsic-page .newsic-record > summary { gap: 8px; }
-    .newsic-page .newsic-record .status-badge { white-space: normal; }
-    .newsic-page .newsic-add { padding: 6px 10px; }
     .newsic-page .newsic-field-group { padding: 13px; }
     .newsic-page .newsic-instance-edit-fields .newsic-field-group > .form-grid { gap: 14px; }
     .newsic-page .newsic-instance-edit-fields .newsic-server-grid,
