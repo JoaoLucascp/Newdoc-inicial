@@ -31,7 +31,7 @@ final class AuditController
 
     public function index(): Response
     {
-        if (!Auth::canManage()) {
+        if (!Auth::can('audit', 'view')) {
             return View::render('errors/403', [], 403);
         }
 

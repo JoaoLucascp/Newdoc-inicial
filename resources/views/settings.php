@@ -7,9 +7,17 @@ $active = 'settings';
     <div>
         <span class="eyebrow">PREFERÊNCIAS DO SISTEMA</span>
         <h1>Configurações</h1>
-        <p class="page-subtitle">Personalize o comportamento da barra lateral.</p>
+        <p class="page-subtitle">Preferências de interface<?= \NewDoc\Auth::isAdmin() ? ' e administração de acessos' : '' ?>.</p>
     </div>
 </div>
+<?php if (\NewDoc\Auth::isAdmin()): ?>
+<section class="panel">
+    <div class="panel-heading">
+        <div><h2>Usuários</h2><p>Crie acessos, defina perfis e permissões, ative ou desative usuários e redefina senhas.</p></div>
+        <a class="button button-primary" href="/usuarios">Configurações</a>
+    </div>
+</section>
+<?php endif; ?>
 <section class="panel">
     <div class="panel-heading">
         <div><h2>Barra lateral</h2><p>Escolha como deseja recolher e expandir o menu.</p></div>

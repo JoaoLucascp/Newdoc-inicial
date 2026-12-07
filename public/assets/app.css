@@ -419,3 +419,55 @@ a.table-primary-link:hover { color: var(--blue); }
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
 
+/* users-management */
+.um-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
+.um-stat { display: flex; align-items: center; gap: 13px; padding: 15px 17px; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: var(--shadow-soft); }
+.um-stat .metric-icon { margin-bottom: 0; }
+.um-stat strong { display: block; color: #202f49; font: 800 22px/1.1 "Segoe UI", sans-serif; letter-spacing: -.4px; }
+.um-stat-label { color: #64748b; font-size: 11px; font-weight: 600; }
+.um-user { display: flex; min-width: 0; align-items: center; gap: 12px; }
+.um-avatar { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border: 1px solid #dfe7fc; border-radius: 50%; color: #3764d4; background: #edf2ff; font-size: 12px; font-weight: 800; }
+.um-avatar.is-inactive { border-color: #e5e9ef; color: #7b8798; background: #f1f3f6; }
+.um-user-name { display: block; color: #273752; font-size: 12px; font-weight: 700; }
+.um-user-email { display: block; color: #475569; font-size: 11px; overflow-wrap: anywhere; }
+.um-you { margin-left: 7px; padding: 1px 7px; border-radius: 10px; color: #3764d4; background: #edf2ff; font-size: 10px; font-weight: 700; }
+.role-admin { color: #5b45b8; border-color: #e4ddfa; background: #f3f0ff; }
+.role-technician { color: #2f62d6; border-color: #dce6fc; background: #f0f4ff; }
+.role-viewer { color: #64748b; border-color: #e9edf1; background: #f5f7f9; }
+.um-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; }
+.um-actions form { margin: 0; }
+.button-small { min-height: 30px; padding: 0 10px; font-size: 11px; }
+.button-danger-quiet { border-color: #f2d9dc; color: #a33842; background: #fff; }
+.button-danger-quiet:hover { border-color: #e8bcc1; background: #fff3f4; }
+.button-success-quiet { border-color: #d7eee4; color: #17764f; background: #fff; }
+.button-success-quiet:hover { background: #effaf4; }
+.button[disabled] { opacity: .45; cursor: not-allowed; transform: none; }
+.um-password-wrap { display: flex; gap: 8px; }
+.um-password-wrap .form-input { flex: 1; min-width: 0; }
+.um-strength { display: flex; align-items: center; gap: 10px; }
+.um-strength-bar { display: block; height: 6px; flex: 1; overflow: hidden; border-radius: 4px; background: #eef1f6; }
+.um-strength-bar > span { display: block; width: 0; height: 100%; border-radius: 4px; background: #c3cad4; transition: width .2s ease, background .2s ease; }
+.um-strength small { min-width: 160px; color: #475569; font-size: 11px; font-weight: 600; }
+.um-strength[data-level="invalid"] .um-strength-bar > span { width: 12%; background: #c54651; }
+.um-strength[data-level="weak"] .um-strength-bar > span { width: 33%; background: #c54651; }
+.um-strength[data-level="medium"] .um-strength-bar > span { width: 66%; background: #bf7a0a; }
+.um-strength[data-level="strong"] .um-strength-bar > span { width: 100%; background: #15956d; }
+.um-match-ok { color: #17764f; font-weight: 600; }
+.um-match-bad { color: #bd4651; font-weight: 600; }
+@media (max-width: 760px) {
+    .um-actions { justify-content: flex-start; }
+}
+
+/* users-permissions */
+.um-perm-table th.um-perm-col, .um-perm-table td.um-perm-col { width: 112px; text-align: center; }
+.um-perm-module { color: #273752; font-size: 12px; }
+.um-check { display: inline-grid; width: 30px; height: 30px; place-items: center; cursor: pointer; }
+.um-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--blue); cursor: pointer; }
+.um-perm-na { color: #b4bdca; }
+.um-perm-note { margin: 0; padding: 12px 20px 16px; border-top: 1px solid #f0f2f6; color: #64748b; font-size: 11px; }
+.um-options { display: grid; gap: 4px; padding: 8px 20px 14px; }
+.um-option { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; cursor: pointer; }
+.um-option + .um-option { border-top: 1px solid #f0f2f6; }
+.um-option input { width: 18px; height: 18px; margin: 2px 0 0; flex: 0 0 18px; accent-color: var(--blue); }
+.um-option strong { display: block; color: #293650; font-size: 12px; }
+.um-option small { display: block; margin-top: 2px; color: #475569; font-size: 11px; }

@@ -37,7 +37,7 @@ final class DashboardController
         return View::render('dashboard', [
             'metrics' => $metrics,
             'recentCompanies' => $recent,
-            'canManage' => Auth::canManage(),
+            'canManage' => Auth::canWrite('companies'),
         ]);
     }
 }

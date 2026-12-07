@@ -38,7 +38,7 @@ final class NewsicDeleteController
     private function dispatch(int $id): Response
     {
         $userId = (int) (Auth::user()['id'] ?? 0);
-        if (!Auth::canManage() || $userId < 1) return $this->wantsJson() ? $this->json(['success' => false, 'error' => 'Acesso negado.'], 403) : View::render('errors/403', [], 403);
+        if (!Auth::can('newsic', 'delete') || $userId < 1) return $this->wantsJson() ? $this->json(['success' => false, 'error' => 'Acesso negado.'], 403) : View::render('errors/403', [], 403);
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') return new Response(405, '', ['Allow' => 'POST']);
         if (!Csrf::verify($_POST['_csrf'] ?? null)) return $this->wantsJson() ? $this->json(['success' => false, 'error' => 'Sessão ou formulário inválido.'], 419) : View::render('errors/419', [], 419);
         $query = $this->pdo->prepare('SELECT n.id, n.company_id, n.server_name, c.name AS company_name FROM newsic_instances n JOIN companies c ON c.id = n.company_id WHERE n.id = :id');

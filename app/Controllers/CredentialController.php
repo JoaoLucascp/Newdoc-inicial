@@ -29,7 +29,7 @@ final class CredentialController
 
     public function reveal(string $target, int $id): Response
     {
-        if (!Auth::canManage()) {
+        if (!Auth::canRevealSecrets()) {
             return $this->json(['error' => 'Acesso negado.'], 403);
         }
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {

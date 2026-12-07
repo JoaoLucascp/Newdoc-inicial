@@ -12,6 +12,7 @@ use NewDoc\Controllers\DashboardController;
 use NewDoc\Controllers\DocumentController;
 use NewDoc\Controllers\NewbotController;
 use NewDoc\Controllers\NewsicController;
+use NewDoc\Controllers\UserController;
 use PDO;
 
 final class Application
@@ -45,6 +46,23 @@ final class Application
             return Response::redirect('/login');
         }
 
+        if (!Auth::refresh($this->pdo)) {
+            unset($_SESSION['user']);
+            Session::destroy();
+
+            return Response::redirect('/login');
+        }
+        if (Auth::mustChangePassword() && !in_array($path, ['/senha', '/logout'], true)) {
+            return Response::redirect('/senha');
+        }
+        if ($path === '/senha' && in_array($method, ['GET', 'POST'], true)) {
+            $account = new \NewDoc\Controllers\AccountController($this->pdo);
+
+            return $method === 'GET' ? $account->form() : $account->update();
+        }
+        if (!RouteGuard::allows($method, $path)) {
+            return View::render('errors/403', [], 403);
+        }
         if ($path === '/logout' && $method === 'POST') {
             return (new AuthController($this->pdo))->logout();
         }
@@ -149,6 +167,46 @@ final class Application
             if ($method === 'POST') {
                 return $controller->update((int) $matches[1]);
             }
+        }
+        if ($path === '/usuarios' && $method === 'GET') {
+            return Auth::isAdmin()
+                ? (new UserController($this->pdo))->index()
+                : View::render('errors/403', [], 403);
+        }
+        if ($path === '/usuarios/novo' && $method === 'GET') {
+            return Auth::isAdmin()
+                ? (new UserController($this->pdo))->create()
+                : View::render('errors/403', [], 403);
+        }
+        if ($path === '/usuarios' && $method === 'POST') {
+            return Auth::isAdmin()
+                ? (new UserController($this->pdo))->store()
+                : View::render('errors/403', [], 403);
+        }
+        if (preg_match('#^/usuarios/([1-9][0-9]*)/editar$#', $path, $matches) === 1 && $method === 'GET') {
+            return Auth::isAdmin()
+                ? (new UserController($this->pdo))->edit((int) $matches[1])
+                : View::render('errors/403', [], 403);
+        }
+        if (preg_match('#^/usuarios/([1-9][0-9]*)$#', $path, $matches) === 1 && $method === 'POST') {
+            return Auth::isAdmin()
+                ? (new UserController($this->pdo))->update((int) $matches[1])
+                : View::render('errors/403', [], 403);
+        }
+        if (preg_match('#^/usuarios/([1-9][0-9]*)/senha$#', $path, $matches) === 1 && $method === 'POST') {
+            return Auth::isAdmin()
+                ? (new UserController($this->pdo))->resetPassword((int) $matches[1])
+                : View::render('errors/403', [], 403);
+        }
+        if (preg_match('#^/usuarios/([1-9][0-9]*)/senha$#', $path, $matches) === 1 && $method === 'GET') {
+            return Auth::isAdmin()
+                ? (new UserController($this->pdo))->passwordForm((int) $matches[1])
+                : View::render('errors/403', [], 403);
+        }
+        if (preg_match('#^/usuarios/([1-9][0-9]*)/status$#', $path, $matches) === 1 && $method === 'POST') {
+            return Auth::isAdmin()
+                ? (new UserController($this->pdo))->toggleStatus((int) $matches[1])
+                : View::render('errors/403', [], 403);
         }
         if (preg_match('#^/credenciais/([a-z_]+)/([1-9][0-9]*)/revelar$#', $path, $matches) === 1 && $method === 'POST') {
             return (new CredentialController($this->pdo))->reveal($matches[1], (int) $matches[2]);

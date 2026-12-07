@@ -49,7 +49,7 @@ $icons = [
         <div class="sidebar-caption">MENU PRINCIPAL</div>
         <nav class="nav-list">
             <?php foreach ($navItems as $item): ?>
-                <?php if ($item['key'] === 'audit' && !Auth::canManage()) { continue; } ?>
+                <?php if ($item['key'] === 'audit' && !Auth::can('audit', 'view')) { continue; } ?>
                 <a class="nav-link <?= $active === $item['key'] ? 'is-active' : '' ?>"
                    href="<?= h($item['href']) ?>" <?= $active === $item['key'] ? 'aria-current="page"' : '' ?>>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><?= $icons[$item['icon']] ?></svg>

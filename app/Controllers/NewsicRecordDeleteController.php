@@ -41,7 +41,7 @@ final class NewsicRecordDeleteController
             return Response::redirect('/newsic/' . $id);
         }
         $userId = (int) (Auth::user()['id'] ?? 0);
-        if (!Auth::canManage() || $userId < 1) {
+        if (!Auth::can('newsic', 'delete') || $userId < 1) {
             return $this->json(['success' => false, 'error' => 'Acesso negado.'], 403);
         }
         if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {

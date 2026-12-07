@@ -26,7 +26,7 @@ final class NewsicImportController
 
     private function dispatch(int $id): Response
     {
-        if (!Auth::canManage() || (int) (Auth::user()['id'] ?? 0) < 1) return View::render('errors/403', [], 403);
+        if (!Auth::can('newsic', 'add') || (int) (Auth::user()['id'] ?? 0) < 1) return View::render('errors/403', [], 403);
         $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
         if (!in_array($method, ['GET', 'POST'], true)) return new Response(405, '', ['Allow' => 'GET, POST']);
         if ($method === 'POST' && !Csrf::verify($_POST['_csrf'] ?? null)) return View::render('errors/419', [], 419);

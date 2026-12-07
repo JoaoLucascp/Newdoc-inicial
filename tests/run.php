@@ -30,6 +30,7 @@ try {
         '004_newbot_management.sql',
         '005_newsic_routing_fields.sql',
         '006_newsic_network_details.sql',
+        '007_user_permissions.sql',
     ];
 
     expect(
@@ -280,6 +281,7 @@ try {
         'newbot_create_page.php',
         'audit_search.php',
         'settings_page.php',
+        'user_management.php',
         'company_services.php',
         'newsic_show_tabs.php',
         'newsic_routing_fields.php',

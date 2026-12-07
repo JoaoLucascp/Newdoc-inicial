@@ -82,7 +82,7 @@ final class DocumentController
             'page' => $page,
             'pages' => $pages,
             'total' => $total,
-            'canManage' => Auth::canManage(),
+            'canManage' => Auth::canWrite('documents'),
             'statuses' => self::STATUSES,
             'types' => self::TYPES,
         ]);
@@ -102,7 +102,7 @@ final class DocumentController
 
     public function store(): Response
     {
-        if (!Auth::canManage()) {
+        if (!Auth::canWrite('documents')) {
             return View::render('errors/403', [], 403);
         }
 
@@ -289,7 +289,7 @@ final class DocumentController
 
     public function updateStatus(int $id): Response
     {
-        if (!Auth::canManage()) {
+        if (!Auth::canWrite('documents')) {
             return View::render('errors/403', [], 403);
         }
         $status = (string) ($_POST['source_status'] ?? '');

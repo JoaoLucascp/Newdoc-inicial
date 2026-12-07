@@ -27,6 +27,10 @@ try {
     $assert(!str_contains($response->body, 'settings-chevron') && !str_contains($response->body, 'data-sidebar-settings-toggle')
         && !str_contains($response->body, 'id="sidebar-settings"'), 'submenu removido da barra lateral');
 
+    $assert(!str_contains($response->body, 'href="/usuarios"'), 'técnico não vê gestão de usuários');
+    $_SESSION = ['user' => ['id' => 2, 'name' => 'Administrador fictício', 'role' => 'admin']];
+    $adminResponse = $app->handle();
+    $assert($adminResponse->status === 200 && str_contains($adminResponse->body, 'href="/usuarios"'), 'administrador vê o acesso à gestão de usuários');
     unset($_SESSION['user']);
     $anonymous = $app->handle();
     $assert($anonymous->status === 303 && ($anonymous->headers['Location'] ?? '') === '/login', 'rota protegida para usuário anônimo');
