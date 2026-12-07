@@ -2,15 +2,36 @@
 
 ## Em desenvolvimento
 
-- Módulo Newsic/IPBX com migration de instâncias, ramais, troncos, URA, direcionamentos e redes.
-- Busca e consulta de instâncias por empresa, operações de cadastro e edição para técnicos e administradores.
-- Criptografia de credenciais Newsic, auditoria sem valores sensíveis e consulta minimizada para usuários somente leitura.
-- Testes focados de unicidade e armazenamento criptografado de credenciais.
-- Correção do bootstrap e da liberação de recursos SQLite no teste integrado, evitando saída antes da sessão e arquivos temporários bloqueados.
-- Módulo Newbot (Fase 3) com migration `003_newbot_schema.sql`: instâncias, canais, administradores, responsáveis, autenticações, integrações e atendentes, com no máximo uma instância ativa por empresa.
-- Rotas `/newbot` registradas, item Newbot no menu lateral e link na ficha da empresa.
-- Senhas de administradores e integrações do Newbot criptografadas, nunca exibidas, e auditoria sem valores sensíveis.
-- Testes do Newbot em `tests/run.php`: unicidade da instância ativa, histórico permitido, status inválido, credencial preservada exatamente e auditoria sensível.
+### Usuários e permissões
+
+- Gestão de usuários em **Configurações > Usuários** (somente `admin`): resumo, busca, filtros por perfil e status, paginação, último acesso, criação, edição, ativação/desativação e redefinição manual de senha com indicador de força.
+- Matriz de permissões por módulo (Empresas, Newsic, Newbot, Newvoz, Documentos e Auditoria) com Visualizar, Adicionar, Editar e Excluir, com predefinição pelo perfil ajustável no formulário.
+- `Auth::can()`, `Permissions` e `RouteGuard` aplicam as permissões nas rotas, controladores, menu e botões principais.
+- Opções por usuário: poder visualizar senhas e credenciais sensíveis e exigir alteração de senha no próximo login (tela `/senha`).
+- Sessão sincronizada com o banco a cada requisição: desativação, mudança de perfil e revogação de permissões valem sem novo login.
+- Proteções: ninguém desativa o próprio usuário e o último administrador ativo não é desativado nem rebaixado.
+- Migration `007_user_permissions.sql`: usuários existentes recebem permissões equivalentes ao comportamento anterior.
+- Auditoria de criação, campos alterados, permissões por módulo e redefinição de senha, sem valores e sem senhas.
+
+### Newsic
+
+- Abas, grades editáveis de ramais, troncos, direcionamentos e opções de URA, e redes em cards.
+- Importação de ramais em lote por CSV com prévia protegida; exclusão em lote com confirmação e auditoria.
+- Exportação da ficha técnica em CSV e PDF, com seleção de seções e senhas mascaradas.
+- Migrations `005` (roteamento) e `006` (detalhes de rede).
+- Unificação do JavaScript e da view de grades e exclusão (PRs #47 a #51), sem mudança de comportamento.
+
+### Newbot
+
+- Página única da instância com tabelas e pop-ups de cadastro, ID textual, link de acesso, supervisores e hora de ativação (migration `004`).
+- Criação da instância com registros filhos em transação única; exclusão de registros com confirmação e auditoria.
+
+### Auditoria e geral
+
+- Busca única da auditoria por usuário, ação, registro, campo e empresa, com paginação.
+- Consulta auditada de credenciais, sob demanda.
+- Tela de Configurações com modo da barra lateral (automático ou manual).
+- Módulo Newsic/IPBX e módulo Newbot iniciais, com credenciais criptografadas e auditoria sem valores sensíveis (Fases 2 e 3).
 
 ## 1.0.0 - 2026-11-16
 
