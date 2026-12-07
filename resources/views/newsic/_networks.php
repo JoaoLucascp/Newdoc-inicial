@@ -51,15 +51,12 @@ $renderNetworkRecord = static function (
     bool $hasPassword,
     string $formId,
     string $idPrefix,
-    bool $isNew
+    bool $isNew,
+    bool $dirty = false
 ) use ($networkGroups, $networkFields, $renderNetworkField, $instance): string {
-    $type = trim((string) ($values['network_type'] ?? ''));
-    $title = $isNew ? 'Nova rede' : ($type !== '' ? $type : 'Rede');
     $html = '<article class="network-record' . ($isNew ? ' network-record-new' : '') . '"' . ($isNew ? ' data-network-new' : '') . '>'
-        . '<header class="network-record-head"><strong>' . h($title) . '</strong>'
-        . ($recordId !== null ? '<small>· Registro #' . h((string) $recordId) . '</small>' : '')
-        . '</header>'
-        . '<form id="' . h($formId) . '" class="network-row-form" data-network-row-form action="/newsic/' . h((string) $instance['id']) . '/dados" method="post">'
+        . '<form id="' . h($formId) . '" class="network-row-form" data-network-row-form' . ($dirty ? ' data-network-dirty="1"' : '')
+        . ' action="/newsic/' . h((string) $instance['id']) . '/dados" method="post">'
         . '<input type="hidden" name="_csrf" value="' . h(Csrf::token()) . '">'
         . '<input type="hidden" name="section" value="networks">'
         . '<input type="hidden" name="record_id" value="' . h((string) ($recordId ?? '')) . '">'
@@ -91,8 +88,8 @@ $renderNetworkRecord = static function (
 };
 ?>
 <link rel="stylesheet" href="/assets/credentials.css?v=1">
-<link rel="stylesheet" href="/assets/newsic-networks.css?v=2">
-<script src="/assets/newsic-networks.js?v=2" defer></script>
+<link rel="stylesheet" href="/assets/newsic-networks.css?v=4">
+<script src="/assets/newsic-networks.js?v=3" defer></script>
 <section class="panel newsic-card extensions-panel networks-panel" id="redes" data-networks-panel>
     <div class="panel-heading newsic-card-head extensions-card-head">
         <div class="newsic-card-title">
@@ -101,14 +98,12 @@ $renderNetworkRecord = static function (
         </div>
         <?php if ($canManage): ?>
             <div class="extensions-toolbar networks-toolbar">
-                <button type="button" class="button button-primary" data-network-toggle aria-controls="network-records">Nova rede</button>
                 <button type="button" class="button button-primary" data-network-save>Salvar</button>
             </div>
         <?php endif; ?>
         <span class="newsic-card-count"><?= h($section['record_count']) ?> <?= h($networkCountLabel) ?></span>
     </div>
     <?php if ($canManage): ?>
-        <?php if ($section['records'] === [] && !$networkNewState): ?><div class="empty-inline">Nenhuma rede cadastrada.</div><?php endif; ?>
         <div class="network-records" id="network-records">
             <?php foreach ($section['records'] as $record): ?>
                 <?php
@@ -125,16 +120,22 @@ $renderNetworkRecord = static function (
                     !empty($record['secret_fields']['device_password']),
                     'network-row-' . $recordId,
                     'network-' . $recordId,
-                    false
+                    false,
+                    $formStateMatches
                 ) ?>
             <?php endforeach; ?>
-            <?php if ($networkNewState): ?>
-                <?= $renderNetworkRecord($formState['values'] ?? [], null, false, 'network-row-novo', 'network-novo', true) ?>
+            <?php if ($section['records'] === [] || $networkNewState): ?>
+                <?= $renderNetworkRecord(
+                    $networkNewState ? ($formState['values'] ?? []) : [],
+                    null,
+                    false,
+                    'network-row-novo',
+                    'network-novo',
+                    true,
+                    $networkNewState
+                ) ?>
             <?php endif; ?>
         </div>
-        <template data-network-row-template>
-            <?= $renderNetworkRecord([], null, false, 'network-row-__ROW__', 'network-new-__ROW__', true) ?>
-        </template>
         <div class="alert alert-error extension-save-feedback" data-network-feedback role="status" aria-live="polite" tabindex="-1" hidden></div>
     <?php else: ?>
         <div class="empty-inline"><?= (int) $section['record_count'] > 0 ? 'Dados técnicos restritos a técnicos e administradores.' : 'Nenhum registro cadastrado.' ?></div>

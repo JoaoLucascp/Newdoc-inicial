@@ -1,10 +1,6 @@
 .newsic-page .networks-panel { margin-bottom: 16px; }
-.networks-panel .extensions-card-head .networks-toolbar { flex: 1 1 320px; justify-content: center; }
 .network-records { display: grid; gap: 20px; padding: 18px 20px 20px; }
 .network-record { display: grid; gap: 12px; min-width: 0; }
-.network-record + .network-record { padding-top: 20px; border-top: 1px dashed var(--nb-line); }
-.network-record-head { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
-.network-record-head small { color: var(--muted); font-size: 12px; }
 .network-row-form { margin: 0; }
 .network-groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
 .network-group {
