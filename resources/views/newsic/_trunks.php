@@ -86,7 +86,7 @@ $renderTrunkRow = static function (
 };
 ?>
 <link rel="stylesheet" href="/assets/newsic-trunks.css?v=1.1">
-<script src="/assets/newsic-trunks.js?v=1" defer></script>
+<script src="/assets/newsic-record-grid.js?v=1" defer></script>
 <script src="/assets/newsic-record-delete.js?v=1" defer></script>
 <section class="panel newsic-card extensions-panel trunks-panel" id="troncos" data-trunks-panel>
     <div class="panel-heading newsic-card-head extensions-card-head">

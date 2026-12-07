@@ -107,7 +107,7 @@ $renderGridRow = static function (
 <?php if (empty($gridAssetsLoaded)): ?>
     <?php $gridAssetsLoaded = true; ?>
     <link rel="stylesheet" href="/assets/newsic-grids.css?v=2">
-    <script src="/assets/newsic-grid.js?v=1" defer></script>
+    <script src="/assets/newsic-record-grid.js?v=1" defer></script>
     <script src="/assets/newsic-record-delete.js?v=1" defer></script>
 <?php endif; ?>
 <section class="panel newsic-card extensions-panel grid-panel <?= h($grid['key']) ?>-panel" id="<?= h($grid['anchor']) ?>" data-grid-panel="<?= h($section['type']) ?>" data-grid-plural="<?= h($grid['delete_plural']) ?>">

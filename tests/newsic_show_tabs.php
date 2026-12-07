@@ -541,7 +541,7 @@ try {
         && !str_contains($trunkTab, 'Opções de URA')
         && !str_contains($trunkTab, 'Direcionamentos')
         && str_contains($trunkTab, '/assets/newsic-trunks.css?v=1')
-        && str_contains($trunkTab, '/assets/newsic-trunks.js?v=1')
+        && str_contains($trunkTab, '/assets/newsic-record-grid.js?v=1')
         && $routesTab !== ''
         && str_contains($routesTab, 'Direcionamentos')
         && str_contains($routesTab, 'Opções de URA')
@@ -550,7 +550,7 @@ try {
         && !str_contains($routesTab, 'data-trunks-panel'),
         'Troncos e Rede juntos e Direcionamentos e URA na outra aba, sem mistura de conteúdo'
     );
-    $trunkJs = (string) file_get_contents(dirname(__DIR__) . '/public/assets/newsic-trunks.js');
+    $trunkJs = (string) file_get_contents(dirname(__DIR__) . '/public/assets/newsic-record-grid.js');
     $assert(
         is_file(dirname(__DIR__) . '/public/assets/newsic-trunks.css')
         && str_contains($trunkJs, 'data-trunk-row-form')
