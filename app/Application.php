@@ -103,12 +103,9 @@ final class Application
         if (preg_match('#^/newsic/([1-9][0-9]*)/ramais/excluir$#', $path, $matches) === 1) {
             return (new \NewDoc\Controllers\NewsicDeleteController($this->pdo))->handle((int) $matches[1]);
         }
-        if (preg_match('#^/newsic/([1-9][0-9]*)/troncos/excluir$#', $path, $matches) === 1) {
-            return (new \NewDoc\Controllers\NewsicTrunkDeleteController($this->pdo))->handle((int) $matches[1]);
-        }
-        foreach (['direcionamentos' => 'routings', 'ura' => 'ura_options'] as $gridSlug => $gridSection) {
-            if (preg_match('#^/newsic/([1-9][0-9]*)/' . $gridSlug . '/excluir$#', $path, $matches) === 1) {
-                return (new \NewDoc\Controllers\NewsicGridDeleteController($this->pdo, $gridSection))->handle((int) $matches[1]);
+        foreach (['troncos' => 'trunks', 'direcionamentos' => 'routings', 'ura' => 'ura_options'] as $deleteSlug => $deleteSection) {
+            if (preg_match('#^/newsic/([1-9][0-9]*)/' . $deleteSlug . '/excluir$#', $path, $matches) === 1) {
+                return (new \NewDoc\Controllers\NewsicRecordDeleteController($this->pdo, $deleteSection))->handle((int) $matches[1]);
             }
         }
         if (preg_match('#^/newsic/([1-9][0-9]*)/dados$#', $path, $matches) === 1 && $method === 'POST') {

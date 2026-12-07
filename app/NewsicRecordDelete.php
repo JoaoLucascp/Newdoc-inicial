@@ -8,26 +8,57 @@ use PDO;
 use RuntimeException;
 use Throwable;
 
-final class NewsicGridDelete
+/**
+ * Exclusão em lote com prévia selada e confirmação para registros filhos de uma instância Newsic.
+ * Fluxo idêntico para Troncos, Direcionamentos e Opções de URA; só a definição da seção muda.
+ */
+final class NewsicRecordDelete
 {
-    private const SECTIONS = [
-        'routings' => ['table' => 'newsic_routings', 'label' => 'number', 'purpose' => 'delete_newsic_routings'],
-        'ura_options' => ['table' => 'newsic_ura_options', 'label' => 'option', 'purpose' => 'delete_newsic_ura_options'],
+    private const DEFINITIONS = [
+        'trunks' => [
+            'table' => 'newsic_trunks',
+            'purpose' => 'delete_newsic_trunks',
+            'label_column' => 'pilot_number',
+            'row_key' => 'pilot_number',
+            'singular' => 'tronco',
+            'plural' => 'troncos',
+            'draft_key' => 'newsic_trunk_delete_draft',
+        ],
+        'routings' => [
+            'table' => 'newsic_routings',
+            'purpose' => 'delete_newsic_routings',
+            'label_column' => 'number',
+            'row_key' => 'label',
+            'singular' => 'registro',
+            'plural' => 'registros',
+            'draft_key' => 'newsic_grid_delete_draft_routings',
+        ],
+        'ura_options' => [
+            'table' => 'newsic_ura_options',
+            'purpose' => 'delete_newsic_ura_options',
+            'label_column' => 'option',
+            'row_key' => 'label',
+            'singular' => 'registro',
+            'plural' => 'registros',
+            'draft_key' => 'newsic_grid_delete_draft_ura_options',
+        ],
     ];
 
-    private readonly string $table;
-    private readonly string $labelColumn;
-    private readonly string $purpose;
+    private readonly array $definition;
 
-    public function __construct(private readonly PDO $pdo, private readonly string $section)
+    public function __construct(private readonly PDO $pdo, string $section)
     {
-        $definition = self::SECTIONS[$section] ?? null;
+        $this->definition = self::definition($section);
+    }
+
+    public static function definition(string $section): array
+    {
+        $definition = self::DEFINITIONS[$section] ?? null;
         if ($definition === null) {
             throw new RuntimeException('Seção inválida.');
         }
-        $this->table = $definition['table'];
-        $this->labelColumn = $definition['label'];
-        $this->purpose = $definition['purpose'];
+
+        return $definition;
     }
 
     public function preview(int $instanceId, array $ids): array
@@ -37,7 +68,7 @@ final class NewsicGridDelete
         $snapshot = $this->snapshot($instanceId, $ids);
         $expires = time() + 600;
         $sealed = CredentialCipher::encrypt(json_encode([
-            'version' => 1, 'purpose' => $this->purpose, 'section' => $this->section, 'user_id' => $userId,
+            'version' => 1, 'purpose' => $this->definition['purpose'], 'user_id' => $userId,
             'instance_id' => $instanceId, 'ids' => $ids, 'expires' => $expires,
             'fingerprint' => $this->fingerprint($snapshot),
         ], JSON_THROW_ON_ERROR));
@@ -45,7 +76,7 @@ final class NewsicGridDelete
         return [
             'instance' => $snapshot['instance'],
             'rows' => array_map(
-                fn (array $row): array => ['id' => (int) $row['id'], 'label' => (string) ($row[$this->labelColumn] ?? '')],
+                fn (array $row): array => ['id' => (int) $row['id'], $this->definition['row_key'] => $row[$this->definition['label_column']]],
                 $snapshot['rows']
             ),
             'sealed' => $sealed,
@@ -67,8 +98,7 @@ final class NewsicGridDelete
         } catch (Throwable) {
             throw new RuntimeException('Confirmação inválida. Gere uma nova prévia.');
         }
-        if (!is_array($draft) || ($draft['version'] ?? null) !== 1 || ($draft['purpose'] ?? '') !== $this->purpose
-            || ($draft['section'] ?? '') !== $this->section
+        if (!is_array($draft) || ($draft['version'] ?? null) !== 1 || ($draft['purpose'] ?? '') !== $this->definition['purpose']
             || ($draft['user_id'] ?? null) !== $userId || ($draft['instance_id'] ?? null) !== $instanceId
             || !is_int($draft['expires'] ?? null) || $draft['expires'] <= time()
             || !is_array($draft['ids'] ?? null) || !is_string($draft['fingerprint'] ?? null)
@@ -86,14 +116,14 @@ final class NewsicGridDelete
                 throw new RuntimeException('Os registros mudaram após a prévia.');
             }
             $statement = $this->pdo->prepare(
-                'DELETE FROM ' . $this->table . ' WHERE newsic_instance_id = ? AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')'
+                'DELETE FROM ' . $this->definition['table'] . ' WHERE newsic_instance_id = ? AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')'
             );
             $statement->execute(array_merge([$instanceId], $ids));
             if ($statement->rowCount() !== count($ids)) {
                 throw new RuntimeException('Seleção alterada.');
             }
             foreach ($ids as $id) {
-                Audit::record($this->pdo, 'exclusao', $this->table, $id, 'record', (int) $snapshot['instance']['company_id'], true);
+                Audit::record($this->pdo, 'exclusao', $this->definition['table'], $id, 'record', (int) $snapshot['instance']['company_id'], true);
             }
             $this->pdo->commit();
 
@@ -102,7 +132,7 @@ final class NewsicGridDelete
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
-            throw new RuntimeException('Nenhum registro foi excluído. A seleção pode ter mudado; gere uma nova prévia.');
+            throw new RuntimeException('Nenhum ' . $this->definition['singular'] . ' foi excluído. A seleção pode ter mudado; gere uma nova prévia.');
         }
     }
 
@@ -119,7 +149,7 @@ final class NewsicGridDelete
     private function ids(array $ids): array
     {
         if ($ids === [] || count($ids) > 500) {
-            throw new RuntimeException('Selecione de 1 a 500 registros.');
+            throw new RuntimeException('Selecione de 1 a 500 ' . $this->definition['plural'] . '.');
         }
         $normalized = [];
         foreach ($ids as $id) {
@@ -148,13 +178,13 @@ final class NewsicGridDelete
             throw new RuntimeException('Servidor não encontrado.');
         }
         $query = $this->pdo->prepare(
-            'SELECT * FROM ' . $this->table . ' WHERE newsic_instance_id = ? AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY id'
+            'SELECT * FROM ' . $this->definition['table'] . ' WHERE newsic_instance_id = ? AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY id'
         );
         $query->execute(array_merge([$instanceId], $ids));
         $rows = $query->fetchAll(PDO::FETCH_ASSOC);
         $query->closeCursor();
         if (count($rows) !== count($ids)) {
-            throw new RuntimeException('Há registro inexistente ou pertencente a outro servidor na seleção.');
+            throw new RuntimeException('Há ' . $this->definition['singular'] . ' inexistente ou pertencente a outro servidor na seleção.');
         }
 
         return ['instance' => $instance, 'rows' => $rows];
