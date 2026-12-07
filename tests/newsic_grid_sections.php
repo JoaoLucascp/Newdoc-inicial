@@ -112,6 +112,19 @@ try {
     $assert($routingAfter['name'] === 'Suporte técnico' && $routingAfter['destination'] === '7009', 'edição de URA não altera Direcionamentos');
     $assert((int) $pdo->query('SELECT COUNT(*) FROM newsic_ura_options')->fetchColumn() === 1, 'edição não cria opções extras');
 
+    foreach ([[$routing, 'routing', 'direcionamentos'], [$ura, 'ura', 'ura']] as [$panel, $key, $slug]) {
+        $assert(
+            str_contains($panel, 'data-grid-delete-form')
+            && str_contains($panel, 'action="/newsic/1/' . $slug . '/excluir"')
+            && preg_match('/<button class="button button-secondary" type="submit"[^>]*>Excluir<\/button>/', $panel) === 1
+            && str_contains($panel, 'data-grid-select-all'),
+            'botão Excluir e seleção em lote: ' . $key
+        );
+        $assert(
+            preg_match('/data-grid-select form="' . $key . '-delete-form" name="ids\[\]" value="\d+"/', $panel) === 1,
+            'caixa de seleção por linha: ' . $key
+        );
+    }
     echo "OK: grades editáveis de Direcionamentos e Opções de URA com cabeçalho de ações, colunas próprias e persistência independente.\n";
 } finally {
     $_SESSION = $previousSession;

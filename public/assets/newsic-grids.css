@@ -2,13 +2,16 @@
 .grid-panel .extensions-table.grid-table { width: 100%; min-width: 0; table-layout: fixed; }
 .grid-table th, .grid-table td { padding: 9px 10px; vertical-align: top; text-align: left; }
 .grid-table thead th { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.grid-table .grid-select-cell { text-align: center; vertical-align: middle; padding-left: 12px; padding-right: 4px; }
 .grid-table td.extension-notes { min-width: 0; max-width: none; }
 .grid-table .extension-inline-input { width: 100%; min-width: 0; }
 .grid-table select.extension-inline-input { height: 32px; min-height: 32px; padding: 0 22px 0 8px; }
 .grid-table .extension-notes-input { min-width: 0; max-width: 100%; min-height: 32px; resize: vertical; }
 .grid-table .extension-new-row .extension-inline-input { background: #fff; }
-.grid-panel .extensions-table.routing-table { min-width: 1170px; }
-.grid-panel .extensions-table.ura-table { min-width: 1220px; }
+.grid-toolbar form { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+.grid-panel .extensions-table.routing-table { min-width: 1214px; }
+.grid-panel .extensions-table.ura-table { min-width: 1264px; }
+col.grid-col-select { width: 44px; }
 col.grid-col-number { width: 150px; }
 col.grid-col-name { width: 220px; }
 col.grid-col-forwarding, col.grid-col-recording { width: 130px; }
