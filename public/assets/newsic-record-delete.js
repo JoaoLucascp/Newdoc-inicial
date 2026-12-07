@@ -1,14 +1,56 @@
 'use strict';
 (() => {
-    document.querySelectorAll('[data-grid-panel]').forEach((panel) => {
-        const form = panel.querySelector('[data-grid-delete-form]');
+    if (document.documentElement.dataset.newsicRecordDelete === 'ready') return;
+    document.documentElement.dataset.newsicRecordDelete = 'ready';
+
+    const families = [
+        {
+            panels: '[data-trunks-panel]',
+            form: '[data-trunk-delete-form]',
+            selectAll: '[data-trunk-select-all]',
+            box: '[data-trunk-select]',
+            status: '[data-trunk-selection-status]',
+            endpoint: /^\/newsic\/[1-9][0-9]*\/troncos\/excluir$/,
+            titleId: () => 'newsic-trunk-delete-title',
+            texts: () => ({
+                title: 'Confirmar exclusão de troncos',
+                confirm: 'Entendo e confirmo a exclusão definitiva dos troncos listados.',
+                checking: 'Conferindo os troncos selecionados...',
+                count: (total) => total + ' tronco(s). Confira a lista antes de confirmar.',
+                expired: 'Confirmação expirada. Feche e selecione os troncos novamente.',
+                row: (row) => 'Tronco ' + row.pilot_number + ' · ID ' + row.id,
+            }),
+        },
+        {
+            panels: '[data-grid-panel]',
+            form: '[data-grid-delete-form]',
+            selectAll: '[data-grid-select-all]',
+            box: '[data-grid-select]',
+            status: '[data-grid-selection-status]',
+            endpoint: /^\/newsic\/[1-9][0-9]*\/(direcionamentos|ura)\/excluir$/,
+            titleId: (panel) => 'newsic-grid-delete-title-' + (panel.dataset.gridPanel || 'grid'),
+            texts: (panel) => {
+                const plural = panel.dataset.gridPlural || 'registros';
+                return {
+                    title: 'Confirmar exclusão de ' + plural,
+                    confirm: 'Entendo e confirmo a exclusão definitiva dos registros listados (' + plural + ').',
+                    checking: 'Conferindo os registros selecionados...',
+                    count: (total) => total + ' registro(s). Confira a lista antes de confirmar.',
+                    expired: 'Confirmação expirada. Feche e selecione os registros novamente.',
+                    row: (row) => (row.label || 'Sem identificação') + ' · ID ' + row.id,
+                };
+            },
+        },
+    ];
+
+    const initPanel = (panel, family) => {
+        const form = panel.querySelector(family.form);
         if (!form) return;
-        const section = panel.dataset.gridPanel || 'grid';
-        const plural = panel.dataset.gridPlural || 'registros';
-        const all = panel.querySelector('[data-grid-select-all]');
+        const texts = family.texts(panel);
+        const all = panel.querySelector(family.selectAll);
         const button = form.querySelector('button[type="submit"]');
-        const status = form.querySelector('[data-grid-selection-status]');
-        const boxes = () => Array.from(panel.querySelectorAll('[data-grid-select]'));
+        const status = form.querySelector(family.status);
+        const boxes = () => Array.from(panel.querySelectorAll(family.box));
         let busy = false;
         const update = () => {
             const list = boxes();
@@ -26,7 +68,7 @@
         };
         all?.addEventListener('change', () => { boxes().forEach((box) => { box.checked = all.checked; }); update(); });
         panel.addEventListener('change', (event) => {
-            if (event.target instanceof HTMLElement && event.target.matches('[data-grid-select]')) update();
+            if (event.target instanceof HTMLElement && event.target.matches(family.box)) update();
         });
         window.addEventListener('pageshow', update);
         update();
@@ -41,15 +83,15 @@
             link.setAttribute('data-newsic-delete-style', '');
             document.head.append(link);
         }
-        const titleId = 'newsic-grid-delete-title-' + section;
+        const titleId = family.titleId(panel);
         const dialog = document.createElement('dialog');
         dialog.className = 'newsic-delete-modal';
         dialog.setAttribute('aria-labelledby', titleId);
         dialog.innerHTML = '<div class="panel-heading"><h2></h2><button type="button" class="icon-button" data-modal-close aria-label="Fechar confirmação">×</button></div><div class="modal-content"><p class="modal-context"></p><p class="notice notice-warning">A exclusão é definitiva e remove os registros do NewDOC, não do equipamento Newsic. A recuperação dependerá de backup anterior.</p><p data-modal-message role="status" aria-live="polite"></p><ul class="modal-list" hidden></ul><form><label class="checkbox-label"><input type="checkbox" required> <span data-confirm-label></span></label><div class="modal-actions"><button type="button" class="button button-quiet" data-modal-close>Cancelar</button><button type="submit" class="button button-danger" disabled>Excluir definitivamente</button></div></form></div>';
         const heading = dialog.querySelector('h2');
         heading.id = titleId;
-        heading.textContent = 'Confirmar exclusão de ' + plural;
-        dialog.querySelector('[data-confirm-label]').textContent = 'Entendo e confirmo a exclusão definitiva dos registros listados (' + plural + ').';
+        heading.textContent = texts.title;
+        dialog.querySelector('[data-confirm-label]').textContent = texts.confirm;
         document.body.append(dialog);
         const context = dialog.querySelector('.modal-context');
         const list = dialog.querySelector('.modal-list');
@@ -62,7 +104,7 @@
         const endpoint = new URL(form.getAttribute('action') || '', location.origin);
         let token = '', controller = null, committing = false, expiryTimer = null, version = 0;
         const request = async (body, signal) => {
-            if (!csrf || endpoint.origin !== location.origin || !/^\/newsic\/[1-9][0-9]*\/(direcionamentos|ura)\/excluir$/.test(endpoint.pathname)) {
+            if (!csrf || endpoint.origin !== location.origin || !family.endpoint.test(endpoint.pathname)) {
                 throw new Error('Sessão ou endereço inválido. Atualize a página.');
             }
             const response = await fetch(endpoint, {
@@ -117,7 +159,7 @@
             list.replaceChildren();
             list.hidden = true;
             context.textContent = '';
-            message.textContent = 'Conferindo os registros selecionados...';
+            message.textContent = texts.checking;
             controller = new AbortController();
             dialog.showModal();
             closers[0]?.focus();
@@ -129,10 +171,10 @@
                 }
                 token = data.token;
                 context.textContent = 'Empresa: ' + data.instance.company_name + ' (#' + data.instance.company_id + ') · Servidor: ' + data.instance.server_name + ' (#' + data.instance.id + ')';
-                message.textContent = data.rows.length + ' registro(s). Confira a lista antes de confirmar.';
+                message.textContent = texts.count(data.rows.length);
                 data.rows.forEach((row) => {
                     const item = document.createElement('li');
-                    item.textContent = (row.label || 'Sem identificação') + ' · ID ' + row.id;
+                    item.textContent = texts.row(row);
                     list.append(item);
                 });
                 list.hidden = false;
@@ -141,7 +183,7 @@
                     token = '';
                     confirmButton.disabled = true;
                     checkbox.disabled = true;
-                    message.textContent = 'Confirmação expirada. Feche e selecione os registros novamente.';
+                    message.textContent = texts.expired;
                 }, Math.max(0, data.expires * 1000 - Date.now()));
             } catch (error) {
                 if (currentVersion === version && dialog.open) {
@@ -174,5 +216,9 @@
             }
         });
         window.addEventListener('pagehide', () => { if (!committing) controller?.abort(); });
+    };
+
+    families.forEach((family) => {
+        document.querySelectorAll(family.panels).forEach((panel) => initPanel(panel, family));
     });
 })();
