@@ -221,13 +221,6 @@ a.table-primary-link:hover { color: var(--blue); }
 .detail-list dd { margin: 0; color: #34425b; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
 .detail-wide { grid-column: 1 / -1; }
 .detail-meta { display: flex; flex-wrap: wrap; gap: 12px; padding: 13px 20px; color: #475569; background: #fbfcfd; font-size: 11px; }
-.newsic-record { border-bottom: 1px solid #f0f2f6; }
-.newsic-record:last-child { border-bottom: 0; }
-.newsic-record > summary { padding: 13px 18px; color: #334155; font-size: 12px; font-weight: 700; cursor: pointer; }
-.newsic-record > summary:hover { color: var(--blue); background: #fbfcfe; }
-.newsic-record-form { padding: 8px 12px 15px; }
-.newsic-record-new { background: #fbfcff; }
-.newsic-record-details { padding-top: 10px; padding-bottom: 10px; }
 .detail-side { display: grid; gap: 16px; }
 .side-card { margin: 0; }
 .side-card .panel-heading { padding: 13px 15px; }
@@ -261,7 +254,6 @@ a.table-primary-link:hover { color: var(--blue); }
 .newsic-page .newsic-tab[aria-selected="true"] { box-shadow: 0 2px 8px rgba(49, 95, 213, .12); }
 .newsic-page .newsic-field-group .newsic-field-group-head p { color: #475569; font-size: 13px; }
 .newsic-page .newsic-card-title p { color: #475569; }
-.newsic-page .newsic-record-name small { color: #475569; }
 
 .error-card { max-width: 520px; margin: 45px auto; padding: 34px; border: 1px solid var(--line); border-radius: 12px; background: #fff; text-align: center; box-shadow: var(--shadow); }
 .error-card h1 { margin: 9px 0; color: #26344e; font: 800 21px "Segoe UI", sans-serif; }
@@ -427,5 +419,3 @@ a.table-primary-link:hover { color: var(--blue); }
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
 
-.newsic-record-form .button-danger { border-color: #f1b8b4; color: #b42318; background: #fff; }
-.newsic-record-form .button-danger:hover { border-color: #b42318; color: #fff; background: #b42318; }
