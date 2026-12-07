@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-foreach (['Config', 'Auth', 'Audit', 'CredentialCipher', 'NewsicExtensionDelete', 'NewsicTrunkDelete'] as $class) {
+foreach (['Config', 'Auth', 'Audit', 'CredentialCipher', 'NewsicExtensionDelete', 'NewsicRecordDelete'] as $class) {
     require_once dirname(__DIR__) . '/app/' . $class . '.php';
 }
 
 use NewDoc\CredentialCipher;
 use NewDoc\NewsicExtensionDelete;
-use NewDoc\NewsicTrunkDelete;
+use NewDoc\NewsicRecordDelete;
 
 $assert = static function (bool $ok, string $label): void {
     if (!$ok) throw new RuntimeException('Falha exclusão: ' . $label);
@@ -68,7 +68,7 @@ try {
     $reject(static fn () => $service->commit(1, $draft['sealed'], true));
 
     $pdo->exec("INSERT INTO newsic_trunks (id, newsic_instance_id, pilot_number, created_at, updated_at) VALUES (1, 1, 'T-1', '2026-01-01', '2026-01-01'), (2, 1, 'T-2', '2026-01-01', '2026-01-01'), (3, 2, 'T-1', '2026-01-01', '2026-01-01')");
-    $trunkService = new NewsicTrunkDelete($pdo);
+    $trunkService = new NewsicRecordDelete($pdo, 'trunks');
     $trunkDraft = $trunkService->preview(1, ['1', '2']);
     $assert(count($trunkDraft['rows']) === 2, 'prévia de troncos');
     $assert(array_keys($trunkDraft['rows'][0]) === ['id', 'pilot_number'], 'prévia de troncos só com id e número piloto');

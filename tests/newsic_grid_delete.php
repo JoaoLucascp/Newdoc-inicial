@@ -6,7 +6,7 @@ require dirname(__DIR__) . '/bootstrap.php';
 
 use NewDoc\CredentialCipher;
 use NewDoc\MigrationRunner;
-use NewDoc\NewsicGridDelete;
+use NewDoc\NewsicRecordDelete;
 
 $assert = static function (bool $ok, string $label): void {
     if (!$ok) {
@@ -40,9 +40,9 @@ try {
         (1,1,'Principal','1 - Vendas','','','','','$ts','$ts'),(2,1,'Principal','2 - Suporte','','','','','$ts','$ts'),(3,2,'Principal','1 - Vendas','','','','','$ts','$ts')");
     $count = static fn (string $table): int => (int) $pdo->query("SELECT COUNT(*) FROM $table")->fetchColumn();
 
-    $reject(static fn () => new NewsicGridDelete($pdo, 'trunks'));
-    $routings = new NewsicGridDelete($pdo, 'routings');
-    $ura = new NewsicGridDelete($pdo, 'ura_options');
+    $reject(static fn () => new NewsicRecordDelete($pdo, 'extensions'));
+    $routings = new NewsicRecordDelete($pdo, 'routings');
+    $ura = new NewsicRecordDelete($pdo, 'ura_options');
 
     $draft = $routings->preview(1, ['1', '2']);
     $assert(count($draft['rows']) === 2 && array_keys($draft['rows'][0]) === ['id', 'label'] && $draft['rows'][0]['label'] === '2001', 'prévia de direcionamentos só com id e rótulo');
@@ -85,6 +85,20 @@ try {
     $assert((int) $pdo->query('SELECT COUNT(*) FROM newsic_ura_options WHERE id = 3')->fetchColumn() === 1, 'opção de outro servidor preservada');
     $assert($count('newsic_routings') === 1, 'excluir URA não toca em direcionamentos');
     $assert((int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE action = 'exclusao' AND table_name = 'newsic_ura_options' AND sensitive_field = 1")->fetchColumn() === 2, 'auditoria da exclusão de URA');
+    $pdo->exec("INSERT INTO newsic_trunks (id, newsic_instance_id, pilot_number, created_at, updated_at) VALUES (91, 1, 'T-91', '$ts', '$ts')");
+    $trunks = new NewsicRecordDelete($pdo, 'trunks');
+    $trunkDraft = $trunks->preview(1, [91]);
+    $assert(array_keys($trunkDraft['rows'][0]) === ['id', 'pilot_number'] && $trunkDraft['rows'][0]['pilot_number'] === 'T-91', 'prévia de troncos mantém a chave pilot_number');
+    $trunkPayload = json_decode(CredentialCipher::decrypt($trunkDraft['sealed']), true, 16, JSON_THROW_ON_ERROR);
+    $assert(
+        array_keys($trunkPayload) === ['version', 'purpose', 'user_id', 'instance_id', 'ids', 'expires', 'fingerprint']
+        && $trunkPayload['purpose'] === 'delete_newsic_trunks',
+        'confirmação selada de troncos mantém o formato original'
+    );
+    $reject(static fn () => $routings->commit(1, $trunkDraft['sealed'], true));
+    $reject(static fn () => $ura->commit(1, $trunkDraft['sealed'], true));
+    $assert($count('newsic_trunks') === 1, 'confirmação de troncos recusada em outras seções não exclui');
+    $assert($trunks->commit(1, $trunkDraft['sealed'], true) === 1 && $count('newsic_trunks') === 0, 'troncos continuam sendo excluídos pelo serviço unificado');
     echo "OK: exclusão confirmada de direcionamentos e opções de URA, isolamento por servidor e por seção, expiração, alteração após a prévia e rollback auditado.\n";
 } finally {
     if ($previousKey === false) {

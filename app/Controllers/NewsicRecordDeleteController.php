@@ -7,12 +7,12 @@ namespace NewDoc\Controllers;
 use NewDoc\Auth;
 use NewDoc\Csrf;
 use NewDoc\Flash;
-use NewDoc\NewsicGridDelete;
+use NewDoc\NewsicRecordDelete;
 use NewDoc\Response;
 use PDO;
 use Throwable;
 
-final class NewsicGridDeleteController
+final class NewsicRecordDeleteController
 {
     public function __construct(private readonly PDO $pdo, private readonly string $section) {}
 
@@ -23,11 +23,6 @@ final class NewsicGridDeleteController
         return new Response($response->status, $response->body, array_merge($response->headers, [
             'Cache-Control' => 'no-store, private', 'Pragma' => 'no-cache', 'X-Content-Type-Options' => 'nosniff',
         ]));
-    }
-
-    private function draftKey(): string
-    {
-        return 'newsic_grid_delete_draft_' . $this->section;
     }
 
     private function wantsJson(): bool
@@ -56,10 +51,13 @@ final class NewsicGridDeleteController
             return $this->json(['success' => false, 'error' => 'Sessão ou formulário inválido.'], 419);
         }
         try {
-            $service = new NewsicGridDelete($this->pdo, $this->section);
+            $definition = NewsicRecordDelete::definition($this->section);
         } catch (Throwable) {
             return $this->json(['success' => false, 'error' => 'Solicitação inválida.'], 400);
         }
+        $singular = $definition['singular'];
+        $plural = $definition['plural'];
+        $key = $definition['draft_key'];
         $query = $this->pdo->prepare('SELECT n.id FROM newsic_instances n WHERE n.id = :id');
         $query->execute(['id' => $id]);
         $exists = $query->fetch(PDO::FETCH_ASSOC);
@@ -68,7 +66,7 @@ final class NewsicGridDeleteController
             return $this->json(['success' => false, 'error' => 'Servidor não encontrado.'], 404);
         }
 
-        $key = $this->draftKey();
+        $service = new NewsicRecordDelete($this->pdo, $this->section);
         $action = $_POST['action'] ?? '';
         if ($action === 'cancel') {
             $draft = $_SESSION[$key] ?? null;
@@ -101,7 +99,7 @@ final class NewsicGridDeleteController
                     'token' => $token, 'expires' => $preview['expires'],
                 ]);
             } catch (Throwable) {
-                return $this->json(['success' => false, 'error' => 'Não foi possível preparar a exclusão. Selecione de 1 a 500 registros deste servidor e tente novamente. Nenhum registro foi excluído.'], 422);
+                return $this->json(['success' => false, 'error' => 'Não foi possível preparar a exclusão. Selecione de 1 a 500 ' . $plural . ' deste servidor e tente novamente. Nenhum ' . $singular . ' foi excluído.'], 422);
             }
         }
         if ($action === 'confirm') {
@@ -112,16 +110,16 @@ final class NewsicGridDeleteController
                 || ($draft['user_id'] ?? null) !== $userId || (int) ($draft['expires'] ?? 0) <= time()
                 || ($_POST['confirm_delete'] ?? '') !== '1' || !is_string($draft['sealed'] ?? null)
             ) {
-                return $this->json(['success' => false, 'error' => 'Confirmação inválida ou expirada. Volte à tabela e selecione os registros novamente. Nenhum registro foi excluído.'], 422);
+                return $this->json(['success' => false, 'error' => 'Confirmação inválida ou expirada. Volte à tabela e selecione os ' . $plural . ' novamente. Nenhum ' . $singular . ' foi excluído.'], 422);
             }
             unset($_SESSION[$key]);
             try {
                 $count = $service->commit($id, $draft['sealed'], true);
-                Flash::success($count . ' registro(s) excluído(s) definitivamente. Operação registrada na auditoria.');
+                Flash::success($count . ' ' . $singular . '(s) excluído(s) definitivamente. Operação registrada na auditoria.');
 
                 return $this->json(['success' => true, 'count' => $count]);
             } catch (Throwable) {
-                return $this->json(['success' => false, 'error' => 'Nenhum registro foi excluído. A seleção pode ter mudado; volte à tabela e gere uma nova confirmação.'], 422);
+                return $this->json(['success' => false, 'error' => 'Nenhum ' . $singular . ' foi excluído. A seleção pode ter mudado; volte à tabela e gere uma nova confirmação.'], 422);
             }
         }
 
