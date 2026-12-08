@@ -1,4 +1,5 @@
 <?php
+use NewDoc\Auth;
 
 use NewDoc\Csrf;
 
@@ -171,6 +172,7 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
 <?php endforeach; ?>
 
 <?php if ($canManage): ?>
+    <?php $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets(); ?>
     <?php foreach ($byType as $type => $section): ?>
         <?php $spec = $tables[$type]; ?>
         <?php foreach ($section['records'] as $record): ?>
@@ -229,6 +231,41 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
                 </div>
             </form>
         </dialog>
+    <?php endforeach; ?>
+<?php endif; ?>
+
+<?php if ($newbotReveal ?? false): ?>
+    <?php foreach ($byType as $type => $section): ?>
+        <?php $spec = $tables[$type]; ?>
+        <?php foreach ($section['records'] as $record): ?>
+            <?php
+            $recordId = (int) $record['values']['id'];
+            $hasSecret = false;
+            foreach ($section['fields'] as $field) {
+                if (($field['type'] ?? '') === 'secret' && !empty($record['secret_fields'][$field['name'] ?? ''])) {
+                    $hasSecret = true;
+                    break;
+                }
+            }
+            if (!$hasSecret) continue;
+            $recordValues = $record['values'];
+            ?>
+            <dialog class="nbi-dialog" id="nbi-view-<?= h($type) ?>-<?= h($recordId) ?>" aria-labelledby="nbi-view-title-<?= h($type) ?>-<?= h($recordId) ?>">
+                <div class="nbi-dialog-head"><h2 id="nbi-view-title-<?= h($type) ?>-<?= h($recordId) ?>">Visualizar <?= h($spec['singular']) ?></h2></div>
+                <div class="nbi-dialog-body">
+                    <?php
+                    $fields = $section['fields'];
+                    $values = $recordValues;
+                    $secretFields = $record['secret_fields'];
+                    $prefix = 'view-' . $type . '-' . $recordId;
+                    require __DIR__ . '/_fields.php';
+                    ?>
+                </div>
+                <div class="nbi-dialog-foot">
+                    <button class="nb-btn nb-btn-quiet" type="button" data-dialog-close>Fechar</button>
+                </div>
+            </dialog>
+        <?php endforeach; ?>
     <?php endforeach; ?>
 <?php endif; ?>
 </div>

@@ -10,6 +10,7 @@
 - Nova suíte `tests/action_permissions.php`.
 - Visualizar passa a bastar para consultar os dados técnicos de Newsic e Newbot, em modo leitura.
 - O ícone de revelar senha passa a depender só da opção de revelar credenciais (antes dependia de qualquer permissão de escrita).
+- No Newbot, o usuário só com Visualizar e com a opção de revelar passa a ter um diálogo de leitura com o ícone de revelar senha.
 
 ### Usuários e permissões
 

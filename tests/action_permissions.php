@@ -250,6 +250,23 @@ function runActionPermissionsBody(): void
     $revealed = $send('POST', '/credenciais/newsic_extension/' . $secretExtensionId . '/revelar');
     $assert($revealed->status === 200 && str_contains($revealed->body, 'Reveal#456'), 'com a opção, só Visualizar revela a senha');
 
+    // 8a-3. Newbot em modo leitura: o ícone de revelar aparece com a opção de revelar.
+    $legacy();
+    $assert($send('POST', '/newbot/1/dados', ['section' => 'administrators', 'record_id' => '', 'name' => 'Admin', 'login' => 'admin', 'email' => 'admin@example.invalid', 'password' => 'BotReveal#789'])->status === 303, 'semente de administrador do Newbot');
+    $botAdminId = (int) $scalar("SELECT id FROM newbot_administrators WHERE login = 'admin'");
+    $botPage = static function (bool $reveal) use ($as, $send): string {
+        $as(['newbot' => ['view']], $reveal);
+
+        return $send('GET', '/newbot/1')->body;
+    };
+    $assert(!str_contains($botPage(false), 'data-credential-toggle'), 'Newbot sem a opção de revelar não mostra o ícone');
+    $assert(str_contains($botPage(true), 'data-credential-toggle'), 'Newbot com a opção de revelar mostra o ícone em modo leitura');
+    $as(['newbot' => ['view']], false);
+    $assert($send('POST', '/credenciais/newbot_administrator/' . $botAdminId . '/revelar')->status === 403, 'Newbot sem a opção a revelação é negada');
+    $as(['newbot' => ['view']], true);
+    $botRevealed = $send('POST', '/credenciais/newbot_administrator/' . $botAdminId . '/revelar');
+    $assert($botRevealed->status === 200 && str_contains($botRevealed->body, 'BotReveal#789'), 'Newbot com a opção revela a senha em modo leitura');
+
     // 8b. A CSP do projeto (style-src somente self) bloqueia style inline: ocultar só por hidden e CSS.
     $assert(str_contains((string) file_get_contents(dirname(__DIR__) . '/public/assets/app.css'), '[hidden]'), 'CSS global de hidden presente');
     foreach (['newsic/_record_grid.php', 'newsic/_extensions.php', 'newsic/_networks.php', 'newsic/show.php', 'newbot/show.php'] as $view) {
