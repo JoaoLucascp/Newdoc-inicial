@@ -2,7 +2,7 @@
 
 use NewDoc\Auth;
 
-if (!Auth::canManage()) {
+if (!Auth::canRevealSecrets()) {
     return;
 }
 

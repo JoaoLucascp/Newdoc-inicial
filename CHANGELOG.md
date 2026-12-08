@@ -9,6 +9,7 @@
 - Tentativas negadas em Newsic e Newbot são registradas na auditoria como `acesso_negado`, sem valores e sem senhas.
 - Nova suíte `tests/action_permissions.php`.
 - Visualizar passa a bastar para consultar os dados técnicos de Newsic e Newbot, em modo leitura.
+- O ícone de revelar senha passa a depender só da opção de revelar credenciais (antes dependia de qualquer permissão de escrita).
 
 ### Usuários e permissões
 

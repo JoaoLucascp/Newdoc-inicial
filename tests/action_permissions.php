@@ -37,7 +37,7 @@ function runActionPermissionsBody(): void
 
         return $statement->fetchColumn();
     };
-    $as = static function (array $grants) use ($csrf): void {
+    $as = static function (array $grants, bool $reveal = false) use ($csrf): void {
         $matrix = Permissions::emptyMatrix();
         foreach ($grants as $module => $actions) {
             foreach ($actions as $action) {
@@ -47,7 +47,7 @@ function runActionPermissionsBody(): void
         $_SESSION = [
             'user' => [
                 'id' => 1, 'name' => 'Usuário de teste', 'email' => 'acoes@example.invalid', 'role' => 'technician',
-                'permissions' => $matrix, 'can_reveal_secrets' => false,
+                'permissions' => $matrix, 'can_reveal_secrets' => $reveal,
             ],
             '_csrf' => $csrf,
         ];
@@ -186,6 +186,70 @@ function runActionPermissionsBody(): void
     $page = $send('GET', '/newsic/1')->body;
     $assert(str_contains($page, 'data-extension-toggle aria-controls="extension-rows"') && preg_match('/id="extension-1-ip_address"[^>]*\sdisabled/', $page) !== 1, 'legado vê a tela completa do Newsic');
 
+    // 8a. Troncos, Direcionamentos e URA usam a mesma grade: as regras por ação valem para as três.
+    $legacy();
+    $assert($send('POST', '/newsic/1/dados', ['section' => 'trunks', 'record_id' => '', 'pilot_number' => '1000', 'trunk_type' => 'sip', 'receives_calls' => '1', 'channel_quantity' => '2', 'status' => 'ativo'])->status === 303, 'semente de tronco');
+    $assert($send('POST', '/newsic/1/dados', ['section' => 'routings', 'record_id' => '', 'number' => '2001', 'name' => 'Recepção', 'forwarding' => 'nao', 'recording' => 'nao'])->status === 303, 'semente de direcionamento');
+    $assert($send('POST', '/newsic/1/dados', ['section' => 'ura_options', 'record_id' => '', 'ura_type' => 'Principal', 'option' => '1'])->status === 303, 'semente de URA');
+    $assert($send('POST', '/newsic/1/dados', ['section' => 'extensions', 'record_id' => '', 'extension_number' => '401', 'registration_password' => 'Reveal#456', 'status' => 'ativo'])->status === 303, 'semente de ramal com senha');
+    $trunkId = (int) $scalar('SELECT id FROM newsic_trunks LIMIT 1');
+    $routingId = (int) $scalar('SELECT id FROM newsic_routings LIMIT 1');
+    $uraId = (int) $scalar('SELECT id FROM newsic_ura_options LIMIT 1');
+    $secretExtensionId = (int) $scalar("SELECT id FROM newsic_extensions WHERE extension_number = '401'");
+    $gridInputs = ['trunk-' . $trunkId . '-pilot_number', 'routing-' . $routingId . '-number', 'ura-' . $uraId . '-option'];
+    $gridPage = static function (array $grants, bool $reveal = false) use ($as, $send): string {
+        $as($grants, $reveal);
+
+        return $send('GET', '/newsic/1')->body;
+    };
+    $hidden = static fn (string $page, string $attribute, string $suffix): int => substr_count($page, $attribute . $suffix);
+    $disabledInputs = static function (string $page) use ($gridInputs): int {
+        $count = 0;
+        foreach ($gridInputs as $id) {
+            $count += preg_match('/id="' . preg_quote($id, '/') . '"[^>]*\sdisabled/', $page) === 1 ? 1 : 0;
+        }
+
+        return $count;
+    };
+    // Perfil => [novo oculto, salvar oculto, excluir oculto, campos travados]
+    $profiles = [
+        'Adicionar' => [['view', 'add'], [false, false, true, 3]],
+        'Editar' => [['view', 'edit'], [true, false, true, 0]],
+        'Excluir' => [['view', 'delete'], [true, true, false, 3]],
+        'Visualizar' => [['view'], [true, true, true, 3]],
+    ];
+    foreach ($profiles as $label => [$grants, [$newHidden, $saveHidden, $deleteHidden, $locked]]) {
+        $page = $gridPage(['newsic' => $grants]);
+        $assert($hidden($page, 'data-trunk-toggle', ' disabled hidden') === ($newHidden ? 1 : 0) && $hidden($page, 'data-grid-toggle', ' disabled hidden') === ($newHidden ? 2 : 0), $label . ': botão de novo registro nas três grades');
+        $assert($hidden($page, 'data-trunk-save', ' disabled hidden') === ($saveHidden ? 1 : 0) && $hidden($page, 'data-grid-save', ' disabled hidden') === ($saveHidden ? 2 : 0), $label . ': botão Salvar nas três grades');
+        $assert($hidden($page, 'data-trunk-delete-form', ' hidden') === ($deleteHidden ? 1 : 0) && $hidden($page, 'data-grid-delete-form', ' hidden') === ($deleteHidden ? 2 : 0), $label . ': exclusão nas três grades');
+        $assert($disabledInputs($page) === $locked, $label . ': campos dos registros existentes');
+    }
+
+    $as(['newsic' => ['view', 'add']]);
+    foreach (['troncos', 'direcionamentos', 'ura'] as $slug) {
+        $assert($send('POST', '/newsic/1/' . $slug . '/excluir', ['action' => 'preview', 'ids' => ['1']], true)->status === 403, 'Adicionar não exclui em ' . $slug);
+    }
+    $assert($send('POST', '/newsic/1/dados', ['section' => 'trunks', 'record_id' => (string) $trunkId, 'pilot_number' => '1000', 'trunk_type' => 'sip', 'receives_calls' => '1', 'channel_quantity' => '3', 'status' => 'ativo'])->status === 403, 'Adicionar não edita tronco');
+    $assert((int) $scalar('SELECT channel_quantity FROM newsic_trunks WHERE id = :id', ['id' => $trunkId]) === 2, 'tronco intacto após edição negada');
+    $as(['newsic' => ['view', 'edit']]);
+    $routings = (int) $scalar('SELECT COUNT(*) FROM newsic_routings');
+    $assert($send('POST', '/newsic/1/dados', ['section' => 'routings', 'record_id' => '', 'number' => '2002', 'name' => 'Nova', 'forwarding' => 'nao', 'recording' => 'nao'])->status === 403, 'Editar não cria direcionamento');
+    $assert((int) $scalar('SELECT COUNT(*) FROM newsic_routings') === $routings, 'nenhum direcionamento criado');
+    $as(['newsic' => ['view', 'delete']]);
+    foreach (['troncos', 'direcionamentos', 'ura'] as $slug) {
+        $assert($send('POST', '/newsic/1/' . $slug . '/excluir', ['action' => 'preview', 'ids' => ['1']], true)->status !== 403, 'Excluir alcança a exclusão de ' . $slug);
+    }
+
+    // 8a-2. O ícone de revelar senha acompanha a opção de revelar, não a escrita.
+    $assert(!str_contains($gridPage(['newsic' => ['view']], false), 'data-credential-toggle'), 'sem a opção de revelar não há ícone');
+    $assert(str_contains($gridPage(['newsic' => ['view']], true), 'data-credential-toggle'), 'Visualizar com a opção de revelar mostra o ícone');
+    $as(['newsic' => ['view']], false);
+    $assert($send('POST', '/credenciais/newsic_extension/' . $secretExtensionId . '/revelar')->status === 403, 'sem a opção a revelação é negada');
+    $as(['newsic' => ['view']], true);
+    $revealed = $send('POST', '/credenciais/newsic_extension/' . $secretExtensionId . '/revelar');
+    $assert($revealed->status === 200 && str_contains($revealed->body, 'Reveal#456'), 'com a opção, só Visualizar revela a senha');
+
     // 8b. A CSP do projeto (style-src somente self) bloqueia style inline: ocultar só por hidden e CSS.
     $assert(str_contains((string) file_get_contents(dirname(__DIR__) . '/public/assets/app.css'), '[hidden]'), 'CSS global de hidden presente');
     foreach (['newsic/_record_grid.php', 'newsic/_extensions.php', 'newsic/_networks.php', 'newsic/show.php', 'newbot/show.php'] as $view) {
@@ -197,7 +261,7 @@ function runActionPermissionsBody(): void
     $assert($total >= 5, 'há registros de acesso negado');
     $assert((int) $scalar("SELECT COUNT(*) FROM audit_logs WHERE action = 'acesso_negado' AND (old_value IS NOT NULL OR new_value IS NOT NULL)") === 0, 'negações não guardam valores');
     $dump = json_encode($pdo->query('SELECT * FROM audit_logs')->fetchAll(), JSON_UNESCAPED_UNICODE) ?: '';
-    $assert(!str_contains($dump, 'Segredo@123'), 'segredo enviado em requisição negada não vai para a auditoria');
+    $assert(!str_contains($dump, 'Segredo@123') && !str_contains($dump, 'Reveal#456'), 'segredos não vão para a auditoria');
 }
 
 function runActionPermissionsSuite(): void
