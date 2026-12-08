@@ -7,7 +7,7 @@ $statusLabels = ['ativo' => 'Ativo', 'inativo' => 'Inativo', 'manutencao' => 'Ma
 <div class="page-heading">
     <div><span class="eyebrow">ATENDIMENTO OMNICHANNEL</span><h1>Newbot</h1>
         <p class="page-subtitle">Consulte instâncias, canais, integrações e equipes de atendimento.</p></div>
-    <?php if ($canManage): ?><a class="button button-primary" href="/empresas">Selecionar empresa</a><?php endif; ?>
+    <?php if ($canAdd ?? $canManage ?? false): ?><a class="button button-primary" href="/empresas">Selecionar empresa</a><?php endif; ?>
 </div>
 <section class="panel">
     <form class="filter-bar" action="/newbot" method="get">

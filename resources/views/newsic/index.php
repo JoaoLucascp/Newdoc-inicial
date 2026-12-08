@@ -8,7 +8,7 @@ $typeLabels = ['virtual' => 'Virtual', 'cloud' => 'Cloud', 'fisico' => 'Físico'
 <div class="page-heading">
     <div><span class="eyebrow">SERVIÇO DE TELEFONIA</span><h1>Newsic / IPBX</h1>
         <p class="page-subtitle">Consulte servidores, ramais, troncos, URA, direcionamentos e rede.</p></div>
-    <?php if ($canManage): ?><a class="button button-primary" href="/empresas">Selecionar empresa</a><?php endif; ?>
+    <?php if ($canAdd ?? $canManage ?? false): ?><a class="button button-primary" href="/empresas">Selecionar empresa</a><?php endif; ?>
 </div>
 <section class="panel">
     <form class="filter-bar" action="/newsic" method="get">
@@ -25,7 +25,7 @@ $typeLabels = ['virtual' => 'Virtual', 'cloud' => 'Cloud', 'fisico' => 'Físico'
     <?php if ($instances === []): ?>
         <div class="empty-state compact-empty"><strong>Nenhum servidor Newsic encontrado</strong>
             <p>Cadastre uma empresa e adicione a instância Newsic correspondente.</p>
-            <?php if ($canManage): ?><a class="button button-secondary" href="/empresas">Ver empresas</a><?php endif; ?>
+            <?php if ($canAdd ?? $canManage ?? false): ?><a class="button button-secondary" href="/empresas">Ver empresas</a><?php endif; ?>
         </div>
     <?php else: ?>
         <div class="table-wrap"><table class="data-table">

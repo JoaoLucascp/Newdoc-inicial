@@ -9,14 +9,14 @@ $typeLabels = ['virtual' => 'Virtual', 'cloud' => 'Cloud', 'fisico' => 'Físico'
     <div><a class="back-link" href="/empresas/<?= h($company['id']) ?>">← Voltar à empresa</a>
         <span class="eyebrow">NEWSIC / IPBX · EMPRESA #<?= h($company['id']) ?></span>
         <h1><?= h($company['name']) ?></h1><p class="page-subtitle">Instâncias atuais e registros históricos.</p></div>
-    <?php if ($canManage): ?><a class="button button-primary" href="/empresas/<?= h($company['id']) ?>/newsic/nova">Adicionar instância</a><?php endif; ?>
+    <?php if ($canAdd ?? $canManage ?? false): ?><a class="button button-primary" href="/empresas/<?= h($company['id']) ?>/newsic/nova">Adicionar instância</a><?php endif; ?>
 </div>
 <section class="panel">
     <div class="panel-heading"><div><h2>Instâncias Newsic</h2><p>Uma instância ativa por empresa; registros inativos podem ser mantidos como histórico.</p></div></div>
     <?php if ($instances === []): ?>
         <div class="empty-state compact-empty"><strong>Nenhuma instância cadastrada</strong>
             <p>As credenciais e configurações técnicas só serão gravadas após salvar o formulário.</p>
-            <?php if ($canManage): ?><a class="button button-secondary" href="/empresas/<?= h($company['id']) ?>/newsic/nova">Cadastrar Newsic</a><?php endif; ?>
+            <?php if ($canAdd ?? $canManage ?? false): ?><a class="button button-secondary" href="/empresas/<?= h($company['id']) ?>/newsic/nova">Cadastrar Newsic</a><?php endif; ?>
         </div>
     <?php else: ?>
         <div class="table-wrap"><table class="data-table">

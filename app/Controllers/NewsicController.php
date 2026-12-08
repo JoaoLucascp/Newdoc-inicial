@@ -233,7 +233,7 @@ final class NewsicController
             'page' => $page,
             'pages' => $pages,
             'total' => $total,
-            'canManage' => Auth::canWrite('newsic'),
+            'canAdd' => Auth::can('newsic', 'add'),
         ]);
     }
 
@@ -255,14 +255,14 @@ final class NewsicController
         return View::render('newsic/company', [
             'company' => $company,
             'instances' => $statement->fetchAll(),
-            'canManage' => Auth::canWrite('newsic'),
+            'canAdd' => Auth::can('newsic', 'add'),
         ]);
     }
 
     public function create(int $companyId): Response
     {
-        if (!Auth::canWrite('newsic')) {
-            return View::render('errors/403', [], 403);
+        if (!Auth::can('newsic', 'add')) {
+            return Auth::denyAction($this->pdo, 'newsic', 'add', 'newsic_instances', null, $companyId);
         }
         $company = $this->findCompany($companyId);
         if ($company === null) {
@@ -274,8 +274,8 @@ final class NewsicController
 
     public function store(int $companyId): Response
     {
-        if (!Auth::canWrite('newsic')) {
-            return View::render('errors/403', [], 403);
+        if (!Auth::can('newsic', 'add')) {
+            return Auth::denyAction($this->pdo, 'newsic', 'add', 'newsic_instances', null, $companyId);
         }
         $company = $this->findCompany($companyId);
         if ($company === null) {
@@ -350,7 +350,10 @@ final class NewsicController
         bool $recordConsultation = true,
         array $formState = []
     ): Response {
-        $canManage = Auth::canWrite('newsic');
+        $canAdd = Auth::can('newsic', 'add');
+        $canEdit = Auth::can('newsic', 'edit');
+        $canDelete = Auth::can('newsic', 'delete');
+        $canManage = $canAdd || $canEdit || $canDelete;
         $columns = [
             'n.id',
             'n.company_id',
@@ -414,13 +417,16 @@ final class NewsicController
             'errors' => $errors,
             'formState' => $formState,
             'canManage' => $canManage,
+            'canAdd' => $canAdd,
+            'canEdit' => $canEdit,
+            'canDelete' => $canDelete,
         ], $statusCode);
     }
 
     public function update(int $id): Response
     {
-        if (!Auth::canWrite('newsic')) {
-            return View::render('errors/403', [], 403);
+        if (!Auth::can('newsic', 'edit')) {
+            return Auth::denyAction($this->pdo, 'newsic', 'edit', 'newsic_instances', $id, null);
         }
         $existing = $this->findInstance($id);
         if ($existing === null) {
@@ -518,8 +524,8 @@ final class NewsicController
 
     public function saveChild(int $instanceId): Response
     {
-        if (!Auth::canWrite('newsic')) {
-            return View::render('errors/403', [], 403);
+        if (!Auth::can('newsic', 'add') && !Auth::can('newsic', 'edit')) {
+            return Auth::denyAction($this->pdo, 'newsic', 'add|edit', 'newsic_instances', $instanceId, null);
         }
         $instanceStatement = $this->pdo->prepare(
             'SELECT id, company_id FROM newsic_instances WHERE id = :id'
@@ -543,6 +549,18 @@ final class NewsicController
         $recordId = $recordIdInput === '' ? null : filter_var($recordIdInput, FILTER_VALIDATE_INT);
         if ($recordIdInput !== '' && ($recordId === false || $recordId < 1)) {
             return View::render('errors/400', [], 400);
+        }
+
+        $childAction = $recordId === null ? 'add' : 'edit';
+        if (!Auth::can('newsic', $childAction)) {
+            return Auth::denyAction(
+                $this->pdo,
+                'newsic',
+                $childAction,
+                $definition['table'],
+                $recordId,
+                (int) $instance['company_id']
+            );
         }
 
         $old = null;

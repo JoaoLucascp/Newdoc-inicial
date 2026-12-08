@@ -132,7 +132,7 @@ A gestão fica em **Configurações > Usuários** (`/usuarios`), visível e aces
 | Consulta | Apenas visualizar (sem Auditoria) |
 
 - Adicionar, editar ou excluir exigem Visualizar, que o servidor marca automaticamente. Em Auditoria só existe Visualizar. Newvoz ainda não tem telas: a permissão fica salva para quando o módulo existir.
-- O acesso é aplicado em `RouteGuard` (por método, rota, módulo e ação) e reforçado nos controladores, no menu e nos botões principais. Dentro das telas de Newsic e Newbot, os botões seguem a capacidade de escrita do módulo, enquanto a rota bloqueia a ação exata.
+- O acesso é aplicado em `RouteGuard` (por método, rota, módulo e ação) e reforçado nos controladores, no menu e nos botões principais. Nas telas de Newsic e Newbot, botões e campos seguem a ação exata: sem Adicionar não há botões de novo registro, sem Editar os campos ficam desabilitados e sem Excluir os botões e as seleções de exclusão ficam ocultos. O servidor confere a ação exata (um mesmo endpoint cria ou edita conforme o registro enviado) e registra as tentativas negadas na auditoria como `acesso_negado`, sem valores.
 - **Pode visualizar senhas e credenciais sensíveis** controla o botão de revelar senhas (Newsic e Newbot), além do acesso de visualização ao módulo.
 - **Exigir alteração de senha no próximo login** leva o usuário a `/senha`, onde ele informa a senha atual e define uma nova, diferente da atual. Também pode ser marcada ao redefinir a senha de um usuário.
 - A exportação do Newsic continua exigindo perfil `admin` ou `technician` e alguma permissão de escrita no módulo.

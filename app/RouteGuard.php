@@ -40,6 +40,18 @@ final class RouteGuard
         ['GET', '#^/auditoria$#', 'audit', ['view']],
     ];
 
+    /** @return array{0: string, 1: list<string>}|null módulo e ações aceitas pela primeira regra que casa */
+    public static function requirement(string $method, string $path): ?array
+    {
+        foreach (self::RULES as [$ruleMethod, $pattern, $module, $actions]) {
+            if (($ruleMethod === 'ANY' || $ruleMethod === $method) && preg_match($pattern, $path) === 1) {
+                return [$module, $actions];
+            }
+        }
+
+        return null;
+    }
+
     public static function allows(string $method, string $path): bool
     {
         foreach (self::RULES as [$ruleMethod, $pattern, $module, $actions]) {

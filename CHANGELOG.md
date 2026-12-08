@@ -2,6 +2,13 @@
 
 ## Em desenvolvimento
 
+### Ações granulares em Newsic e Newbot
+
+- Adicionar, editar e excluir passam a ser conferidos separadamente nos controladores e nas rotas; o endpoint que grava registros exige Adicionar para criar e Editar para alterar.
+- Botões e campos de Newsic e Newbot seguem a ação exata (novo, salvar, editar e excluir).
+- Tentativas negadas em Newsic e Newbot são registradas na auditoria como `acesso_negado`, sem valores e sem senhas.
+- Nova suíte `tests/action_permissions.php`.
+
 ### Usuários e permissões
 
 - Gestão de usuários em **Configurações > Usuários** (somente `admin`): resumo, busca, filtros por perfil e status, paginação, último acesso, criação, edição, ativação/desativação e redefinição manual de senha com indicador de força.

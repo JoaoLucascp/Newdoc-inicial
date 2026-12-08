@@ -61,6 +61,15 @@ final class Application
             return $method === 'GET' ? $account->form() : $account->update();
         }
         if (!RouteGuard::allows($method, $path)) {
+            $required = RouteGuard::requirement($method, $path);
+            if ($required !== null && in_array($required[0], ['newsic', 'newbot'], true)) {
+                try {
+                    Audit::record($this->pdo, 'acesso_negado', 'access_control', null, $required[0] . ':' . implode('|', $required[1]));
+                } catch (\Throwable) {
+                    // A resposta 403 não depende da auditoria.
+                }
+            }
+
             return View::render('errors/403', [], 403);
         }
         if ($path === '/logout' && $method === 'POST') {

@@ -2,6 +2,10 @@
 
 use NewDoc\Csrf;
 
+$canAdd = $canAdd ?? ($canManage ?? false);
+$canEdit = $canEdit ?? ($canManage ?? false);
+$canDelete = $canDelete ?? ($canManage ?? false);
+
 $title = 'Newbot';
 $active = 'newbot';
 $statusLabels = ['ativo' => 'Ativo', 'inativo' => 'Inativo', 'manutencao' => 'Manutenção', 'pendente' => 'Pendente'];
@@ -69,7 +73,7 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
         <?php endif; ?>
 
         <?php if ($tabKey === 'overview'): ?>
-            <?php if ($canManage): ?>
+            <?php if ($canEdit): ?>
                 <form id="nbi-instance-form" action="/newbot/<?= $instanceId ?>" method="post">
                     <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
                     <section class="nb-card" aria-labelledby="nbi-data-title">
@@ -102,7 +106,7 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
             <?php endif; ?>
             <div class="nb-actions nbi-sticky">
                 <a class="nb-btn nb-btn-quiet" href="/empresas/<?= $companyId ?>/newbot">Voltar</a>
-                <?php if ($canManage): ?>
+                <?php if ($canEdit): ?>
                     <button class="nb-btn nb-btn-primary" type="submit" form="nbi-instance-form"><?= $iconSave ?>Salvar Instância</button>
                 <?php endif; ?>
             </div>
@@ -119,7 +123,7 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
                     <section class="nbi-card" aria-labelledby="nbi-title-<?= h($type) ?>">
                         <div class="nbi-card-head">
                             <h2 id="nbi-title-<?= h($type) ?>"><span class="nbi-title-icon" aria-hidden="true"><?= $titleIcons[$type] ?? '' ?></span><?= h($spec['title']) ?></h2>
-                            <?php if ($canManage): ?>
+                            <?php if ($canAdd): ?>
                                 <button class="nbi-add" type="button" data-dialog-open="nbi-new-<?= h($type) ?>"><?= $iconPlus ?><?= h($spec['add']) ?></button>
                             <?php endif; ?>
                         </div>
@@ -144,12 +148,12 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
                                                 <?php foreach ($spec['columns'] as $column): ?><td><?= $cell($record, $column) ?></td><?php endforeach; ?>
                                                 <td class="nbi-actions-col">
                                                     <div class="nbi-actions-cell">
-                                                        <button class="nbi-icon nbi-icon-edit" type="button" data-dialog-open="nbi-edit-<?= h($type) ?>-<?= h($recordId) ?>" aria-label="Editar registro" title="Editar registro"><?= $iconEdit ?></button>
-                                                        <form class="nbi-inline" action="/newbot/<?= $instanceId ?>/dados/excluir" method="post" data-confirm="Excluir este registro permanentemente? Esta ação não pode ser desfeita.">
+                                                        <button class="nbi-icon nbi-icon-edit" type="button"<?= $canEdit ? '' : ' disabled hidden style="display:none"' ?> data-dialog-open="nbi-edit-<?= h($type) ?>-<?= h($recordId) ?>" aria-label="Editar registro" title="Editar registro"><?= $iconEdit ?></button>
+                                                        <form class="nbi-inline"<?= $canDelete ? '' : ' hidden style="display:none"' ?> action="/newbot/<?= $instanceId ?>/dados/excluir" method="post" data-confirm="Excluir este registro permanentemente? Esta ação não pode ser desfeita.">
                                                             <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
                                                             <input type="hidden" name="section" value="<?= h($type) ?>">
                                                             <input type="hidden" name="record_id" value="<?= h($recordId) ?>">
-                                                            <button class="nbi-icon nbi-icon-danger" type="submit" aria-label="Excluir registro" title="Excluir registro"><?= $iconTrash ?></button>
+                                                            <button class="nbi-icon nbi-icon-danger" type="submit"<?= $canDelete ? '' : ' disabled hidden style="display:none"' ?> aria-label="Excluir registro" title="Excluir registro"><?= $iconTrash ?></button>
                                                         </form>
                                                     </div>
                                                 </td>

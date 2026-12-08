@@ -2,6 +2,10 @@
 
 use NewDoc\Csrf;
 
+$canAdd = $canAdd ?? ($canManage ?? false);
+$canEdit = $canEdit ?? ($canManage ?? false);
+$canDelete = $canDelete ?? ($canManage ?? false);
+
 $networkFields = [];
 foreach ($section['fields'] as $networkField) {
     $networkFields[$networkField['name']] = $networkField;
@@ -53,7 +57,7 @@ $renderNetworkRecord = static function (
     string $idPrefix,
     bool $isNew,
     bool $dirty = false
-) use ($networkGroups, $networkFields, $renderNetworkField, $instance): string {
+) use ($networkGroups, $networkFields, $renderNetworkField, $instance, $canEdit): string {
     $html = '<article class="network-record' . ($isNew ? ' network-record-new' : '') . '"' . ($isNew ? ' data-network-new' : '') . '>'
         . '<form id="' . h($formId) . '" class="network-row-form" data-network-row-form' . ($dirty ? ' data-network-dirty="1"' : '')
         . ' action="/newsic/' . h((string) $instance['id']) . '/dados" method="post">'
@@ -83,7 +87,9 @@ $renderNetworkRecord = static function (
         $html .= '</div></section>';
     }
 
-    return $html . '</div></article>';
+    $html .= '</div></article>';
+
+    return ($recordId !== null && !$canEdit) ? \NewDoc\Auth::disableControls($html) : $html;
 };
 ?>
 <link rel="stylesheet" href="/assets/credentials.css?v=1">
@@ -97,7 +103,7 @@ $renderNetworkRecord = static function (
         </div>
         <?php if ($canManage): ?>
             <div class="extensions-toolbar networks-toolbar">
-                <button type="button" class="button button-primary" data-network-save>Salvar</button>
+                <button type="button" class="button button-primary" data-network-save<?= ($canAdd || $canEdit) ? '' : ' disabled hidden style="display:none"' ?>>Salvar</button>
             </div>
         <?php endif; ?>
         <span class="newsic-card-count"><?= h($section['record_count']) ?> <?= h($networkCountLabel) ?></span>
@@ -123,7 +129,7 @@ $renderNetworkRecord = static function (
                     $formStateMatches
                 ) ?>
             <?php endforeach; ?>
-            <?php if ($section['records'] === [] || $networkNewState): ?>
+            <?php if (($section['records'] === [] || $networkNewState) && $canAdd): ?>
                 <?= $renderNetworkRecord(
                     $networkNewState ? ($formState['values'] ?? []) : [],
                     null,

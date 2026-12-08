@@ -156,7 +156,7 @@ final class NewbotController
             'page' => $page,
             'pages' => $pages,
             'total' => $total,
-            'canManage' => Auth::canWrite('newbot'),
+            'canAdd' => Auth::can('newbot', 'add'),
         ]);
     }
 
@@ -177,14 +177,14 @@ final class NewbotController
         return View::render('newbot/company', [
             'company' => $company,
             'instances' => $statement->fetchAll(),
-            'canManage' => Auth::canWrite('newbot'),
+            'canAdd' => Auth::can('newbot', 'add'),
         ]);
     }
 
     public function create(int $companyId): Response
     {
-        if (!Auth::canWrite('newbot')) {
-            return View::render('errors/403', [], 403);
+        if (!Auth::can('newbot', 'add')) {
+            return Auth::denyAction($this->pdo, 'newbot', 'add', 'newbot_instances', null, $companyId);
         }
         $company = $this->findCompany($companyId);
         if ($company === null) {
@@ -196,8 +196,8 @@ final class NewbotController
 
     public function store(int $companyId): Response
     {
-        if (!Auth::canWrite('newbot')) {
-            return View::render('errors/403', [], 403);
+        if (!Auth::can('newbot', 'add')) {
+            return Auth::denyAction($this->pdo, 'newbot', 'add', 'newbot_instances', null, $companyId);
         }
         $company = $this->findCompany($companyId);
         if ($company === null) {
@@ -269,7 +269,10 @@ final class NewbotController
         if ($instance === null) {
             return View::render('errors/404', [], 404);
         }
-        $canManage = Auth::canWrite('newbot');
+        $canAdd = Auth::can('newbot', 'add');
+        $canEdit = Auth::can('newbot', 'edit');
+        $canDelete = Auth::can('newbot', 'delete');
+        $canManage = $canAdd || $canEdit || $canDelete;
         $sections = $this->loadChildSections($id, $canManage);
         if ($recordConsultation) {
             Audit::record($this->pdo, 'consulta', 'newbot_instances', $id, null, (int) $instance['company_id']);
@@ -282,13 +285,16 @@ final class NewbotController
             'errors' => $errors,
             'formState' => $formState,
             'canManage' => $canManage,
+            'canAdd' => $canAdd,
+            'canEdit' => $canEdit,
+            'canDelete' => $canDelete,
         ], $statusCode);
     }
 
     public function update(int $id): Response
     {
-        if (!Auth::canWrite('newbot')) {
-            return View::render('errors/403', [], 403);
+        if (!Auth::can('newbot', 'edit')) {
+            return Auth::denyAction($this->pdo, 'newbot', 'edit', 'newbot_instances', $id, null);
         }
         $existing = $this->findInstanceWithCompany($id);
         if ($existing === null) {
@@ -344,8 +350,8 @@ final class NewbotController
 
     public function saveChild(int $instanceId): Response
     {
-        if (!Auth::canWrite('newbot')) {
-            return View::render('errors/403', [], 403);
+        if (!Auth::can('newbot', 'add') && !Auth::can('newbot', 'edit')) {
+            return Auth::denyAction($this->pdo, 'newbot', 'add|edit', 'newbot_instances', $instanceId, null);
         }
         $instance = $this->findInstance($instanceId);
         if ($instance === null) {
@@ -365,6 +371,18 @@ final class NewbotController
             return View::render('errors/400', [], 400);
         }
         $definition = self::CHILD_SECTIONS[$type];
+        $childAction = $recordId === null ? 'add' : 'edit';
+        if (!Auth::can('newbot', $childAction)) {
+            return Auth::denyAction(
+                $this->pdo,
+                'newbot',
+                $childAction,
+                $definition['table'],
+                $recordId,
+                (int) $instance['company_id']
+            );
+        }
+
         $existing = null;
         if ($recordId !== null) {
             $statement = $this->pdo->prepare(
@@ -432,8 +450,8 @@ final class NewbotController
 
     public function deleteChild(int $instanceId): Response
     {
-        if (!Auth::canWrite('newbot')) {
-            return View::render('errors/403', [], 403);
+        if (!Auth::can('newbot', 'delete')) {
+            return Auth::denyAction($this->pdo, 'newbot', 'delete', 'newbot_instances', $instanceId, null);
         }
         $instance = $this->findInstance($instanceId);
         if ($instance === null) {

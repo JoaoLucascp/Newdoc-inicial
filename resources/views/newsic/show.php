@@ -2,6 +2,10 @@
 
 use NewDoc\Csrf;
 
+$canAdd = $canAdd ?? ($canManage ?? false);
+$canEdit = $canEdit ?? ($canManage ?? false);
+$canDelete = $canDelete ?? ($canManage ?? false);
+
 $title = 'Newsic · ' . $instance['server_name'];
 $active = 'newsic';
 $statusLabels = ['ativo' => 'Ativo', 'inativo' => 'Inativo', 'manutencao' => 'Manutenção'];
@@ -93,11 +97,14 @@ $sectionIcons = [
                             $instanceFieldsLayout = 'inline';
                             $instanceFormEditable = true;
                             $instanceFieldErrors = $serverFieldErrors;
+                            ob_start();
                             require __DIR__ . '/_instance_fields.php';
+                            $instanceFieldsHtml = (string) ob_get_clean();
+                            echo $canEdit ? $instanceFieldsHtml : \NewDoc\Auth::disableControls($instanceFieldsHtml);
                             ?>
                         </div>
                         <div class="form-actions">
-                            <button class="button button-primary" type="submit">Salvar alterações</button>
+                            <button class="button button-primary" type="submit"<?= $canEdit ? '' : ' disabled hidden style="display:none"' ?>>Salvar alterações</button>
                         </div>
                     </form>
                 <?php else: ?>
