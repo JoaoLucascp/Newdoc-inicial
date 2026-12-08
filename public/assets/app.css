@@ -471,3 +471,8 @@ a.table-primary-link:hover { color: var(--blue); }
 .um-option input { width: 18px; height: 18px; margin: 2px 0 0; flex: 0 0 18px; accent-color: var(--blue); }
 .um-option strong { display: block; color: #293650; font-size: 12px; }
 .um-option small { display: block; margin-top: 2px; color: #475569; font-size: 11px; }
+
+/* Elementos com o atributo hidden (inclusive botões ocultos por permissão) nunca devem aparecer. */
+[hidden] {
+    display: none !important;
+}

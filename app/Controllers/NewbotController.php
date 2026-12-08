@@ -272,7 +272,8 @@ final class NewbotController
         $canAdd = Auth::can('newbot', 'add');
         $canEdit = Auth::can('newbot', 'edit');
         $canDelete = Auth::can('newbot', 'delete');
-        $canManage = $canAdd || $canEdit || $canDelete;
+        // Quem pode visualizar o módulo vê os dados técnicos em modo leitura; as ações seguem add/edit/delete.
+        $canManage = Auth::can('newbot', 'view') || $canAdd || $canEdit || $canDelete;
         $sections = $this->loadChildSections($id, $canManage);
         if ($recordConsultation) {
             Audit::record($this->pdo, 'consulta', 'newbot_instances', $id, null, (int) $instance['company_id']);

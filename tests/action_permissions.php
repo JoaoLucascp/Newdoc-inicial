@@ -105,7 +105,7 @@ function runActionPermissionsBody(): void
 
     $page = $send('GET', '/newsic/1')->body;
     $assert(str_contains($page, 'data-extension-toggle aria-controls="extension-rows"'), 'Adicionar mantém o botão Novo ramal');
-    $assert(preg_match('/data-extension-delete-form hidden style="display:none"/', $page) === 1, 'Adicionar oculta o formulário de exclusão');
+    $assert(preg_match('/data-extension-delete-form hidden/', $page) === 1, 'Adicionar oculta o formulário de exclusão');
     $assert(preg_match('/id="extension-1-ip_address"[^>]*\sdisabled/', $page) === 1, 'Adicionar desabilita os campos de ramais existentes');
 
     // 2. Newsic com Editar: altera, mas não cria.
@@ -117,7 +117,7 @@ function runActionPermissionsBody(): void
     $assert($scalar('SELECT notes FROM newsic_extensions WHERE id = 1') === 'editado', 'alteração gravada');
     $assert($send('POST', '/empresas/1/newsic', ['server_name' => 'Novo'])->status === 403, 'Editar não cria instância');
     $page = $send('GET', '/newsic/1')->body;
-    $assert(str_contains($page, 'data-extension-toggle disabled hidden style="display:none"'), 'Editar oculta o botão Novo ramal');
+    $assert(str_contains($page, 'data-extension-toggle disabled hidden'), 'Editar oculta o botão Novo ramal');
     $assert(preg_match('/id="extension-1-ip_address"[^>]*\sdisabled/', $page) !== 1, 'Editar mantém campos habilitados');
     $assert(str_contains($page, 'data-extension-batch-open disabled hidden'), 'Editar oculta o cadastro em lote');
 
@@ -126,7 +126,7 @@ function runActionPermissionsBody(): void
     $assert($send('POST', '/newsic/1/ramais/excluir', ['action' => 'preview', 'ids' => ['1']], true)->status !== 403, 'Excluir alcança a rotina de exclusão');
     $assert($send('POST', '/newsic/1/dados', $editExtension)->status === 403 && $send('POST', '/newsic/1/dados', $newExtension)->status === 403, 'Excluir não cria nem edita');
     $page = $send('GET', '/newsic/1')->body;
-    $assert(str_contains($page, 'data-extension-save disabled hidden style="display:none"'), 'Excluir oculta o botão Salvar');
+    $assert(str_contains($page, 'data-extension-save disabled hidden'), 'Excluir oculta o botão Salvar');
     $assert(str_contains($page, 'data-extension-delete-form action=') && str_contains($page, 'data-extension-select form="extension-delete-form"'), 'Excluir mantém seleção e exclusão');
 
     // 4. Newbot com Adicionar.
@@ -140,8 +140,8 @@ function runActionPermissionsBody(): void
     $assert($denials('access_control', 'newbot:delete') === 1, 'exclusão negada no Newbot fica na auditoria');
     $page = $send('GET', '/newbot/1')->body;
     $assert(str_contains($page, 'class="nbi-add"'), 'Adicionar mantém o botão de adicionar do Newbot');
-    $assert(preg_match('/nbi-icon-edit" type="button" disabled hidden style="display:none"/', $page) === 1, 'Adicionar oculta o botão de editar');
-    $assert(preg_match('/<form class="nbi-inline" hidden style="display:none"/', $page) === 1, 'Adicionar oculta o formulário de excluir');
+    $assert(!str_contains($page, 'nbi-icon-edit'), 'Adicionar não renderiza o botão de editar');
+    $assert(!str_contains($page, '/dados/excluir'), 'Adicionar não renderiza o formulário de excluir');
     $assert(!str_contains($page, 'id="nbi-instance-form"'), 'Adicionar não edita os dados da instância Newbot');
 
     // 5. Newbot com Editar.
@@ -165,7 +165,18 @@ function runActionPermissionsBody(): void
     foreach (['/newsic/1/dados' => $editExtension, '/newbot/1/dados' => $editChannel] as $uri => $payload) {
         $assert($send('POST', $uri, $payload)->status === 403, 'somente visualizar não grava em ' . $uri);
     }
-    $assert(!str_contains($send('GET', '/newsic/1')->body, 'data-extension-toggle'), 'somente visualizar não vê a grade de ramais');
+    $page = $send('GET', '/newsic/1')->body;
+    $assert(str_contains($page, 'value="101"') && !str_contains($page, 'Dados técnicos restritos'), 'somente visualizar enxerga os ramais');
+    $assert(str_contains($page, 'data-extension-toggle disabled hidden'), 'somente visualizar não tem Novo ramal');
+    $assert(str_contains($page, 'data-extension-save disabled hidden') && str_contains($page, 'data-extension-delete-form hidden'), 'somente visualizar não tem Salvar nem Excluir');
+    $assert(preg_match('/id="extension-1-ip_address"[^>]*\sdisabled/', $page) === 1, 'somente visualizar não edita os campos');
+    $assert(!str_contains($page, '/newsic/1/exportar'), 'somente visualizar não vê Exportar');
+    $page = $send('GET', '/newbot/1')->body;
+    $assert(str_contains($page, 'Canal editado') && !str_contains($page, 'Dados técnicos restritos'), 'somente visualizar enxerga os registros do Newbot');
+    $assert(!str_contains($page, 'class="nbi-add"') && !str_contains($page, 'nbi-icon-edit') && !str_contains($page, '/dados/excluir'), 'somente visualizar não adiciona, edita nem exclui no Newbot');
+    $as([]);
+    $assert($send('GET', '/newsic/1')->status === 403 && $send('GET', '/newbot/1')->status === 403, 'sem Visualizar não há acesso aos módulos');
+    $as(['newsic' => ['view'], 'newbot' => ['view']]);
 
     // 8. Usuário sem matriz mantém o comportamento anterior.
     $legacy();
@@ -174,6 +185,12 @@ function runActionPermissionsBody(): void
     $assert($send('POST', '/newbot/1/dados', $editChannel)->status === 303, 'legado edita no Newbot');
     $page = $send('GET', '/newsic/1')->body;
     $assert(str_contains($page, 'data-extension-toggle aria-controls="extension-rows"') && preg_match('/id="extension-1-ip_address"[^>]*\sdisabled/', $page) !== 1, 'legado vê a tela completa do Newsic');
+
+    // 8b. A CSP do projeto (style-src somente self) bloqueia style inline: ocultar só por hidden e CSS.
+    $assert(str_contains((string) file_get_contents(dirname(__DIR__) . '/public/assets/app.css'), '[hidden]'), 'CSS global de hidden presente');
+    foreach (['newsic/_record_grid.php', 'newsic/_extensions.php', 'newsic/_networks.php', 'newsic/show.php', 'newbot/show.php'] as $view) {
+        $assert(!str_contains((string) file_get_contents(dirname(__DIR__) . '/resources/views/' . $view), 'style="display:none"'), 'sem style inline em ' . $view);
+    }
 
     // 9. Auditoria das negações: sem valores e sem segredos.
     $total = (int) $scalar("SELECT COUNT(*) FROM audit_logs WHERE action = 'acesso_negado'");

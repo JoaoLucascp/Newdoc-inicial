@@ -148,7 +148,7 @@ A migration `002_newsic_schema.sql` cria tabelas para instâncias, ramais, tronc
 - Ramais podem ser importados em lote por CSV, com prévia protegida, importação transacional e auditoria. Ramais, troncos, direcionamentos e opções de URA têm exclusão em lote com confirmação.
 - A ficha técnica pode ser exportada em CSV e PDF, com seleção das seções; senhas aparecem mascaradas e a exportação exige confirmação.
 - A gravação, a importação e a exclusão obedecem à matriz de permissões do módulo Newsic. A validação acontece no servidor e a auditoria registra as alterações sem valores sensíveis.
-- Usuários somente leitura consultam apenas os dados gerais e contagens de registros. Dados de acesso e linhas técnicas não são carregados na consulta de detalhes para esse perfil.
+- Quem tem a permissão Visualizar do Newsic consulta todos os dados e linhas técnicas em modo somente leitura (campos desabilitados e sem botões de adicionar, editar ou excluir). Senhas continuam ocultas e só são reveladas a quem tem a opção de revelar credenciais.
 - Senhas de acesso do Newsic são criptografadas com `CREDENTIALS_KEY`, nunca são exibidas por padrão, e podem ser mantidas, substituídas ou removidas sem revelar o valor atual.
 - Um documento Newsic pode ser associado manualmente como origem. O sistema não lê nem importa dados dos documentos.
 
@@ -161,7 +161,7 @@ A migration `003_newbot_schema.sql` cria tabelas para instâncias, canais, admin
 - Uma empresa pode ter no máximo uma instância Newbot ativa, garantido por índice único no banco; instâncias inativas ou em manutenção ficam como histórico.
 - O cadastro, a edição e a exclusão dos itens (canais, administradores, responsáveis, autenticações, integrações e atendentes) obedecem à matriz de permissões do módulo Newbot. A validação ocorre no servidor.
 - Senhas de administradores e integrações são criptografadas com `CREDENTIALS_KEY`, preservadas exatamente como digitadas, nunca exibidas por padrão, e podem ser mantidas, substituídas ou removidas sem revelar o valor atual. A auditoria registra a alteração sem valores.
-- Usuários somente leitura veem os dados gerais e a contagem de itens, sem os registros técnicos.
+- Quem tem a permissão Visualizar do Newbot consulta todas as tabelas em modo somente leitura, sem os botões de adicionar, editar ou excluir. Senhas continuam ocultas.
 - Um documento do tipo Newbot pode ser associado manualmente como origem. O sistema não lê nem importa dados dos documentos.
 
 ## Estrutura

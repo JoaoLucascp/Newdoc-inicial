@@ -35,10 +35,10 @@ $permissionFields = ['permission_lof', 'permission_loc', 'permission_ddf', 'perm
         </div>
         <?php if ($canManage): ?>
             <div class="extensions-toolbar">
-                <button type="button" class="button button-primary" data-extension-toggle<?= $canAdd ? '' : ' disabled hidden style="display:none"' ?> aria-controls="extension-rows">Novo ramal</button>
-                <button type="button" class="button button-primary" data-extension-save<?= ($canAdd || $canEdit) ? '' : ' disabled hidden style="display:none"' ?>>Salvar</button>
-                <button class="button button-secondary" type="button" data-extension-batch-open<?= $canAdd ? '' : ' disabled hidden style="display:none"' ?> data-batch-url="/newsic/<?= h($instance['id']) ?>/ramais/lote">Cadastrar Lote</button>
-                <form id="extension-delete-form" data-extension-delete-form<?= $canDelete ? '' : ' hidden style="display:none"' ?> action="/newsic/<?= h($instance['id']) ?>/ramais/excluir" method="post">
+                <button type="button" class="button button-primary" data-extension-toggle<?= $canAdd ? '' : ' disabled hidden' ?> aria-controls="extension-rows">Novo ramal</button>
+                <button type="button" class="button button-primary" data-extension-save<?= ($canAdd || $canEdit) ? '' : ' disabled hidden' ?>>Salvar</button>
+                <button class="button button-secondary" type="button" data-extension-batch-open<?= $canAdd ? '' : ' disabled hidden' ?> data-batch-url="/newsic/<?= h($instance['id']) ?>/ramais/lote">Cadastrar Lote</button>
+                <form id="extension-delete-form" data-extension-delete-form<?= $canDelete ? '' : ' hidden' ?> action="/newsic/<?= h($instance['id']) ?>/ramais/excluir" method="post">
                     <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
                     <input type="hidden" name="action" value="preview">
                     <button class="button button-secondary" type="submit" <?= ($section['records'] === [] || !$canDelete) ? 'disabled' : '' ?>>Excluir</button>
@@ -52,7 +52,7 @@ $permissionFields = ['permission_lof', 'permission_loc', 'permission_ddf', 'perm
         <?php if ($section['records'] === []): ?><div class="empty-inline">Nenhum ramal cadastrado.</div><?php endif; ?>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Lista de ramais; role horizontalmente para ver todos os campos">
             <table class="data-table extensions-table">
-                <thead><tr><th scope="col"><input type="checkbox" data-extension-select-all<?= $canDelete ? '' : ' disabled hidden style="display:none"' ?> aria-label="Selecionar todos os ramais exibidos"></th><?php foreach ($extensionTableFields as $extensionField): ?><th scope="col" title="<?= h($extensionField['label']) ?>"><?= h($extensionColumnLabels[$extensionField['name']] ?? $extensionField['label']) ?></th><?php endforeach; ?></tr></thead>
+                <thead><tr><th scope="col"><input type="checkbox" data-extension-select-all<?= $canDelete ? '' : ' disabled hidden' ?> aria-label="Selecionar todos os ramais exibidos"></th><?php foreach ($extensionTableFields as $extensionField): ?><th scope="col" title="<?= h($extensionField['label']) ?>"><?= h($extensionColumnLabels[$extensionField['name']] ?? $extensionField['label']) ?></th><?php endforeach; ?></tr></thead>
                 <tbody id="extension-rows"><?php ob_start(); ?>
                     <?php foreach ($section['records'] as $record): ?>
                         <?php
@@ -66,7 +66,7 @@ $permissionFields = ['permission_lof', 'permission_loc', 'permission_ddf', 'perm
                         $rowFormId = 'extension-row-' . $recordId;
                         ?>
                         <tr class="extension-summary">
-                            <td><input type="checkbox" data-extension-select<?= $canDelete ? '' : ' disabled hidden style="display:none"' ?> form="extension-delete-form" name="ids[]" value="<?= h($recordId) ?>" aria-label="Selecionar ramal <?= h($extensionValues['extension_number']) ?>"></td>
+                            <td><input type="checkbox" data-extension-select<?= $canDelete ? '' : ' disabled hidden' ?> form="extension-delete-form" name="ids[]" value="<?= h($recordId) ?>" aria-label="Selecionar ramal <?= h($extensionValues['extension_number']) ?>"></td>
                             <?php foreach ($extensionTableFields as $extensionField): ?>
                                 <?php
                                 $extensionName = $extensionField['name'];

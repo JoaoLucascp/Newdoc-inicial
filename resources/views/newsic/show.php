@@ -51,7 +51,7 @@ $sectionIcons = [
         <h1><?= h($instance['server_name']) ?></h1>
         <p class="page-subtitle"><?= h($typeLabels[$instance['server_type']] ?? 'Tipo não informado') ?> · <?= h($instance['company_name']) ?></p>
     </div>
-    <?php if ($canManage): ?>
+    <?php if ($canAdd || $canEdit || $canDelete): ?>
         <div class="form-actions">
             <a class="button button-secondary" href="/newsic/<?= h($instance['id']) ?>/exportar">Exportar</a>
         </div>
@@ -104,7 +104,7 @@ $sectionIcons = [
                             ?>
                         </div>
                         <div class="form-actions">
-                            <button class="button button-primary" type="submit"<?= $canEdit ? '' : ' disabled hidden style="display:none"' ?>>Salvar alterações</button>
+                            <button class="button button-primary" type="submit"<?= $canEdit ? '' : ' disabled hidden' ?>>Salvar alterações</button>
                         </div>
                     </form>
                 <?php else: ?>

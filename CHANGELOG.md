@@ -8,6 +8,7 @@
 - Botões e campos de Newsic e Newbot seguem a ação exata (novo, salvar, editar e excluir).
 - Tentativas negadas em Newsic e Newbot são registradas na auditoria como `acesso_negado`, sem valores e sem senhas.
 - Nova suíte `tests/action_permissions.php`.
+- Visualizar passa a bastar para consultar os dados técnicos de Newsic e Newbot, em modo leitura.
 
 ### Usuários e permissões
 

@@ -66,7 +66,7 @@ $renderRecordGridRow = static function (
         : '<td class="' . h($recordGrid['select_cell_class']) . '">';
     $html = '<tr class="' . h($rowClass) . '">';
     $html .= $recordId !== ''
-        ? $selectCell . '<input type="checkbox" ' . $recordGrid['select_attr'] . ($canDelete ? '' : ' disabled hidden style="display:none"') . ' form="' . h($recordGrid['delete_form_id']) . '" name="ids[]" value="' . h($recordId) . '" aria-label="Selecionar ' . h($recordGrid['singular'] . ' ' . (string) ($values[$recordGrid['columns'][0]] ?? '')) . '"></td>'
+        ? $selectCell . '<input type="checkbox" ' . $recordGrid['select_attr'] . ($canDelete ? '' : ' disabled hidden') . ' form="' . h($recordGrid['delete_form_id']) . '" name="ids[]" value="' . h($recordId) . '" aria-label="Selecionar ' . h($recordGrid['singular'] . ' ' . (string) ($values[$recordGrid['columns'][0]] ?? '')) . '"></td>'
         : $selectCell . '</td>';
     foreach ($recordGrid['columns'] as $index => $column) {
         $field = $recordGridFields[$column];
@@ -106,9 +106,9 @@ $recordGridLabelSuffix = static fn (array $values): string => trim($recordGrid['
         </div>
         <?php if ($canManage): ?>
             <div class="extensions-toolbar <?= h($recordGrid['toolbar_class']) ?>">
-                <button type="button" class="button button-primary" <?= $recordGrid['toggle_attr'] ?><?= $canAdd ? '' : ' disabled hidden style="display:none"' ?> aria-controls="<?= h($recordGrid['rows_id']) ?>"><?= h($recordGrid['new_label']) ?></button>
-                <button type="button" class="button button-primary" <?= $recordGrid['save_attr'] ?><?= ($canAdd || $canEdit) ? '' : ' disabled hidden style="display:none"' ?>>Salvar</button>
-                <form id="<?= h($recordGrid['delete_form_id']) ?>" <?= $recordGrid['delete_form_attr'] ?><?= $canDelete ? '' : ' hidden style="display:none"' ?> action="<?= h($recordGrid['delete_url']) ?>" method="post">
+                <button type="button" class="button button-primary" <?= $recordGrid['toggle_attr'] ?><?= $canAdd ? '' : ' disabled hidden' ?> aria-controls="<?= h($recordGrid['rows_id']) ?>"><?= h($recordGrid['new_label']) ?></button>
+                <button type="button" class="button button-primary" <?= $recordGrid['save_attr'] ?><?= ($canAdd || $canEdit) ? '' : ' disabled hidden' ?>>Salvar</button>
+                <form id="<?= h($recordGrid['delete_form_id']) ?>" <?= $recordGrid['delete_form_attr'] ?><?= $canDelete ? '' : ' hidden' ?> action="<?= h($recordGrid['delete_url']) ?>" method="post">
                     <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
                     <input type="hidden" name="action" value="preview">
                     <button class="button button-secondary" type="submit" <?= ($section['records'] === [] || !$canDelete) ? 'disabled' : '' ?>>Excluir</button>
@@ -123,7 +123,7 @@ $recordGridLabelSuffix = static fn (array $values): string => trim($recordGrid['
         <div class="table-wrap" tabindex="0" role="region" aria-label="Lista de <?= h($recordGrid['plural']) ?>; role horizontalmente para ver todos os campos">
             <table class="data-table extensions-table <?= h($recordGrid['table_class']) ?>">
                 <?php if ($recordGrid['colgroup']): ?><colgroup><col class="grid-col-select"><?php foreach ($recordGrid['columns'] as $recordGridColumn): ?><col class="grid-col-<?= h($recordGridColumn) ?>"><?php endforeach; ?></colgroup><?php endif; ?>
-                <thead><tr><th scope="col"<?= $recordGrid['select_cell_class'] === '' ? '' : ' class="' . h($recordGrid['select_cell_class']) . '"' ?>><input type="checkbox" <?= $recordGrid['select_all_attr'] ?><?= $canDelete ? '' : ' disabled hidden style="display:none"' ?> aria-label="<?= h($recordGrid['select_all_label']) ?>"></th><?php foreach ($recordGrid['columns'] as $recordGridColumn): ?><th scope="col"><?= h($recordGridFields[$recordGridColumn]['label']) ?></th><?php endforeach; ?></tr></thead>
+                <thead><tr><th scope="col"<?= $recordGrid['select_cell_class'] === '' ? '' : ' class="' . h($recordGrid['select_cell_class']) . '"' ?>><input type="checkbox" <?= $recordGrid['select_all_attr'] ?><?= $canDelete ? '' : ' disabled hidden' ?> aria-label="<?= h($recordGrid['select_all_label']) ?>"></th><?php foreach ($recordGrid['columns'] as $recordGridColumn): ?><th scope="col"><?= h($recordGridFields[$recordGridColumn]['label']) ?></th><?php endforeach; ?></tr></thead>
                 <tbody id="<?= h($recordGrid['rows_id']) ?>"<?= $recordGrid['rows_data_attr'] ?>>
                     <?php foreach ($section['records'] as $record): ?>
                         <?php

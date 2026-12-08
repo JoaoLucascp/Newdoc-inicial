@@ -103,7 +103,7 @@ $renderNetworkRecord = static function (
         </div>
         <?php if ($canManage): ?>
             <div class="extensions-toolbar networks-toolbar">
-                <button type="button" class="button button-primary" data-network-save<?= ($canAdd || $canEdit) ? '' : ' disabled hidden style="display:none"' ?>>Salvar</button>
+                <button type="button" class="button button-primary" data-network-save<?= ($canAdd || $canEdit) ? '' : ' disabled hidden' ?>>Salvar</button>
             </div>
         <?php endif; ?>
         <span class="newsic-card-count"><?= h($section['record_count']) ?> <?= h($networkCountLabel) ?></span>

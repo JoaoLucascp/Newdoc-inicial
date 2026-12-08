@@ -353,7 +353,8 @@ final class NewsicController
         $canAdd = Auth::can('newsic', 'add');
         $canEdit = Auth::can('newsic', 'edit');
         $canDelete = Auth::can('newsic', 'delete');
-        $canManage = $canAdd || $canEdit || $canDelete;
+        // Quem pode visualizar o módulo vê os dados técnicos em modo leitura; as ações seguem add/edit/delete.
+        $canManage = Auth::can('newsic', 'view') || $canAdd || $canEdit || $canDelete;
         $columns = [
             'n.id',
             'n.company_id',
