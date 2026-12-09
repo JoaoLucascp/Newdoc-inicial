@@ -1,1 +1,406 @@
-<?php\n\ndeclare(strict_types=1);\n\nrequire dirname(__DIR__) . '/bootstrap.php';\n\nfunction expect(bool $condition, string $message): void\n{\n    if (!$condition) {\n        throw new RuntimeException($message);\n    }\n}\n\n$temporaryDirectory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'newdoc-test-' . bin2hex(random_bytes(6));\nif (!mkdir($temporaryDirectory, 0700, true)) {\n    throw new RuntimeException('Não foi possível criar o diretório temporário de testes.');\n}\n$databasePath = $temporaryDirectory . DIRECTORY_SEPARATOR . 'test.sqlite';\nputenv('DB_PATH=' . $databasePath);\nputenv('CREDENTIALS_KEY=' . base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)));\nNewDoc\\Database::resetConnection();\n\ntry {\n    $pdo = NewDoc\\Database::connection();\n    $migrations = NewDoc\\MigrationRunner::migrate($pdo);\n    $expectedMigrations = [\n        '001_initial_schema.sql',\n        '002_newsic_schema.sql',\n        '003_newbot_schema.sql',\n        '004_newbot_management.sql',\n        '005_newsic_routing_fields.sql',\n        '006_newsic_network_details.sql',\n        '007_user_permissions.sql',\n        '008_audit_access_denied.sql',\n        '009_newvoz_lines.sql',\n    ];\n\n    expect(\n        $migrations === $expectedMigrations,\n        'As migrations iniciais, Newsic, Newbot e Newvoz deveriam ser aplicadas.'\n    );\n    expect(NewDoc\\MigrationRunner::migrate($pdo) === [], 'Migrations aplicadas não devem ser repetidas.');\n\n    $now = date('Y-m-d H:i:s');\n    $insert = $pdo->prepare(\n        'INSERT INTO companies (name, contract_status, created_at, updated_at)\n         VALUES (:name, :status, :created_at, :updated_at)'\n    );\n    foreach (['Empresa Homônima', 'Empresa Homônima'] as $name) {\n        $insert->execute([\n            'name' => $name,\n            'status' => 'inexistente',\n            'created_at' => $now,\n            'updated_at' => $now,\n        ]);\n    }\n    expect((int) $pdo->query('SELECT COUNT(*) FROM companies')->fetchColumn() === 2, 'Nomes iguais devem ser permitidos.');\n\n    $companyId = (int) $pdo->query('SELECT id FROM companies ORDER BY id LIMIT 1')->fetchColumn();\n    $newsicInsert = $pdo->prepare(\n        'INSERT INTO newsic_instances (company_id, server_name, status, created_at, updated_at)\n         VALUES (:company_id, :server_name, :status, :created_at, :updated_at)'\n    );\n    $newsicInsert->execute([\n        'company_id' => $companyId,\n        'server_name' => 'IPBX primário',\n        'status' => 'ativo',\n        'created_at' => $now,\n        'updated_at' => $now,\n    ]);\n    $newsicId = (int) $pdo->lastInsertId();\n    $duplicateActiveRejected = false;\n    try {\n        $newsicInsert->execute([\n            'company_id' => $companyId,\n            'server_name' => 'IPBX duplicado',\n            'status' => 'ativo',\n            'created_at' => $now,\n            'updated_at' => $now,\n        ]);\n    } catch (PDOException) {\n        $duplicateActiveRejected = true;\n    }\n    expect($duplicateActiveRejected, 'Uma empresa não pode ter mais de uma instância Newsic ativa.');\n\n    $newsicInsert->execute([\n        'company_id' => $companyId,\n        'server_name' => 'IPBX histórico',\n        'status' => 'inativo',\n        'created_at' => $now,\n        'updated_at' => $now,\n    ]);\n    $extensionInsert = $pdo->prepare(\n        'INSERT INTO newsic_extensions (newsic_instance_id, extension_number, status, created_at, updated_at)\n         VALUES (:instance_id, :extension_number, :status, :created_at, :updated_at)'\n    );\n    $extensionInsert->execute([\n        'instance_id' => $newsicId,\n        'extension_number' => '101',\n        'status' => 'ativo',\n        'created_at' => $now,\n        'updated_at' => $now,\n    ]);\n    $duplicateExtensionRejected = false;\n    try {\n        $extensionInsert->execute([\n            'instance_id' => $newsicId,\n            'extension_number' => '101',\n            'status' => 'inativo',\n            'created_at' => $now,\n            'updated_at' => $now,\n        ]);\n    } catch (PDOException) {\n        $duplicateExtensionRejected = true;\n    }\n    expect($duplicateExtensionRejected, 'O número do ramal deve ser único por instância Newsic.');\n\n    $password = 'Senha de teste segura 2026!';\n    $hash = password_hash($password, PASSWORD_DEFAULT);\n    expect(password_verify($password, $hash), 'O hash de senha deve verificar a senha original.');\n    expect($hash !== $password, 'Senha de usuário não pode ser armazenada em texto puro.');\n\n    foreach ([\n        'abc123',\n        'Joao@2026',\n        'New doc',\n        'Ébc123',\n        'A1b2C3d4E5f6',\n        '_-+={}[]',\n        ':;,.?/~',\n    ] as $validPassword) {\n        expect(NewDoc\\PasswordPolicy::isValid($validPassword), 'A política deve aceitar senhas válidas de 6 a 12 caracteres.');\n    }\n    foreach (['', 'abc12', 'abc1234567890', ' abc123', 'abc123 ', 'abc`123', "abc\\t12"] as $invalidPassword) {\n        expect(!NewDoc\\PasswordPolicy::isValid($invalidPassword), 'A política deve rejeitar senhas fora dos limites ou caracteres permitidos.');\n    }\n\n    $secret = '  credencial de teste: á@  ';\n    $encrypted = NewDoc\\CredentialCipher::encrypt($secret);\n    expect(!str_contains($encrypted, $secret), 'O valor sensível não pode aparecer no texto criptografado.');\n    expect(NewDoc\\CredentialCipher::decrypt($encrypted) === $secret, 'A credencial deve ser recuperável com a chave correta.');\n    $storeCredential = $pdo->prepare(\n        'UPDATE newsic_instances SET web_password_encrypted = :credential WHERE id = :id'\n    );\n    $storeCredential->execute(['credential' => $encrypted, 'id' => $newsicId]);\n    $storedCredential = $pdo->prepare(\n        'SELECT web_password_encrypted FROM newsic_instances WHERE id = :id'\n    );\n    $storedCredential->execute(['id' => $newsicId]);\n    $storedValue = $storedCredential->fetchColumn();\n    expect(is_string($storedValue) && $storedValue !== $secret, 'Credenciais Newsic não podem ser armazenadas em texto puro.');\n    expect(NewDoc\\CredentialCipher::decrypt($storedValue) === $secret, 'A credencial Newsic deve manter exatamente os caracteres originais.');\n\n    NewDoc\\Audit::record($pdo, 'alteracao', 'newsic_instances', 4, 'web_password', null, true);\n    $audit = $pdo->query('SELECT old_value, new_value, sensitive_field FROM audit_logs LIMIT 1')->fetch();\n    expect($audit['old_value'] === null && $audit['new_value'] === null, 'Auditoria sensível deve omitir valores.');\n    expect((int) $audit['sensitive_field'] === 1, 'Auditoria deve marcar o campo como sensível.');\n\n    $secondCompanyId = (int) $pdo->query('SELECT id FROM companies ORDER BY id DESC LIMIT 1')->fetchColumn();\n    $newbotInsert = $pdo->prepare(\n        'INSERT INTO newbot_instances (company_id, instance_name, status, created_at, updated_at)\n         VALUES (:company_id, :instance_name, :status, :created_at, :updated_at)'\n    );\n    $newbotInsert->execute([\n        'company_id' => $companyId,\n        'instance_name' => 'Newbot principal',\n        'status' => 'ativo',\n        'created_at' => $now,\n        'updated_at' => $now,\n    ]);\n    $newbotId = (int) $pdo->lastInsertId();\n    $duplicateNewbotRejected = false;\n    try {\n        $newbotInsert->execute([\n            'company_id' => $companyId,\n            'instance_name' => 'Newbot duplicado',\n            'status' => 'ativo',\n            'created_at' => $now,\n            'updated_at' => $now,\n        ]);\n    } catch (PDOException) {\n        $duplicateNewbotRejected = true;\n    }\n    expect($duplicateNewbotRejected, 'Uma empresa não pode ter mais de uma instância Newbot ativa.');\n\n    $newbotInsert->execute([\n        'company_id' => $companyId,\n        'instance_name' => 'Newbot histórico',\n        'status' => 'inativo',\n        'created_at' => $now,\n        'updated_at' => $now,\n    ]);\n    $newbotInsert->execute([\n        'company_id' => $secondCompanyId,\n        'instance_name' => 'Newbot de outra empresa',\n        'status' => 'ativo',\n        'created_at' => $now,\n        'updated_at' => $now,\n    ]);\n    expect(\n        (int) $pdo->query('SELECT COUNT(*) FROM newbot_instances')->fetchColumn() === 3,\n        'Registros históricos e instâncias de outras empresas devem ser permitidos no Newbot.'\n    );\n\n    $invalidNewbotStatusRejected = false;\n    try {\n        $newbotInsert->execute([\n            'company_id' => $secondCompanyId,\n            'instance_name' => 'Status inválido',\n            'status' => 'qualquer',\n            'created_at' => $now,\n            'updated_at' => $now,\n        ]);\n    } catch (PDOException) {\n        $invalidNewbotStatusRejected = true;\n    }\n    expect($invalidNewbotStatusRejected, 'O status da instância Newbot deve ser validado pelo schema.');\n\n    $integrationInsert = $pdo->prepare(\n        'INSERT INTO newbot_integrations (newbot_instance_id, name, password_encrypted, status, created_at, updated_at)\n         VALUES (:instance_id, :name, :password_encrypted, :status, :created_at, :updated_at)'\n    );\n    $integrationInsert->execute([\n        'instance_id' => $newbotId,\n        'name' => 'Integração de teste',\n        'password_encrypted' => NewDoc\\CredentialCipher::encrypt($secret),\n        'status' => 'pendente',\n        'created_at' => $now,\n        'updated_at' => $now,\n    ]);\n    $integrationId = (int) $pdo->lastInsertId();\n    $integrationRead = $pdo->prepare('SELECT password_encrypted FROM newbot_integrations WHERE id = :id');\n    $integrationRead->execute(['id' => $integrationId]);\n    $integrationValue = $integrationRead->fetchColumn();\n    expect(is_string($integrationValue) && $integrationValue !== $secret, 'Credenciais Newbot não podem ser armazenadas em texto puro.');\n    expect(NewDoc\\CredentialCipher::decrypt($integrationValue) === $secret, 'A credencial Newbot deve manter exatamente os caracteres originais.');\n\n    $emptyIntegrationNameRejected = false;\n    try {\n        $integrationInsert->execute([\n            'instance_id' => $newbotId,\n            'name' => '   ',\n            'password_encrypted' => null,\n            'status' => 'pendente',\n            'created_at' => $now,\n            'updated_at' => $now,\n        ]);\n    } catch (PDOException) {\n        $emptyIntegrationNameRejected = true;\n    }\n    expect($emptyIntegrationNameRejected, 'O nome da integração Newbot é obrigatório.');\n\n    NewDoc\\Audit::record($pdo, 'alteracao', 'newbot_integrations', $integrationId, 'password', null, true);\n    $newbotAuditRead = $pdo->prepare(\n        'SELECT old_value, new_value, sensitive_field FROM audit_logs WHERE table_name = :table_name'\n    );\n    $newbotAuditRead->execute(['table_name' => 'newbot_integrations']);\n    $newbotAudit = $newbotAuditRead->fetch();\n    expect(\n        is_array($newbotAudit) && $newbotAudit['old_value'] === null && $newbotAudit['new_value'] === null,\n        'Auditoria sensível do Newbot deve omitir valores.'\n    );\n    expect((int) $newbotAudit['sensitive_field'] === 1, 'Auditoria do Newbot deve marcar o campo como sensível.');\n\n    NewDoc\\Session::start();\n    $token = NewDoc\\Csrf::token();\n    expect(NewDoc\\Csrf::verify($token), 'O token CSRF gerado deve ser aceito.');\n    expect(!NewDoc\\Csrf::verify('token-invalido'), 'Um token CSRF inválido deve ser recusado.');\n    NewDoc\\Session::destroy();\n\n    foreach ([\n        'newsic_extension_csv.php',\n        'newsic_extension_import.php',\n        'newsic_extension_delete.php',\n        'newsic_export.php',\n        'newsic_pdf_report.php',\n        'newsic_export_http.php',\n        'newsic_pdf_pagination.php',\n        'newbot_migration_004.php',\n        'newbot_child_delete.php',\n        'newbot_instance_fields.php',\n        'newbot_create_children.php',\n        'newbot_create_page.php',\n        'audit_search.php',\n        'settings_page.php',\n        'user_management.php',\n        'action_permissions.php',\n        'company_services.php',\n        'newsic_show_tabs.php',\n        'newsic_routing_fields.php',\n        'newsic_network_fields.php',\n        'newsic_networks_grid.php',\n        'newsic_grid_sections.php',\n        'newsic_grid_delete.php',\n        'newsic_record_delete_js.php',\n        'newsic_record_grid_js.php',\n        'newvoz_lines.php',\n    ] as $suite) {\n        $process = proc_open(\n            [PHP_BINARY, __DIR__ . DIRECTORY_SEPARATOR . $suite],\n            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],\n            $pipes\n        );\n        expect(is_resource($process), 'Não foi possível iniciar a suíte ' . $suite . '.');\n        $suiteOutput = trim((string) stream_get_contents($pipes[1]));\n        $suiteErrors = trim((string) stream_get_contents($pipes[2]));\n        fclose($pipes[1]);\n        fclose($pipes[2]);\n        $suiteExitCode = proc_close($process);\n        expect(\n            $suiteExitCode === 0 && str_starts_with($suiteOutput, 'OK:'),\n            'A suíte ' . $suite . ' falhou: ' . trim($suiteErrors . "\\n" . $suiteOutput)\n        );\n        fwrite(STDOUT, $suiteOutput . "\\n");\n    }\n\n    $pdo = null;\n    NewDoc\\Database::resetConnection();\n    fwrite(STDOUT, "OK: migrations, Newsic, Newbot, Newvoz, homônimos, hash de senha, criptografia, auditoria sensível, CSRF e suítes Newsic de CSV, importação, exclusão, exportação, PDF e rotas.\\n");\n} finally {\n    if (session_status() === PHP_SESSION_ACTIVE) {\n        NewDoc\\Session::destroy();\n    }\n    unset(\n        $newbotAuditRead,\n        $integrationRead,\n        $integrationInsert,\n        $newbotInsert,\n        $storedCredential,\n        $storeCredential,\n        $extensionInsert,\n        $newsicInsert,\n        $insert,\n        $pdo\n    );\n    NewDoc\\Database::resetConnection();\n    gc_collect_cycles();\n    foreach ([$databasePath, $databasePath . '-wal', $databasePath . '-shm'] as $file) {\n        if (is_file($file)) {\n            unlink($file);\n        }\n    }\n    if (is_dir($temporaryDirectory)) {\n        rmdir($temporaryDirectory);\n    }\n}\n
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/bootstrap.php';
+
+function expect(bool $condition, string $message): void
+{
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
+}
+
+function expectPdoException(callable $callback, string $message): void
+{
+    try {
+        $callback();
+    } catch (PDOException) {
+        return;
+    }
+
+    throw new RuntimeException($message);
+}
+
+function createTempWorkspace(): array
+{
+    $dir = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'newdoc-test-' . bin2hex(random_bytes(6));
+    if (!mkdir($dir, 0700, true) && !is_dir($dir)) {
+        throw new RuntimeException('Não foi possível criar o diretório temporário de testes.');
+    }
+
+    return [
+        'dir' => $dir,
+        'db' => $dir . DIRECTORY_SEPARATOR . 'test.sqlite',
+    ];
+}
+
+function cleanupWorkspace(string $dir, string $dbPath): void
+{
+    NewDoc\Database::resetConnection();
+    gc_collect_cycles();
+
+    foreach ([$dbPath, $dbPath . '-wal', $dbPath . '-shm'] as $file) {
+        if (is_file($file)) {
+            unlink($file);
+        }
+    }
+
+    if (is_dir($dir)) {
+        $items = glob($dir . DIRECTORY_SEPARATOR . '*');
+        if (is_array($items)) {
+            foreach ($items as $item) {
+                if (is_file($item)) {
+                    unlink($item);
+                }
+            }
+        }
+        rmdir($dir);
+    }
+}
+
+function runSubSuite(string $suite): string
+{
+    $scriptPath = __DIR__ . DIRECTORY_SEPARATOR . $suite;
+    $descriptors = [
+        0 => ['pipe', 'r'],
+        1 => ['pipe', 'w'],
+        2 => ['pipe', 'w'],
+    ];
+
+    $process = proc_open([PHP_BINARY, $scriptPath], $descriptors, $pipes);
+    expect(is_resource($process), 'Não foi possível iniciar a suíte ' . $suite . '.');
+
+    fclose($pipes[0]);
+    $stdout = stream_get_contents($pipes[1]);
+    $stderr = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+
+    $exitCode = proc_close($process);
+    $outText = trim($stdout === false ? '' : $stdout);
+    $errText = trim($stderr === false ? '' : $stderr);
+
+    expect(
+        $exitCode === 0 && str_starts_with($outText, 'OK:'),
+        'A suíte ' . $suite . ' falhou: ' . trim($errText . "\n" . $outText)
+    );
+
+    return $outText;
+}
+
+function testMigrationsAndCompanies(PDO $pdo, string $now): array
+{
+    $migrations = NewDoc\MigrationRunner::migrate($pdo);
+    $expectedMigrations = [
+        '001_initial_schema.sql',
+        '002_newsic_schema.sql',
+        '003_newbot_schema.sql',
+        '004_newbot_management.sql',
+        '005_newsic_routing_fields.sql',
+        '006_newsic_network_details.sql',
+        '007_user_permissions.sql',
+        '008_audit_access_denied.sql',
+        '009_newvoz_lines.sql',
+    ];
+
+    expect(
+        $migrations === $expectedMigrations,
+        'As migrations iniciais, Newsic, Newbot e Newvoz deveriam ser aplicadas.'
+    );
+    expect(NewDoc\MigrationRunner::migrate($pdo) === [], 'Migrations aplicadas não devem ser repetidas.');
+
+    $insert = $pdo->prepare(
+        'INSERT INTO companies (name, contract_status, created_at, updated_at)
+         VALUES (:name, :status, :created_at, :updated_at)'
+    );
+
+    foreach (['Empresa Homônima', 'Empresa Homônima'] as $name) {
+        $insert->execute([
+            'name' => $name,
+            'status' => 'inexistente',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+    }
+
+    expect((int) $pdo->query('SELECT COUNT(*) FROM companies')->fetchColumn() === 2, 'Nomes iguais devem ser permitidos.');
+
+    $firstId = (int) $pdo->query('SELECT id FROM companies ORDER BY id ASC LIMIT 1')->fetchColumn();
+    $lastId = (int) $pdo->query('SELECT id FROM companies ORDER BY id DESC LIMIT 1')->fetchColumn();
+
+    return [$firstId, $lastId];
+}
+
+function testNewsicAndAudit(PDO $pdo, int $companyId, string $now, string $secret): void
+{
+    $newsicInsert = $pdo->prepare(
+        'INSERT INTO newsic_instances (company_id, server_name, status, created_at, updated_at)
+         VALUES (:company_id, :server_name, :status, :created_at, :updated_at)'
+    );
+    $newsicInsert->execute([
+        'company_id' => $companyId,
+        'server_name' => 'IPBX primário',
+        'status' => 'ativo',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    $newsicId = (int) $pdo->lastInsertId();
+
+    expectPdoException(function () use ($newsicInsert, $companyId, $now): void {
+        $newsicInsert->execute([
+            'company_id' => $companyId,
+            'server_name' => 'IPBX duplicado',
+            'status' => 'ativo',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+    }, 'Uma empresa não pode ter mais de uma instância Newsic ativa.');
+
+    $newsicInsert->execute([
+        'company_id' => $companyId,
+        'server_name' => 'IPBX histórico',
+        'status' => 'inativo',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
+    $extensionInsert = $pdo->prepare(
+        'INSERT INTO newsic_extensions (newsic_instance_id, extension_number, status, created_at, updated_at)
+         VALUES (:instance_id, :extension_number, :status, :created_at, :updated_at)'
+    );
+    $extensionInsert->execute([
+        'instance_id' => $newsicId,
+        'extension_number' => '101',
+        'status' => 'ativo',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
+    expectPdoException(function () use ($extensionInsert, $newsicId, $now): void {
+        $extensionInsert->execute([
+            'instance_id' => $newsicId,
+            'extension_number' => '101',
+            'status' => 'inativo',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+    }, 'O número do ramal deve ser único por instância Newsic.');
+
+    $encrypted = NewDoc\CredentialCipher::encrypt($secret);
+    $storeCredential = $pdo->prepare(
+        'UPDATE newsic_instances SET web_password_encrypted = :credential WHERE id = :id'
+    );
+    $storeCredential->execute(['credential' => $encrypted, 'id' => $newsicId]);
+
+    $storedCredential = $pdo->prepare(
+        'SELECT web_password_encrypted FROM newsic_instances WHERE id = :id'
+    );
+    $storedCredential->execute(['id' => $newsicId]);
+    $storedValue = $storedCredential->fetchColumn();
+
+    expect(is_string($storedValue) && $storedValue !== $secret, 'Credenciais Newsic não podem ser armazenadas em texto puro.');
+    expect(NewDoc\CredentialCipher::decrypt($storedValue) === $secret, 'A credencial Newsic deve manter exatamente os caracteres originais.');
+
+    NewDoc\Audit::record($pdo, 'alteracao', 'newsic_instances', 4, 'web_password', null, true);
+    $audit = $pdo->query('SELECT old_value, new_value, sensitive_field FROM audit_logs LIMIT 1')->fetch();
+    expect($audit['old_value'] === null && $audit['new_value'] === null, 'Auditoria sensível deve omitir valores.');
+    expect((int) $audit['sensitive_field'] === 1, 'Auditoria deve marcar o campo como sensível.');
+}
+
+function testSecurityHelpers(): void
+{
+    $password = 'Senha de teste segura 2026!';
+    $hash = password_hash($password, PASSWORD_DEFAULT);
+    expect(is_string($hash) && password_verify($password, $hash), 'O hash de senha deve verificar a senha original.');
+    expect($hash !== $password, 'Senha de usuário não pode ser armazenada em texto puro.');
+
+    foreach ([
+        'abc123',
+        'Joao@2026',
+        'New doc',
+        'Ébc123',
+        'A1b2C3d4E5f6',
+        '_-+={}[]',
+        ':;,.?/~',
+    ] as $validPassword) {
+        expect(NewDoc\PasswordPolicy::isValid($validPassword), 'A política deve aceitar senhas válidas de 6 a 12 caracteres.');
+    }
+
+    foreach (['', 'abc12', 'abc1234567890', ' abc123', 'abc123 ', 'abc`123', "abc\t12"] as $invalidPassword) {
+        expect(!NewDoc\PasswordPolicy::isValid($invalidPassword), 'A política deve rejeitar senhas fora dos limites ou caracteres permitidos.');
+    }
+
+    $secret = '  credencial de teste: á@  ';
+    $encrypted = NewDoc\CredentialCipher::encrypt($secret);
+    expect(!str_contains($encrypted, $secret), 'O valor sensível não pode aparecer no texto criptografado.');
+    expect(NewDoc\CredentialCipher::decrypt($encrypted) === $secret, 'A credencial deve ser recuperável com a chave correta.');
+
+    NewDoc\Session::start();
+    try {
+        $token = NewDoc\Csrf::token();
+        expect(NewDoc\Csrf::verify($token), 'O token CSRF gerado deve ser aceito.');
+        expect(!NewDoc\Csrf::verify('token-invalido'), 'Um token CSRF inválido deve ser recusado.');
+    } finally {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            NewDoc\Session::destroy();
+        }
+    }
+}
+
+function testNewbot(PDO $pdo, int $firstCompanyId, int $secondCompanyId, string $now, string $secret): void
+{
+    $newbotInsert = $pdo->prepare(
+        'INSERT INTO newbot_instances (company_id, instance_name, status, created_at, updated_at)
+         VALUES (:company_id, :instance_name, :status, :created_at, :updated_at)'
+    );
+    $newbotInsert->execute([
+        'company_id' => $firstCompanyId,
+        'instance_name' => 'Newbot principal',
+        'status' => 'ativo',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    $newbotId = (int) $pdo->lastInsertId();
+
+    expectPdoException(function () use ($newbotInsert, $firstCompanyId, $now): void {
+        $newbotInsert->execute([
+            'company_id' => $firstCompanyId,
+            'instance_name' => 'Newbot duplicado',
+            'status' => 'ativo',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+    }, 'Uma empresa não pode ter mais de uma instância Newbot ativa.');
+
+    $newbotInsert->execute([
+        'company_id' => $firstCompanyId,
+        'instance_name' => 'Newbot histórico',
+        'status' => 'inativo',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    $newbotInsert->execute([
+        'company_id' => $secondCompanyId,
+        'instance_name' => 'Newbot de outra empresa',
+        'status' => 'ativo',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
+    expect(
+        (int) $pdo->query('SELECT COUNT(*) FROM newbot_instances')->fetchColumn() === 3,
+        'Registros históricos e instâncias de outras empresas devem ser permitidos no Newbot.'
+    );
+
+    expectPdoException(function () use ($newbotInsert, $secondCompanyId, $now): void {
+        $newbotInsert->execute([
+            'company_id' => $secondCompanyId,
+            'instance_name' => 'Status inválido',
+            'status' => 'qualquer',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+    }, 'O status da instância Newbot deve ser validado pelo schema.');
+
+    $integrationInsert = $pdo->prepare(
+        'INSERT INTO newbot_integrations (newbot_instance_id, name, password_encrypted, status, created_at, updated_at)
+         VALUES (:instance_id, :name, :password_encrypted, :status, :created_at, :updated_at)'
+    );
+    $integrationInsert->execute([
+        'instance_id' => $newbotId,
+        'name' => 'Integração de teste',
+        'password_encrypted' => NewDoc\CredentialCipher::encrypt($secret),
+        'status' => 'pendente',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    $integrationId = (int) $pdo->lastInsertId();
+
+    $integrationRead = $pdo->prepare('SELECT password_encrypted FROM newbot_integrations WHERE id = :id');
+    $integrationRead->execute(['id' => $integrationId]);
+    $integrationValue = $integrationRead->fetchColumn();
+
+    expect(is_string($integrationValue) && $integrationValue !== $secret, 'Credenciais Newbot não podem ser armazenadas em texto puro.');
+    expect(NewDoc\CredentialCipher::decrypt($integrationValue) === $secret, 'A credencial Newbot deve manter exatamente os caracteres originais.');
+
+    expectPdoException(function () use ($integrationInsert, $newbotId, $now): void {
+        $integrationInsert->execute([
+            'instance_id' => $newbotId,
+            'name' => '   ',
+            'password_encrypted' => null,
+            'status' => 'pendente',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+    }, 'O nome da integração Newbot é obrigatório.');
+
+    NewDoc\Audit::record($pdo, 'alteracao', 'newbot_integrations', $integrationId, 'password', null, true);
+    $newbotAuditRead = $pdo->prepare(
+        'SELECT old_value, new_value, sensitive_field FROM audit_logs WHERE table_name = :table_name'
+    );
+    $newbotAuditRead->execute(['table_name' => 'newbot_integrations']);
+    $newbotAudit = $newbotAuditRead->fetch();
+
+    expect(
+        is_array($newbotAudit) && $newbotAudit['old_value'] === null && $newbotAudit['new_value'] === null,
+        'Auditoria sensível do Newbot deve omitir valores.'
+    );
+    expect((int) $newbotAudit['sensitive_field'] === 1, 'Auditoria do Newbot deve marcar o campo como sensível.');
+}
+
+$workspace = createTempWorkspace();
+putenv('DB_PATH=' . $workspace['db']);
+putenv('CREDENTIALS_KEY=' . base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)));
+NewDoc\Database::resetConnection();
+
+try {
+    $pdo = NewDoc\Database::connection();
+    $now = date('Y-m-d H:i:s');
+    $secret = '  credencial de teste: á@  ';
+
+    [$firstCompanyId, $secondCompanyId] = testMigrationsAndCompanies($pdo, $now);
+    testNewsicAndAudit($pdo, $firstCompanyId, $now, $secret);
+    testSecurityHelpers();
+    testNewbot($pdo, $firstCompanyId, $secondCompanyId, $now, $secret);
+
+    $suites = [
+        'newsic_extension_csv.php',
+        'newsic_extension_import.php',
+        'newsic_extension_delete.php',
+        'newsic_export.php',
+        'newsic_pdf_report.php',
+        'newsic_export_http.php',
+        'newsic_pdf_pagination.php',
+        'newbot_migration_004.php',
+        'newbot_child_delete.php',
+        'newbot_instance_fields.php',
+        'newbot_create_children.php',
+        'newbot_create_page.php',
+        'audit_search.php',
+        'settings_page.php',
+        'user_management.php',
+        'action_permissions.php',
+        'company_services.php',
+        'newsic_show_tabs.php',
+        'newsic_routing_fields.php',
+        'newsic_network_fields.php',
+        'newsic_networks_grid.php',
+        'newsic_grid_sections.php',
+        'newsic_grid_delete.php',
+        'newsic_record_delete_js.php',
+        'newsic_record_grid_js.php',
+        'newvoz_lines.php',
+    ];
+
+    foreach ($suites as $suite) {
+        fwrite(STDOUT, runSubSuite($suite) . "\n");
+    }
+
+    fwrite(STDOUT, "OK: migrations, Newsic, Newbot, Newvoz, homônimos, hash de senha, criptografia, auditoria sensível, CSRF e suítes Newsic de CSV, importação, exclusão, exportação, PDF e rotas.\n");
+} finally {
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        NewDoc\Session::destroy();
+    }
+    cleanupWorkspace($workspace['dir'], $workspace['db']);
+}
