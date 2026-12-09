@@ -1,6 +1,11 @@
 <?php
+use NewDoc\Auth;
 
 use NewDoc\Csrf;
+
+$canAdd = $canAdd ?? ($canManage ?? false);
+$canEdit = $canEdit ?? ($canManage ?? false);
+$canDelete = $canDelete ?? ($canManage ?? false);
 
 $title = 'Newbot';
 $active = 'newbot';
@@ -37,6 +42,7 @@ $sectionTabs = [
     'integrations' => 'integrations',
 ];
 $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
+$newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
 ?>
 <link rel="stylesheet" href="/assets/newbot-form.css?v=2">
 <link rel="stylesheet" href="/assets/newbot-instance.css?v=3">
@@ -69,7 +75,7 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
         <?php endif; ?>
 
         <?php if ($tabKey === 'overview'): ?>
-            <?php if ($canManage): ?>
+            <?php if ($canEdit): ?>
                 <form id="nbi-instance-form" action="/newbot/<?= $instanceId ?>" method="post">
                     <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
                     <section class="nb-card" aria-labelledby="nbi-data-title">
@@ -102,7 +108,7 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
             <?php endif; ?>
             <div class="nb-actions nbi-sticky">
                 <a class="nb-btn nb-btn-quiet" href="/empresas/<?= $companyId ?>/newbot">Voltar</a>
-                <?php if ($canManage): ?>
+                <?php if ($canEdit): ?>
                     <button class="nb-btn nb-btn-primary" type="submit" form="nbi-instance-form"><?= $iconSave ?>Salvar Instância</button>
                 <?php endif; ?>
             </div>
@@ -119,7 +125,7 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
                     <section class="nbi-card" aria-labelledby="nbi-title-<?= h($type) ?>">
                         <div class="nbi-card-head">
                             <h2 id="nbi-title-<?= h($type) ?>"><span class="nbi-title-icon" aria-hidden="true"><?= $titleIcons[$type] ?? '' ?></span><?= h($spec['title']) ?></h2>
-                            <?php if ($canManage): ?>
+                            <?php if ($canAdd): ?>
                                 <button class="nbi-add" type="button" data-dialog-open="nbi-new-<?= h($type) ?>"><?= $iconPlus ?><?= h($spec['add']) ?></button>
                             <?php endif; ?>
                         </div>
@@ -141,16 +147,36 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
                                         <?php foreach ($section['records'] as $record): ?>
                                             <?php $recordId = (int) $record['values']['id']; ?>
                                             <tr>
-                                                <?php foreach ($spec['columns'] as $column): ?><td><?= $cell($record, $column) ?></td><?php endforeach; ?>
+                                                <?php foreach ($spec['columns'] as $column): ?>
+                                                    <?php $revealTarget = ['administrators' => 'newbot_administrator', 'integrations' => 'newbot_integration'][$type] ?? null; ?>
+                                                    <td>
+                                                    <?php if ($newbotReveal && ($column['kind'] ?? '') === 'secret' && $revealTarget !== null && !empty($record['secret_fields'][$column['name']])): ?>
+                                                        <?php
+                                                        $credentialTarget = $revealTarget;
+                                                        $credentialId = $recordId;
+                                                        $credentialInputId = 'nbi-secret-' . $type . '-' . $recordId;
+                                                        ?>
+                                                        <div class="form-field nbi-secret-field">
+                                                            <input class="form-input" id="<?= h($credentialInputId) ?>" type="password" form="nbi-sem-formulario" readonly autocomplete="off" placeholder="********" aria-label="Senha">
+                                                            <form class="nbi-credential-form">
+                                                                <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
+                                                                <?php require dirname(__DIR__) . '/partials/credential.php'; ?>
+                                                            </form>
+                                                        </div>
+                                                    <?php else: ?>
+                                                        <?= $cell($record, $column) ?>
+                                                    <?php endif; ?>
+                                                    </td>
+                                                <?php endforeach; ?>
                                                 <td class="nbi-actions-col">
                                                     <div class="nbi-actions-cell">
-                                                        <button class="nbi-icon nbi-icon-edit" type="button" data-dialog-open="nbi-edit-<?= h($type) ?>-<?= h($recordId) ?>" aria-label="Editar registro" title="Editar registro"><?= $iconEdit ?></button>
-                                                        <form class="nbi-inline" action="/newbot/<?= $instanceId ?>/dados/excluir" method="post" data-confirm="Excluir este registro permanentemente? Esta ação não pode ser desfeita.">
+                                                        <?php if ($canEdit): ?><button class="nbi-icon nbi-icon-edit" type="button" data-dialog-open="nbi-edit-<?= h($type) ?>-<?= h($recordId) ?>" aria-label="Editar registro" title="Editar registro"><?= $iconEdit ?></button><?php endif; ?>
+                                                        <?php if ($canDelete): ?><form class="nbi-inline" action="/newbot/<?= $instanceId ?>/dados/excluir" method="post" data-confirm="Excluir este registro permanentemente? Esta ação não pode ser desfeita.">
                                                             <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
                                                             <input type="hidden" name="section" value="<?= h($type) ?>">
                                                             <input type="hidden" name="record_id" value="<?= h($recordId) ?>">
                                                             <button class="nbi-icon nbi-icon-danger" type="submit" aria-label="Excluir registro" title="Excluir registro"><?= $iconTrash ?></button>
-                                                        </form>
+                                                        </form><?php endif; ?>
                                                     </div>
                                                 </td>
                                             </tr>
@@ -167,6 +193,7 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
 <?php endforeach; ?>
 
 <?php if ($canManage): ?>
+    <?php $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets(); ?>
     <?php foreach ($byType as $type => $section): ?>
         <?php $spec = $tables[$type]; ?>
         <?php foreach ($section['records'] as $record): ?>
@@ -227,4 +254,5 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
         </dialog>
     <?php endforeach; ?>
 <?php endif; ?>
+
 </div>

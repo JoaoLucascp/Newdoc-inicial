@@ -2,13 +2,13 @@
 
 use NewDoc\Auth;
 
-if (!Auth::canManage()) {
+if (!Auth::canRevealSecrets()) {
     return;
 }
 
 if (empty($credentialStylesLoaded)) {
     $credentialStylesLoaded = true;
-    ?><link rel="stylesheet" href="/assets/credentials.css?v=1"><?php
+    ?><link rel="stylesheet" href="/assets/credentials.css?v=2"><?php
 }
 ?>
 <span class="credential-control" data-credential data-credential-url="<?= h('/credenciais/' . $credentialTarget . '/' . (int) $credentialId . '/revelar') ?>">

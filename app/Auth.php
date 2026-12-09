@@ -54,6 +54,44 @@ final class Auth
         return false;
     }
 
+    public static function denyAction(
+        PDO $pdo,
+        string $module,
+        string $action,
+        string $table,
+        ?int $recordId = null,
+        ?int $companyId = null
+    ): Response {
+        try {
+            Audit::record($pdo, 'acesso_negado', $table, $recordId, $module . ':' . $action, $companyId);
+        } catch (Throwable) {
+            // A negação continua valendo mesmo que a auditoria falhe.
+        }
+        return View::render('errors/403', [], 403);
+    }
+
+    /** Desabilita os controles editáveis de um trecho de HTML. A checagem real continua no servidor. */
+    public static function disableControls(string $html): string
+    {
+        return (string) preg_replace_callback(
+            '/<(input|select|textarea)\b([^>]*)>/i',
+            static function (array $match): string {
+                $attributes = $match[2];
+                if (
+                    preg_match('/\btype="(hidden|submit|button)"/i', $attributes) === 1
+                    || str_contains($attributes, 'name="ids[]"')
+                    || str_contains($attributes, 'name="_csrf"')
+                    || preg_match('/\sdisabled(\s|$)/', $attributes) === 1
+                ) {
+                    return $match[0];
+                }
+
+                return '<' . $match[1] . $attributes . ' disabled>';
+            },
+            $html
+        );
+    }
+
     public static function canRevealSecrets(): bool
     {
         $user = self::user();

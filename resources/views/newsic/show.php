@@ -2,6 +2,10 @@
 
 use NewDoc\Csrf;
 
+$canAdd = $canAdd ?? ($canManage ?? false);
+$canEdit = $canEdit ?? ($canManage ?? false);
+$canDelete = $canDelete ?? ($canManage ?? false);
+
 $title = 'Newsic · ' . $instance['server_name'];
 $active = 'newsic';
 $statusLabels = ['ativo' => 'Ativo', 'inativo' => 'Inativo', 'manutencao' => 'Manutenção'];
@@ -47,7 +51,7 @@ $sectionIcons = [
         <h1><?= h($instance['server_name']) ?></h1>
         <p class="page-subtitle"><?= h($typeLabels[$instance['server_type']] ?? 'Tipo não informado') ?> · <?= h($instance['company_name']) ?></p>
     </div>
-    <?php if ($canManage): ?>
+    <?php if ($canAdd || $canEdit || $canDelete): ?>
         <div class="form-actions">
             <a class="button button-secondary" href="/newsic/<?= h($instance['id']) ?>/exportar">Exportar</a>
         </div>
@@ -93,11 +97,14 @@ $sectionIcons = [
                             $instanceFieldsLayout = 'inline';
                             $instanceFormEditable = true;
                             $instanceFieldErrors = $serverFieldErrors;
+                            ob_start();
                             require __DIR__ . '/_instance_fields.php';
+                            $instanceFieldsHtml = (string) ob_get_clean();
+                            echo $canEdit ? $instanceFieldsHtml : \NewDoc\Auth::disableControls($instanceFieldsHtml);
                             ?>
                         </div>
                         <div class="form-actions">
-                            <button class="button button-primary" type="submit">Salvar alterações</button>
+                            <button class="button button-primary" type="submit"<?= $canEdit ? '' : ' disabled hidden' ?>>Salvar alterações</button>
                         </div>
                     </form>
                 <?php else: ?>

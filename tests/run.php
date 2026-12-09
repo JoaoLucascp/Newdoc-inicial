@@ -31,6 +31,7 @@ try {
         '005_newsic_routing_fields.sql',
         '006_newsic_network_details.sql',
         '007_user_permissions.sql',
+        '008_audit_access_denied.sql',
     ];
 
     expect(
@@ -282,6 +283,7 @@ try {
         'audit_search.php',
         'settings_page.php',
         'user_management.php',
+        'action_permissions.php',
         'company_services.php',
         'newsic_show_tabs.php',
         'newsic_routing_fields.php',
