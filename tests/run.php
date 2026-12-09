@@ -402,5 +402,6 @@ try {
     if (session_status() === PHP_SESSION_ACTIVE) {
         NewDoc\Session::destroy();
     }
+    $pdo = null;
     cleanupWorkspace($workspace['dir'], $workspace['db']);
 }
