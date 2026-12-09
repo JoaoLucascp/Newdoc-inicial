@@ -3,11 +3,11 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE newvoz_lines (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     company_id INTEGER NOT NULL REFERENCES companies(id) ON DELETE CASCADE,
-    phone_number TEXT NOT NULL,
+    phone_number TEXT NOT NULL CHECK (length(trim(phone_number)) > 0),
     extension TEXT,
     carrier TEXT,
     plan TEXT,
-    minute_limit INTEGER,
+    minute_limit INTEGER CHECK (minute_limit IS NULL OR minute_limit >= 0),
     due_date TEXT,
     status TEXT NOT NULL DEFAULT 'ativo' CHECK (status IN ('ativo', 'inativo', 'cancelado')),
     notes TEXT,

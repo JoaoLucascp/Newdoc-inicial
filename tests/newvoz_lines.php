@@ -130,6 +130,7 @@ try {
     if (session_status() === PHP_SESSION_ACTIVE) {
         NewDoc\Session::destroy();
     }
+    unset($pdo, $companyInsert, $lineInsert, $auditRead, $delete, $count);
     Database::resetConnection();
     gc_collect_cycles();
     foreach ([$databasePath, $databasePath . '-wal', $databasePath . '-shm'] as $file) {
