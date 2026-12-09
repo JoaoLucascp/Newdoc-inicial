@@ -42,6 +42,7 @@ $sectionTabs = [
     'integrations' => 'integrations',
 ];
 $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
+$newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
 ?>
 <link rel="stylesheet" href="/assets/newbot-form.css?v=2">
 <link rel="stylesheet" href="/assets/newbot-instance.css?v=3">
@@ -146,7 +147,27 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
                                         <?php foreach ($section['records'] as $record): ?>
                                             <?php $recordId = (int) $record['values']['id']; ?>
                                             <tr>
-                                                <?php foreach ($spec['columns'] as $column): ?><td><?= $cell($record, $column) ?></td><?php endforeach; ?>
+                                                <?php foreach ($spec['columns'] as $column): ?>
+                                                    <?php $revealTarget = ['administrators' => 'newbot_administrator', 'integrations' => 'newbot_integration'][$type] ?? null; ?>
+                                                    <td>
+                                                    <?php if ($newbotReveal && ($column['kind'] ?? '') === 'secret' && $revealTarget !== null && !empty($record['secret_fields'][$column['name']])): ?>
+                                                        <?php
+                                                        $credentialTarget = $revealTarget;
+                                                        $credentialId = $recordId;
+                                                        $credentialInputId = 'nbi-secret-' . $type . '-' . $recordId;
+                                                        ?>
+                                                        <div class="form-field nbi-secret-field">
+                                                            <input class="form-input" id="<?= h($credentialInputId) ?>" type="password" form="nbi-sem-formulario" readonly autocomplete="off" placeholder="********" aria-label="Senha">
+                                                            <form class="nbi-credential-form">
+                                                                <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
+                                                                <?php require dirname(__DIR__) . '/partials/credential.php'; ?>
+                                                            </form>
+                                                        </div>
+                                                    <?php else: ?>
+                                                        <?= $cell($record, $column) ?>
+                                                    <?php endif; ?>
+                                                    </td>
+                                                <?php endforeach; ?>
                                                 <td class="nbi-actions-col">
                                                     <div class="nbi-actions-cell">
                                                         <?php if ($canEdit): ?><button class="nbi-icon nbi-icon-edit" type="button" data-dialog-open="nbi-edit-<?= h($type) ?>-<?= h($recordId) ?>" aria-label="Editar registro" title="Editar registro"><?= $iconEdit ?></button><?php endif; ?>
@@ -234,38 +255,4 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
     <?php endforeach; ?>
 <?php endif; ?>
 
-<?php if ($newbotReveal ?? false): ?>
-    <?php foreach ($byType as $type => $section): ?>
-        <?php $spec = $tables[$type]; ?>
-        <?php foreach ($section['records'] as $record): ?>
-            <?php
-            $recordId = (int) $record['values']['id'];
-            $hasSecret = false;
-            foreach ($section['fields'] as $field) {
-                if (($field['type'] ?? '') === 'secret' && !empty($record['secret_fields'][$field['name'] ?? ''])) {
-                    $hasSecret = true;
-                    break;
-                }
-            }
-            if (!$hasSecret) continue;
-            $recordValues = $record['values'];
-            ?>
-            <dialog class="nbi-dialog" id="nbi-view-<?= h($type) ?>-<?= h($recordId) ?>" aria-labelledby="nbi-view-title-<?= h($type) ?>-<?= h($recordId) ?>">
-                <div class="nbi-dialog-head"><h2 id="nbi-view-title-<?= h($type) ?>-<?= h($recordId) ?>">Visualizar <?= h($spec['singular']) ?></h2></div>
-                <div class="nbi-dialog-body">
-                    <?php
-                    $fields = $section['fields'];
-                    $values = $recordValues;
-                    $secretFields = $record['secret_fields'];
-                    $prefix = 'view-' . $type . '-' . $recordId;
-                    require __DIR__ . '/_fields.php';
-                    ?>
-                </div>
-                <div class="nbi-dialog-foot">
-                    <button class="nb-btn nb-btn-quiet" type="button" data-dialog-close>Fechar</button>
-                </div>
-            </dialog>
-        <?php endforeach; ?>
-    <?php endforeach; ?>
-<?php endif; ?>
 </div>

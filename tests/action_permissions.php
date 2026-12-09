@@ -260,7 +260,9 @@ function runActionPermissionsBody(): void
         return $send('GET', '/newbot/1')->body;
     };
     $assert(!str_contains($botPage(false), 'data-credential-toggle'), 'Newbot sem a opção de revelar não mostra o ícone');
-    $assert(str_contains($botPage(true), 'data-credential-toggle'), 'Newbot com a opção de revelar mostra o ícone em modo leitura');
+    $assert(str_contains($botPage(true), 'id="nbi-secret-administrators-' . $botAdminId . '"') && str_contains($botPage(true), 'data-credential-url="/credenciais/newbot_administrator/' . $botAdminId . '/revelar"'), 'Newbot em modo leitura tem o olho dentro do campo Senha da tabela');
+    $assert(!str_contains($botPage(false), 'nbi-secret-') && str_contains($botPage(false), '••••••••'), 'Newbot sem a opção de revelar mantém a senha mascarada, sem olho');
+    $assert(!str_contains($botPage(true), 'nbi-icon-edit') && !str_contains($botPage(true), 'class="nbi-add"'), 'o olho não libera editar nem adicionar');
     $as(['newbot' => ['view']], false);
     $assert($send('POST', '/credenciais/newbot_administrator/' . $botAdminId . '/revelar')->status === 403, 'Newbot sem a opção a revelação é negada');
     $as(['newbot' => ['view']], true);
