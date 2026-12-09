@@ -35,8 +35,6 @@ function createTempWorkspace(): array
     ];
 }
 
-$pdo = null;
-
 function cleanupWorkspace(string $dir, string $dbPath): void
 {
     NewDoc\Database::resetConnection();
@@ -404,5 +402,6 @@ try {
     if (session_status() === PHP_SESSION_ACTIVE) {
         NewDoc\Session::destroy();
     }
+    $pdo = null;
     cleanupWorkspace($workspace['dir'], $workspace['db']);
 }
