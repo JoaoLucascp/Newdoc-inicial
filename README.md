@@ -97,7 +97,7 @@ php tests/run.php
 
 Faça o backup **antes** de aplicar migrations em um banco com dados. O backup usa `VACUUM INTO` para o SQLite e cria uma pasta lateral com cópias dos documentos já criptografados, ambos em `storage/backups/`. Proteja os dois artefatos e mantenha uma cópia segura de `CREDENTIALS_KEY` separadamente: nem a chave nem o conteúdo em texto puro entram no backup. Teste restauração em ambiente isolado antes de usar em produção. A política externa de retenção e cópias 3-2-1 deve ser definida pela Newtel.
 
-Migrations atuais: `001` (base), `002` (Newsic), `003` (Newbot), `004` (gestão do Newbot), `005` (roteamento do Newsic), `006` (detalhes de rede do Newsic) e `007` (permissões por usuário).
+Migrations atuais: `001` (base), `002` (Newsic), `003` (Newbot), `004` (gestão do Newbot), `005` (roteamento do Newsic), `006` (detalhes de rede do Newsic), `007` (permissões por usuário) e `008` (auditoria de acesso negado).
 
 O executor `tests/run.php` usa um banco SQLite temporário e uma chave aleatória, sem tocar no banco real, e roda cada suíte de `tests/` em um processo separado. As suítes cobrem migrations, homônimos, política de senha, criptografia, auditoria, CSRF, rotas e autorização, e também parte das telas (Newsic, Newbot, Configurações e Usuários) por meio do HTML renderizado. Comportamento visual e de JavaScript no navegador continua exigindo verificação manual.
 
@@ -137,6 +137,7 @@ A gestão fica em **Configurações > Usuários** (`/usuarios`), visível e aces
 - **Exigir alteração de senha no próximo login** leva o usuário a `/senha`, onde ele informa a senha atual e define uma nova, diferente da atual. Também pode ser marcada ao redefinir a senha de um usuário.
 - A exportação do Newsic continua exigindo perfil `admin` ou `technician` e alguma permissão de escrita no módulo.
 - A migration `007_user_permissions.sql` cria `user_permissions` e as colunas `can_reveal_secrets` e `must_change_password`; usuários existentes recebem permissões equivalentes ao comportamento anterior. Usuários sem registros de permissão (por exemplo, criados pelo `bin/create-admin.php` depois da migration) seguem o comportamento do perfil.
+- A migration `008_audit_access_denied.sql` acrescenta `acesso_negado` às ações aceitas em `audit_logs`, para registrar tentativas negadas de permissão em Newsic e Newbot.
 - A auditoria registra criação, cada campo alterado (`name`, `email`, `role`, `active`, opções extras), cada módulo com permissões alteradas (`permissions:<módulo>`) e a redefinição de senha como campo sensível, sempre sem valores.
 
 ## Fase 2 — Newsic / IPBX
