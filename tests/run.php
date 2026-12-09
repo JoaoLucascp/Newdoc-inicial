@@ -35,6 +35,8 @@ function createTempWorkspace(): array
     ];
 }
 
+$pdo = null;
+
 function cleanupWorkspace(string $dir, string $dbPath): void
 {
     NewDoc\Database::resetConnection();
