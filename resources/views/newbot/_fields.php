@@ -7,10 +7,9 @@
     ?>
     <?php if ($field['type'] === 'secret'): ?>
         <div class="form-field field-wide"><label for="<?= h($id) ?>"><span><?= h($field['label']) ?></span></label>
-            <input class="form-input" id="<?= h($id) ?>" name="<?= h($name) ?>" type="password" autocomplete="new-password" <?= !empty($readonly) ? 'readonly' : '' ?>>
+            <input class="form-input" id="<?= h($id) ?>" name="<?= h($name) ?>" type="password" autocomplete="new-password">
             <small class="field-help"><?= !empty($secretFields[$name]) ? 'Configurada. Deixe em branco para manter. Use o olho para consultar a senha salva.' : 'Será criptografada antes de ser gravada.' ?></small>
             <?php if (!empty($secretFields[$name])): ?>
-                <?php $readonly = $readonly ?? false; ?>
                 <?php
                 $credentialTarget = match ($section['type']) {
                     'administrators' => 'newbot_administrator',
@@ -21,14 +20,10 @@
                 if ($credentialTarget !== null) {
                     $credentialId = $recordId;
                     $credentialInputId = $id;
-                    if ($readonly) {
-                        require dirname(__DIR__) . '/partials/credential_readonly.php';
-                    } else {
-                        require dirname(__DIR__) . '/partials/credential.php';
-                    }
+                    require dirname(__DIR__) . '/partials/credential.php';
                 }
                 ?>
-                <?php if (empty($readonly)): ?><label class="checkbox-label"><input type="checkbox" name="clear_<?= h($name) ?>" value="1" <?= ($values['clear_' . $name] ?? '') === '1' ? 'checked' : '' ?>> Remover a credencial</label><?php endif; ?>
+                <label class="checkbox-label"><input type="checkbox" name="clear_<?= h($name) ?>" value="1" <?= ($values['clear_' . $name] ?? '') === '1' ? 'checked' : '' ?>> Remover a credencial</label>
             <?php endif; ?>
         </div>
     <?php elseif ($field['type'] === 'textarea'): ?>
