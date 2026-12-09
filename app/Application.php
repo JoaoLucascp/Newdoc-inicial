@@ -12,6 +12,7 @@ use NewDoc\Controllers\DashboardController;
 use NewDoc\Controllers\DocumentController;
 use NewDoc\Controllers\NewbotController;
 use NewDoc\Controllers\NewsicController;
+use NewDoc\Controllers\NewvozController;
 use NewDoc\Controllers\UserController;
 use PDO;
 
@@ -62,7 +63,7 @@ final class Application
         }
         if (!RouteGuard::allows($method, $path)) {
             $required = RouteGuard::requirement($method, $path);
-            if ($required !== null && in_array($required[0], ['newsic', 'newbot'], true)) {
+            if ($required !== null && in_array($required[0], ['newsic', 'newbot', 'newvoz'], true)) {
                 try {
                     Audit::record($this->pdo, 'acesso_negado', 'access_control', null, $required[0] . ':' . implode('|', $required[1]));
                 } catch (\Throwable) {
@@ -176,6 +177,24 @@ final class Application
             if ($method === 'POST') {
                 return $controller->update((int) $matches[1]);
             }
+        }
+        if ($path === '/newvoz' && $method === 'GET') {
+            return (new NewvozController($this->pdo))->index();
+        }
+        if (preg_match('#^/empresas/([1-9][0-9]*)/newvoz$#', $path, $matches) === 1) {
+            $controller = new NewvozController($this->pdo);
+            if ($method === 'GET') {
+                return $controller->company((int) $matches[1]);
+            }
+            if ($method === 'POST') {
+                return $controller->store((int) $matches[1]);
+            }
+        }
+        if (preg_match('#^/newvoz/([1-9][0-9]*)/excluir$#', $path, $matches) === 1 && $method === 'POST') {
+            return (new NewvozController($this->pdo))->delete((int) $matches[1]);
+        }
+        if (preg_match('#^/newvoz/([1-9][0-9]*)$#', $path, $matches) === 1 && $method === 'POST') {
+            return (new NewvozController($this->pdo))->update((int) $matches[1]);
         }
         if ($path === '/usuarios' && $method === 'GET') {
             return Auth::isAdmin()
