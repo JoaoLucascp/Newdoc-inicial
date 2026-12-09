@@ -65,8 +65,11 @@ foreach ($newsicInstances as $newsicInstance) {
                 </div>
             </div>
             <div class="future-module"><span class="module-icon icon-amber">V</span>
-                <div class="module-info"><strong>Newvoz</strong><small>Módulo de fase futura</small></div>
-                <div class="module-actions"><span class="status-badge status-muted"><span></span>Indisponível</span></div>
+                <div class="module-info"><strong>Newvoz</strong><small>Linhas telefônicas e contratos</small></div>
+                <div class="module-actions">
+                    <span class="status-badge <?= $newvozActive ? 'status-ativo' : 'status-muted' ?>"><span></span><?= $newvozActive ? 'Ativo' : 'Sem linhas' ?></span>
+                    <a class="text-link" href="/empresas/<?= h($company['id']) ?>/newvoz">Abrir</a>
+                </div>
             </div>
         </section>
         <section class="panel side-card">

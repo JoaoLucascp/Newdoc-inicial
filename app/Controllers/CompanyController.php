@@ -167,6 +167,10 @@ final class CompanyController
              LIMIT 1"
         );
         $newbotStatement->execute(['company_id' => $id]);
+        $newvozStatement = $this->pdo->prepare(
+            "SELECT COUNT(*) FROM newvoz_lines WHERE company_id = :company_id AND status = 'ativo'"
+        );
+        $newvozStatement->execute(['company_id' => $id]);
         Audit::record($this->pdo, 'consulta', 'companies', $id, null, $id);
 
         return View::render('companies/show', [
@@ -174,6 +178,7 @@ final class CompanyController
             'documents' => $documentsStatement->fetchAll(),
             'newsicInstances' => $newsicStatement->fetchAll(),
             'newbotActive' => $newbotStatement->fetchColumn() !== false,
+            'newvozActive' => (int) $newvozStatement->fetchColumn() > 0,
             'canManage' => Auth::canWrite('companies'),
         ]);
     }
