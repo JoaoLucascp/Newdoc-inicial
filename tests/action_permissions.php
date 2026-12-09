@@ -271,6 +271,7 @@ function runActionPermissionsBody(): void
 
     // 8b. A CSP do projeto (style-src somente self) bloqueia style inline: ocultar só por hidden e CSS.
     $assert(str_contains((string) file_get_contents(dirname(__DIR__) . '/public/assets/app.css'), '[hidden]'), 'CSS global de hidden presente');
+    $assert(str_contains((string) file_get_contents(dirname(__DIR__) . '/public/assets/credentials.css'), '.nbi-secret-field'), 'CSS da largura do campo Senha do Newbot presente');
     foreach (['newsic/_record_grid.php', 'newsic/_extensions.php', 'newsic/_networks.php', 'newsic/show.php', 'newbot/show.php'] as $view) {
         $assert(!str_contains((string) file_get_contents(dirname(__DIR__) . '/resources/views/' . $view), 'style="display:none"'), 'sem style inline em ' . $view);
     }
