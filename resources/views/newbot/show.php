@@ -1,6 +1,6 @@
 <?php
-use NewDoc\Auth;
 
+use NewDoc\Auth;
 use NewDoc\Csrf;
 
 $canAdd = $canAdd ?? ($canManage ?? false);
@@ -193,7 +193,6 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
 <?php endforeach; ?>
 
 <?php if ($canManage): ?>
-    <?php $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets(); ?>
     <?php foreach ($byType as $type => $section): ?>
         <?php $spec = $tables[$type]; ?>
         <?php foreach ($section['records'] as $record): ?>
