@@ -1,0 +1,15 @@
+﻿NewDOC Helper - instalação no computador do colaborador
+
+1. Extraia o ZIP completo para uma pasta (por exemplo, Downloads).
+2. Dê dois cliques em instalar-helper.cmd.
+3. Confira o endereço do servidor mostrado e pressione ENTER.
+4. Quando perguntado, faça o pareamento com o seu e-mail e senha do NewDOC (uma única vez).
+
+Depois disso, no NewDOC, use o botão "Abrir no aplicativo" nos documentos Excel e Word.
+
+Observações
+- Não precisa de administrador, de .NET nem do SDK: o pacote é autocontido.
+- O Windows pode mostrar "O Windows protegeu o computador" por o programa não ser assinado.
+  Clique em "Mais informações" e "Executar assim mesmo" somente se o pacote veio do administrador do NewDOC.
+- A edição do arquivo fica apenas na cópia do seu computador (%TEMP%\NewDOC). O original no NewDOC não muda.
+- Para remover: dê dois cliques em desinstalar-helper.cmd na pasta de instalação.
