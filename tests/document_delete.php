@@ -70,6 +70,16 @@ try {
 
     $_GET = ['company_id' => '1'];
     $viewOnlyPage = $controller->index();
+    $documentView = file_get_contents(dirname(__DIR__) . '/resources/views/documents/index.php');
+    $documentStyles = file_get_contents(dirname(__DIR__) . '/public/assets/app.css');
+    if (str_contains($viewOnlyPage->body, 'ACERVO DE ORIGINAIS · EMPRESA')
+        || str_contains($viewOnlyPage->body, 'O status “Validado” não importa o conteúdo.')
+        || !is_string($documentView) || !is_string($documentStyles)
+        || !str_contains($documentView, 'document-file-actions')
+        || !str_contains($documentStyles, '.document-file-actions { display: flex; flex-wrap: nowrap;')
+    ) {
+        throw new RuntimeException('A tela de documentos ainda exibe textos auxiliares removidos ou não mantém as ações de arquivo lado a lado.');
+    }
     if ($viewOnlyPage->status !== 200 || !str_contains($viewOnlyPage->body, 'empresa-atual.pdf')
         || str_contains($viewOnlyPage->body, 'outra-empresa.pdf')
         || str_contains($viewOnlyPage->body, '<th>Empresa</th>')
