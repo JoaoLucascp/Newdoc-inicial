@@ -7,6 +7,7 @@ namespace NewDoc\Controllers;
 use NewDoc\Audit;
 use NewDoc\Auth;
 use NewDoc\Config;
+use NewDoc\DocumentFileTypes;
 use NewDoc\Flash;
 use NewDoc\Response;
 use NewDoc\View;
@@ -19,13 +20,7 @@ final class DocumentController
     private const PAGE_SIZE = 15;
     private const TYPES = ['newsic', 'newbot', 'newvoz', 'contatos', 'outro'];
     private const STATUSES = ['pendente', 'em_analise', 'validado', 'historico', 'descartado'];
-    private const MIME_TYPES = [
-        'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip'],
-        'pdf' => ['application/pdf'],
-        'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'],
-        'odt' => ['application/vnd.oasis.opendocument.text', 'application/zip'],
-        'csv' => ['text/plain', 'text/csv', 'application/csv', 'application/vnd.ms-excel'],
-    ];
+    // Formatos aceitos e tipos de conteúdo: ver NewDoc\DocumentFileTypes.
 
     public function __construct(private readonly PDO $pdo)
     {
@@ -95,7 +90,7 @@ final class DocumentController
         return View::render('documents/form', [
             'companies' => $companies,
             'errors' => [],
-            'values' => [],
+            'values' => ['company_id' => is_string($_GET['company_id'] ?? null) && ctype_digit($_GET['company_id']) ? $_GET['company_id'] : ''],
             'maxUploadBytes' => Config::int('MAX_UPLOAD_BYTES', 20971520),
         ]);
     }
@@ -160,13 +155,13 @@ final class DocumentController
                 $errors['document'] = 'Nome de arquivo inválido.';
             }
             $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
-            if (!isset(self::MIME_TYPES[$extension])) {
-                $errors['document'] = 'Formato não permitido. Envie XLSX, PDF, DOCX, ODT ou CSV.';
+            if (!DocumentFileTypes::isAllowed($extension)) {
+                $errors['document'] = 'Formato não permitido. Formatos aceitos: ' . DocumentFileTypes::allowedLabel() . '.';
             }
             $finfo = new \finfo(FILEINFO_MIME_TYPE);
             $mime = $finfo->file((string) $file['tmp_name']);
-            if ($extension !== '' && isset(self::MIME_TYPES[$extension])
-                && !in_array($mime, self::MIME_TYPES[$extension], true)
+            if ($extension !== '' && DocumentFileTypes::isAllowed($extension)
+                && !DocumentFileTypes::matchesMime($extension, $mime)
             ) {
                 $errors['document'] = 'O conteúdo do arquivo não corresponde ao formato informado.';
             }

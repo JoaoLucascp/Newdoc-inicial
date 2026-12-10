@@ -73,7 +73,7 @@ foreach ($newsicInstances as $newsicInstance) {
             </div>
         </section>
         <section class="panel side-card">
-            <div class="panel-heading"><div><h2>Documentos</h2><p>Arquivos de origem vinculados</p></div><a class="text-link" href="/documentos?company_id=<?= h($company['id']) ?>">Ver todos</a></div>
+            <div class="panel-heading"><div><h2>Documentos</h2><p>Arquivos de origem vinculados</p></div><span><?php if (\NewDoc\Auth::can('documents', 'add')): ?><a class="text-link" href="/documentos/novo?company_id=<?= h($company['id']) ?>">Anexar</a> · <?php endif; ?><a class="text-link" href="/documentos?company_id=<?= h($company['id']) ?>">Ver todos</a></span></div>
             <?php if ($documents === []): ?><div class="empty-inline">Nenhum documento vinculado.</div>
             <?php else: ?><div class="mini-list">
                 <?php foreach ($documents as $document): ?><a class="mini-list-item" href="/documentos?company_id=<?= h($company['id']) ?>">

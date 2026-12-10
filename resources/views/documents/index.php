@@ -40,7 +40,7 @@ $statusLabels = ['pendente' => 'Pendente', 'em_analise' => 'Em análise', 'valid
         </div>
     <?php else: ?>
         <div class="table-wrap"><table class="data-table">
-            <thead><tr><th>Documento</th><th>Empresa</th><th>Tipo</th><th>Status</th><th>Hash SHA-256</th><th>Registrado em</th><?php if ($canManage): ?><th>Atualizar</th><?php endif; ?></tr></thead>
+            <thead><tr><th>Documento</th><th>Empresa</th><th>Tipo</th><th>Status</th><th>Hash SHA-256</th><th>Registrado em</th><th>Arquivo</th><?php if ($canManage): ?><th>Atualizar</th><?php endif; ?></tr></thead>
             <tbody><?php foreach ($documents as $document): ?>
                 <tr>
                     <td><span class="table-primary-link"><?= h($document['original_filename']) ?></span>
@@ -50,6 +50,14 @@ $statusLabels = ['pendente' => 'Pendente', 'em_analise' => 'Em análise', 'valid
                     <td><span class="status-badge status-<?= h($document['source_status']) ?>"><span></span><?= h($statusLabels[$document['source_status']] ?? $document['source_status']) ?></span></td>
                     <td><code class="hash-cell" title="<?= h($document['file_hash_sha256']) ?>"><?= h(substr($document['file_hash_sha256'], 0, 12)) ?>…</code></td>
                     <td><?= h(date('d/m/Y', strtotime($document['created_at']))) ?></td>
+                    <td><?php $fileExtension = \NewDoc\DocumentFileTypes::extensionOf((string) $document['original_filename']); ?>
+                        <?php if (!\NewDoc\DocumentFileTypes::isAllowed($fileExtension)): ?><small>Formato não suportado para abrir ou baixar.</small>
+                        <?php elseif (\NewDoc\DocumentFileTypes::requiresSecretsPermission($fileExtension) && !\NewDoc\Auth::canRevealSecrets()): ?><small>Requer a permissão de revelar credenciais.</small>
+                        <?php else: ?>
+                            <?php if (\NewDoc\DocumentFileTypes::opensInBrowser($fileExtension)): ?><a class="button button-quiet" href="/documentos/<?= h($document['id']) ?>/abrir" target="_blank" rel="noopener">Abrir</a><?php endif; ?>
+                            <a class="button button-secondary" href="/documentos/<?= h($document['id']) ?>/baixar">Baixar</a>
+                            <?php if (!\NewDoc\DocumentFileTypes::opensInBrowser($fileExtension)): ?><small><?= h(\NewDoc\DocumentFileTypes::openHint($fileExtension)) ?></small><?php endif; ?>
+                        <?php endif; ?></td>
                     <?php if ($canManage): ?><td><form action="/documentos/<?= h($document['id']) ?>/status" method="post" class="inline-status-form">
                         <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
                         <label class="sr-only" for="status-<?= h($document['id']) ?>">Status do documento</label>
