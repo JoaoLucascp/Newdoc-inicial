@@ -6,3 +6,7 @@
 /storage/backups/*
 !/storage/backups/.gitkeep
 /vendor/
+dist/
+tools/NewDoc.Helper/bin/
+tools/NewDoc.Helper/obj/
+

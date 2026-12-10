@@ -56,6 +56,7 @@ $statusLabels = ['pendente' => 'Pendente', 'em_analise' => 'Em análise', 'valid
                         <?php else: ?>
                             <?php if (\NewDoc\DocumentFileTypes::opensInBrowser($fileExtension)): ?><a class="button button-quiet" href="/documentos/<?= h($document['id']) ?>/abrir" target="_blank" rel="noopener">Abrir</a><?php endif; ?>
                             <a class="button button-secondary" href="/documentos/<?= h($document['id']) ?>/baixar">Baixar</a>
+                            <?php if (in_array($fileExtension, ['xlsx', 'xls', 'docx', 'doc'], true)): ?><form action="/documentos/<?= h($document['id']) ?>/aplicativo" method="post" class="inline-status-form" data-helper-launch><input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>"><button class="button button-quiet" type="submit">Abrir no aplicativo</button></form><?php endif; ?>
                             <?php if (!\NewDoc\DocumentFileTypes::opensInBrowser($fileExtension)): ?><small><?= h(\NewDoc\DocumentFileTypes::openHint($fileExtension)) ?></small><?php endif; ?>
                         <?php endif; ?></td>
                     <?php if ($canManage): ?><td><form action="/documentos/<?= h($document['id']) ?>/status" method="post" class="inline-status-form">
@@ -77,3 +78,20 @@ $statusLabels = ['pendente' => 'Pendente', 'em_analise' => 'Em análise', 'valid
         </nav><?php endif; ?>
     <?php endif; ?>
 </section>
+<link rel="stylesheet" href="/assets/helper-launch.css">
+<dialog class="helper-dialog" id="helper-dialog" aria-labelledby="helper-dialog-title">
+    <div class="helper-dialog-box">
+        <div class="helper-dialog-head">
+            <h2 id="helper-dialog-title">Abrindo no aplicativo…</h2>
+            <button type="button" class="icon-button" data-helper-close aria-label="Fechar">×</button>
+        </div>
+        <p id="helper-dialog-message"></p>
+        <p class="helper-dialog-file"><strong id="helper-dialog-file"></strong></p>
+        <p class="field-help">Na primeira vez em cada computador, o helper pede e-mail e senha uma única vez para parear a máquina. Depois disso, ele apenas confere se você está logado aqui e autorizado a abrir o arquivo.</p>
+        <div class="helper-dialog-actions">
+            <a class="button button-primary" id="helper-dialog-retry" href="#" hidden>Tentar de novo</a>
+            <button type="button" class="button button-quiet" data-helper-close>Fechar</button>
+        </div>
+    </div>
+</dialog>
+<script src="/assets/helper-launch.js" defer></script>

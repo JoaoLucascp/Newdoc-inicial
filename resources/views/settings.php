@@ -17,6 +17,12 @@ $active = 'settings';
         <a class="button button-primary" href="/usuarios">Configurações</a>
     </div>
 </section>
+<section class="panel">
+    <div class="panel-heading">
+        <div><h2>Dispositivos autorizados</h2><p>Veja as máquinas com o helper local autorizado e revogue o acesso de qualquer uma.</p></div>
+        <a class="button button-secondary" href="/configuracoes/dispositivos">Gerenciar</a>
+    </div>
+</section>
 <?php endif; ?>
 <section class="panel">
     <div class="panel-heading">

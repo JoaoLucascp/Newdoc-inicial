@@ -30,6 +30,48 @@ final class DocumentFileController
         return $this->serve($id, true);
     }
 
+    /** Cria a autorização de 60 segundos (uso único) e aciona o helper com o ID do documento, sem token na URL. */
+    public function launchHelper(int $id): Response
+    {
+        $statement = $this->pdo->prepare('SELECT id, company_id, original_filename FROM documents WHERE id = :id');
+        $statement->execute(['id' => $id]);
+        $document = $statement->fetch();
+        if (!$document) {
+            return View::render('errors/404', [], 404);
+        }
+        $companyId = $document['company_id'] === null ? null : (int) $document['company_id'];
+        $extension = DocumentFileTypes::extensionOf((string) $document['original_filename']);
+        if (!in_array($extension, ['xlsx', 'xls', 'docx', 'doc'], true)) {
+            return View::render('errors/400', [], 400);
+        }
+        if (!Auth::canRevealSecrets()) {
+            return Auth::denyAction($this->pdo, 'documents', 'reveal', 'documents', $id, $companyId);
+        }
+        $now = time();
+        $this->pdo->prepare('DELETE FROM helper_grants WHERE expires_at < :limit')
+            ->execute(['limit' => date('Y-m-d H:i:s', $now - 86400)]);
+        $this->pdo->prepare(
+            'INSERT INTO helper_grants (user_id, document_id, created_at, expires_at) VALUES (:user_id, :document_id, :created_at, :expires_at)'
+        )->execute([
+            'user_id' => (int) (Auth::user()['id'] ?? 0),
+            'document_id' => $id,
+            'created_at' => date('Y-m-d H:i:s', $now),
+            'expires_at' => date('Y-m-d H:i:s', $now + 60),
+        ]);
+
+        if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch') {
+            return new Response(200, (string) json_encode([
+                'target' => 'newdoc://open/' . $id,
+                'filename' => (string) $document['original_filename'],
+            ], JSON_UNESCAPED_UNICODE), ['Content-Type' => 'application/json; charset=UTF-8', 'Cache-Control' => 'no-store']);
+        }
+
+        return View::render('documents/helper_launch', [
+            'documentId' => $id,
+            'filename' => (string) $document['original_filename'],
+        ]);
+    }
+
     private function serve(int $id, bool $download): Response
     {
         $statement = $this->pdo->prepare(

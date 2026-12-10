@@ -42,6 +42,7 @@ final class RouteGuard
         ['POST', '#^/documentos$#', 'documents', ['add']],
         ['GET', '#^/documentos/[1-9][0-9]*/abrir$#', 'documents', ['view']],
         ['GET', '#^/documentos/[1-9][0-9]*/baixar$#', 'documents', ['view']],
+        ['POST', '#^/documentos/[1-9][0-9]*/aplicativo$#', 'documents', ['view']],
         ['POST', '#^/documentos/[1-9][0-9]*/status$#', 'documents', ['edit']],
         ['GET', '#^/documentos$#', 'documents', ['view']],
         ['GET', '#^/auditoria$#', 'audit', ['view']],
