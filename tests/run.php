@@ -394,6 +394,7 @@ try {
         'document_files.php',
         'newvoz_lines.php',
         'helper_api.php',
+        'devices.php',
     ];
 
     foreach ($suites as $suite) {

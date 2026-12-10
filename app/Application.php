@@ -9,6 +9,7 @@ use NewDoc\Controllers\AuthController;
 use NewDoc\Controllers\CompanyController;
 use NewDoc\Controllers\CredentialController;
 use NewDoc\Controllers\DashboardController;
+use NewDoc\Controllers\DeviceController;
 use NewDoc\Controllers\HelperApiController;
 use NewDoc\Controllers\DocumentController;
 use NewDoc\Controllers\DocumentFileController;
@@ -86,6 +87,16 @@ final class Application
         }
         if ($path === '/configuracoes' && $method === 'GET') {
             return View::render('settings');
+        }
+        if ($path === '/configuracoes/dispositivos' && $method === 'GET') {
+            return Auth::isAdmin()
+                ? (new DeviceController($this->pdo))->index()
+                : View::render('errors/403', [], 403);
+        }
+        if (preg_match('#^/configuracoes/dispositivos/([1-9][0-9]*)/revogar$#', $path, $matches) === 1 && $method === 'POST') {
+            return Auth::isAdmin()
+                ? (new DeviceController($this->pdo))->revoke((int) $matches[1])
+                : View::render('errors/403', [], 403);
         }
         if ($path === '/empresas' && $method === 'GET') {
             return (new CompanyController($this->pdo))->index();
