@@ -17,8 +17,8 @@ $typeLabels = ['newsic' => 'Newsic', 'newbot' => 'Newbot', 'newvoz' => 'Newvoz',
         <div class="panel-heading"><div><h2>Arquivo de origem</h2><p>O original será preservado criptografado, sem extração automática de dados.</p></div><span class="section-number">01</span></div>
         <div class="form-grid">
             <label class="form-field field-wide" for="document"><span>Arquivo *</span>
-                <input class="form-input file-input" id="document" name="document" type="file" accept=".xlsx,.pdf,.docx,.odt,.csv" required>
-                <small class="field-help">Formatos aceitos: XLSX, PDF, DOCX, ODT e CSV. Limite <?= h(number_format($maxUploadBytes / 1024 / 1024, 0, ',', '.')) ?> MB.</small>
+                <input class="form-input file-input" id="document" name="document" type="file" accept="<?= h(\NewDoc\DocumentFileTypes::acceptAttribute()) ?>" required>
+                <small class="field-help">Formatos aceitos: <?= h(\NewDoc\DocumentFileTypes::allowedLabel()) ?>. Limite <?= h(number_format($maxUploadBytes / 1024 / 1024, 0, ',', '.')) ?> MB.</small>
                 <?php if (isset($errors['document'])): ?><small class="field-error"><?= h($errors['document']) ?></small><?php endif; ?>
             </label>
             <label class="form-field" for="document_type"><span>Tipo de documento *</span>
@@ -50,7 +50,7 @@ $typeLabels = ['newsic' => 'Newsic', 'newbot' => 'Newbot', 'newvoz' => 'Newvoz',
         </div>
     </section>
     <div class="notice notice-warning form-wide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 9v4M12 17h.01"/></svg>
-        <span>O arquivo fica pendente e criptografado no armazenamento local. Esta fase não exibe, extrai nem importa os dados do arquivo. Configure <code>CREDENTIALS_KEY</code> antes de registrar documentos.</span>
+        <span>O arquivo fica pendente e criptografado no armazenamento local. O sistema não extrai nem importa dados do arquivo automaticamente; abrir e baixar são ações auditadas. Configure <code>CREDENTIALS_KEY</code> antes de registrar documentos.</span>
     </div>
     <div class="form-actions form-wide"><a class="button button-quiet" href="/documentos">Cancelar</a>
         <button class="button button-primary" type="submit">Registrar com segurança</button></div>

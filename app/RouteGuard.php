@@ -40,6 +40,8 @@ final class RouteGuard
         ['POST', '#^/credenciais/newbot_[a-z_]+/[1-9][0-9]*/revelar$#', 'newbot', ['view']],
         ['GET', '#^/documentos/novo$#', 'documents', ['add']],
         ['POST', '#^/documentos$#', 'documents', ['add']],
+        ['GET', '#^/documentos/[1-9][0-9]*/abrir$#', 'documents', ['view']],
+        ['GET', '#^/documentos/[1-9][0-9]*/baixar$#', 'documents', ['view']],
         ['POST', '#^/documentos/[1-9][0-9]*/status$#', 'documents', ['edit']],
         ['GET', '#^/documentos$#', 'documents', ['view']],
         ['GET', '#^/auditoria$#', 'audit', ['view']],

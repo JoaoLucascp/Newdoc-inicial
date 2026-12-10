@@ -10,6 +10,7 @@ use NewDoc\Controllers\CompanyController;
 use NewDoc\Controllers\CredentialController;
 use NewDoc\Controllers\DashboardController;
 use NewDoc\Controllers\DocumentController;
+use NewDoc\Controllers\DocumentFileController;
 use NewDoc\Controllers\NewbotController;
 use NewDoc\Controllers\NewsicController;
 use NewDoc\Controllers\NewvozController;
@@ -241,6 +242,12 @@ final class Application
         }
         if ($path === '/documentos' && $method === 'GET') {
             return (new DocumentController($this->pdo))->index();
+        }
+        if (preg_match('#^/documentos/([1-9][0-9]*)/abrir$#', $path, $matches) === 1 && $method === 'GET') {
+            return (new DocumentFileController($this->pdo))->open((int) $matches[1]);
+        }
+        if (preg_match('#^/documentos/([1-9][0-9]*)/baixar$#', $path, $matches) === 1 && $method === 'GET') {
+            return (new DocumentFileController($this->pdo))->download((int) $matches[1]);
         }
         if ($path === '/documentos/novo' && $method === 'GET') {
             return Auth::canManage()

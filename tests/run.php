@@ -390,6 +390,7 @@ try {
         'newsic_grid_delete.php',
         'newsic_record_delete_js.php',
         'newsic_record_grid_js.php',
+        'document_files.php',
         'newvoz_lines.php',
     ];
 
