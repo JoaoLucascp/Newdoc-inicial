@@ -56,7 +56,7 @@ $statusLabels = ['pendente' => 'Pendente', 'em_analise' => 'Em análise', 'valid
                         <?php else: ?>
                             <?php if (\NewDoc\DocumentFileTypes::opensInBrowser($fileExtension)): ?><a class="button button-quiet" href="/documentos/<?= h($document['id']) ?>/abrir" target="_blank" rel="noopener">Abrir</a><?php endif; ?>
                             <a class="button button-secondary" href="/documentos/<?= h($document['id']) ?>/baixar">Baixar</a>
-                            <?php if (in_array($fileExtension, ['xlsx', 'xls', 'docx', 'doc'], true)): ?><a class="button button-quiet" href="newdoc://open/<?= h($document['id']) ?>">Abrir no aplicativo</a><?php endif; ?>
+                            <?php if (in_array($fileExtension, ['xlsx', 'xls', 'docx', 'doc'], true)): ?><form action="/documentos/<?= h($document['id']) ?>/aplicativo" method="post" class="inline-status-form"><input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>"><button class="button button-quiet" type="submit">Abrir no aplicativo</button></form><?php endif; ?>
                             <?php if (!\NewDoc\DocumentFileTypes::opensInBrowser($fileExtension)): ?><small><?= h(\NewDoc\DocumentFileTypes::openHint($fileExtension)) ?></small><?php endif; ?>
                         <?php endif; ?></td>
                     <?php if ($canManage): ?><td><form action="/documentos/<?= h($document['id']) ?>/status" method="post" class="inline-status-form">

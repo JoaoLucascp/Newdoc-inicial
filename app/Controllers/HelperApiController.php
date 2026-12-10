@@ -15,13 +15,12 @@ use PDO;
 use RuntimeException;
 
 /**
- * API usada pelo helper local do Windows. Autentica por credencial de dispositivo (bearer token)
- * e entrega apenas Excel e Word; PDF, imagem e áudio continuam no navegador.
+ * API usada pelo helper local do Windows. O dispositivo se identifica por bearer token (pareado uma vez)
+ * e cada abertura exige uma autorização de 60 segundos criada pelo clique do usuário logado no navegador.
  */
 final class HelperApiController
 {
     private const ALLOWED = ['xlsx', 'xls', 'docx', 'doc'];
-    private const TOKEN_TTL_DAYS = 90;
 
     public function __construct(private readonly PDO $pdo, private readonly ?string $storageDirectory = null)
     {
@@ -75,23 +74,22 @@ final class HelperApiController
         }
         $throttle->clear($email, $ip);
         $token = bin2hex(random_bytes(32));
-        $insert = $this->pdo->prepare(
-            'INSERT INTO device_tokens (user_id, name, token_hash, created_at)
-             VALUES (:user_id, :name, :hash, :now)'
-        );
-        $insert->execute([
-            'user_id' => (int) $user['id'],
-            'name' => $device,
-            'hash' => hash('sha256', $token),
-            'now' => date('Y-m-d H:i:s'),
-        ]);
+        $now = date('Y-m-d H:i:s');
+        $existing = $this->pdo->prepare('SELECT id FROM device_tokens WHERE user_id = :user_id AND name = :name');
+        $existing->execute(['user_id' => (int) $user['id'], 'name' => $device]);
+        $deviceId = $existing->fetchColumn();
+        if ($deviceId !== false) {
+            $this->pdo->prepare(
+                'UPDATE device_tokens SET token_hash = :hash, revoked_at = NULL, last_used_at = :now WHERE id = :id'
+            )->execute(['hash' => hash('sha256', $token), 'now' => $now, 'id' => (int) $deviceId]);
+        } else {
+            $this->pdo->prepare(
+                'INSERT INTO device_tokens (user_id, name, token_hash, created_at) VALUES (:user_id, :name, :hash, :now)'
+            )->execute(['user_id' => (int) $user['id'], 'name' => $device, 'hash' => hash('sha256', $token), 'now' => $now]);
+        }
         $this->audit((int) $user['id'], 'login', 'users', (int) $user['id'], 'helper_login', null);
 
-        return $this->json([
-            'token' => $token,
-            'user' => ['name' => (string) $user['name']],
-            'expires_in_days' => self::TOKEN_TTL_DAYS,
-        ]);
+        return $this->json(['token' => $token, 'user' => ['name' => (string) $user['name']]]);
     }
 
     public function logout(?string $token): Response
@@ -100,8 +98,7 @@ final class HelperApiController
         if ($user === null) {
             return $this->json(['error' => 'Sessão do helper inválida.'], 401);
         }
-        $this->pdo->prepare('UPDATE device_tokens SET revoked_at = :now WHERE token_hash = :hash')
-            ->execute(['now' => date('Y-m-d H:i:s'), 'hash' => hash('sha256', (string) $token)]);
+        $this->pdo->prepare('DELETE FROM device_tokens WHERE id = :id')->execute(['id' => (int) $user['device_id']]);
         $this->audit((int) $user['id'], 'logout', 'users', (int) $user['id'], 'helper_logout', null);
 
         return $this->json(['ok' => true]);
@@ -138,6 +135,14 @@ final class HelperApiController
                 415
             );
         }
+        if (!$this->consumeGrant((int) $user['id'], $id)) {
+            $this->audit((int) $user['id'], 'acesso_negado', 'documents', $id, 'helper:sem_autorizacao_web', null);
+
+            return $this->json(
+                ['error' => 'Abra o arquivo pelo botão "Abrir no aplicativo" no NewDOC, com o usuário logado no navegador.'],
+                403
+            );
+        }
         $content = $this->readOriginal($document);
         $this->audit(
             (int) $user['id'],
@@ -154,6 +159,26 @@ final class HelperApiController
             'Cache-Control' => 'private, no-store',
             'Content-Length' => (string) strlen($content),
         ]);
+    }
+
+    /** Consome, de forma atômica, a autorização criada pelo clique no navegador (uso único, 60 segundos). */
+    private function consumeGrant(int $userId, int $documentId): bool
+    {
+        $now = date('Y-m-d H:i:s');
+        $find = $this->pdo->prepare(
+            'SELECT id FROM helper_grants
+             WHERE user_id = :user_id AND document_id = :document_id AND used_at IS NULL AND expires_at >= :now
+             ORDER BY id DESC LIMIT 1'
+        );
+        $find->execute(['user_id' => $userId, 'document_id' => $documentId, 'now' => $now]);
+        $grantId = $find->fetchColumn();
+        if ($grantId === false) {
+            return false;
+        }
+        $consume = $this->pdo->prepare('UPDATE helper_grants SET used_at = :now WHERE id = :id AND used_at IS NULL');
+        $consume->execute(['now' => $now, 'id' => (int) $grantId]);
+
+        return $consume->rowCount() === 1;
     }
 
     /** @return array<string, mixed>|null */

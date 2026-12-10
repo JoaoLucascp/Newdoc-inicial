@@ -264,6 +264,9 @@ final class Application
         if (preg_match('#^/documentos/([1-9][0-9]*)/baixar$#', $path, $matches) === 1 && $method === 'GET') {
             return (new DocumentFileController($this->pdo))->download((int) $matches[1]);
         }
+        if (preg_match('#^/documentos/([1-9][0-9]*)/aplicativo$#', $path, $matches) === 1 && $method === 'POST') {
+            return (new DocumentFileController($this->pdo))->launchHelper((int) $matches[1]);
+        }
         if ($path === '/documentos/novo' && $method === 'GET') {
             return Auth::canManage()
                 ? (new DocumentController($this->pdo))->create()

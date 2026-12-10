@@ -103,6 +103,7 @@ function testMigrationsAndCompanies(PDO $pdo, string $now): array
         '008_audit_access_denied.sql',
         '009_newvoz_lines.sql',
         '011_device_tokens.sql',
+        '012_helper_grants.sql',
     ];
 
     expect(
@@ -395,6 +396,7 @@ try {
         'newvoz_lines.php',
         'helper_api.php',
         'devices.php',
+        'helper_launch.php',
     ];
 
     foreach ($suites as $suite) {

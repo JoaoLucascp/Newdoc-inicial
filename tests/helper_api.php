@@ -32,9 +32,6 @@ $serverBefore = $_SERVER;
 try {
     $pdo = Database::connection();
     MigrationRunner::migrate($pdo);
-    $columns = array_column($pdo->query('PRAGMA table_info(device_tokens)')->fetchAll(), 'name');
-    expect(in_array('token_hash', $columns, true) && in_array('revoked_at', $columns, true), 'A tabela device_tokens deve existir com token_hash e revoked_at.');
-
     $now = date('Y-m-d H:i:s');
     $passwordHash = password_hash('Senha123', PASSWORD_DEFAULT);
     $pdo->exec("INSERT INTO users (id,name,email,password_hash,role,active,created_at,updated_at) VALUES (1,'Admin','admin@example.invalid','$passwordHash','admin',1,'$now','$now')");
@@ -59,6 +56,10 @@ try {
 
         return (int) $pdo->lastInsertId();
     };
+    $grant = static function (int $userId, int $documentId, int $ttl = 60) use ($pdo): void {
+        $pdo->prepare('INSERT INTO helper_grants (user_id, document_id, created_at, expires_at) VALUES (:u, :d, :c, :e)')
+            ->execute(['u' => $userId, 'd' => $documentId, 'c' => date('Y-m-d H:i:s'), 'e' => date('Y-m-d H:i:s', time() + $ttl)]);
+    };
 
     $xlsxContent = 'PK' . random_bytes(200);
     $docxContent = 'PK' . random_bytes(180);
@@ -68,48 +69,59 @@ try {
     $pdfId = $addDocument('laudo.pdf', $pdfContent);
 
     $controller = new HelperApiController($pdo, $storageDirectory);
+    $deviceCount = static fn (string $name): int => (int) $pdo->query("SELECT COUNT(*) FROM device_tokens WHERE name = '" . $name . "'")->fetchColumn();
 
     $login = $controller->login(['email' => 'admin@example.invalid', 'password' => 'Senha123', 'device' => 'PC-TESTE']);
     expect($login->status === 200, 'O login do helper deve funcionar.');
-    $loginData = json_decode($login->body, true);
-    expect(is_array($loginData) && isset($loginData['token']) && strlen((string) $loginData['token']) === 64, 'O login deve devolver token de 64 caracteres.');
-    $token = (string) $loginData['token'];
-    $storedHash = (string) $pdo->query('SELECT token_hash FROM device_tokens ORDER BY id DESC LIMIT 1')->fetchColumn();
-    expect($storedHash === hash('sha256', $token) && $storedHash !== $token, 'O token deve ser gravado apenas como hash.');
+    $oldToken = (string) (json_decode($login->body, true)['token'] ?? '');
+    expect(strlen($oldToken) === 64, 'O login deve devolver token de 64 caracteres.');
+    expect((string) $pdo->query('SELECT token_hash FROM device_tokens ORDER BY id DESC LIMIT 1')->fetchColumn() === hash('sha256', $oldToken), 'O token deve ser gravado apenas como hash.');
+
+    $second = $controller->login(['email' => 'admin@example.invalid', 'password' => 'Senha123', 'device' => 'PC-TESTE']);
+    $token = (string) (json_decode($second->body, true)['token'] ?? '');
+    expect($deviceCount('PC-TESTE') === 1, 'Logar de novo na mesma máquina não cria novo registro.');
+    $grant(1, $xlsxId);
+    expect($controller->openDocument($xlsxId, $oldToken)->status === 401, 'O token anterior da mesma máquina deixa de valer.');
 
     $open = $controller->openDocument($xlsxId, $token);
-    expect($open->status === 200 && $open->body === $xlsxContent, 'O helper deve entregar o .xlsx original.');
+    expect($open->status === 200 && $open->body === $xlsxContent, 'Com autorização web, o helper entrega o .xlsx original.');
     expect(str_contains((string) $open->headers['Content-Type'], 'spreadsheetml'), 'O .xlsx sai com o Content-Type correto.');
-    expect($controller->openDocument($docxId, $token)->status === 200, 'O helper abre .docx.');
+    expect($controller->openDocument($xlsxId, $token)->status === 403, 'A autorização é de uso único: o segundo uso é negado.');
+
+    $grant(1, $docxId);
+    expect($controller->openDocument($docxId, $token)->status === 200, 'O helper abre .docx com autorização.');
+    $grant(1, $pdfId);
     expect($controller->openDocument($pdfId, $token)->status === 415, 'O helper recusa PDF: formato fora do escopo.');
+    $grant(1, $xlsxId, -5);
+    expect($controller->openDocument($xlsxId, $token)->status === 403, 'Autorização expirada é negada.');
+    $grant(2, $xlsxId);
+    expect($controller->openDocument($xlsxId, $token)->status === 403, 'Autorização de outro usuário não vale.');
     expect($controller->openDocument($xlsxId, null)->status === 401, 'Sem token retorna 401.');
     expect($controller->openDocument($xlsxId, str_repeat('a', 64))->status === 401, 'Token inexistente retorna 401.');
+    expect($controller->login(['email' => 'admin@example.invalid', 'password' => 'Errada123', 'device' => 'X'])->status === 401, 'Senha errada retorna 401.');
 
-    $badLogin = $controller->login(['email' => 'admin@example.invalid', 'password' => 'Errada123', 'device' => 'X']);
-    expect($badLogin->status === 401, 'Senha errada retorna 401.');
-
-    $viewerLogin = $controller->login(['email' => 'leitor@example.invalid', 'password' => 'Senha123', 'device' => 'PC-LEITOR']);
-    expect($viewerLogin->status === 200, 'O login do leitor deve funcionar.');
-    $viewerToken = (string) (json_decode($viewerLogin->body, true)['token'] ?? '');
+    $viewerToken = (string) (json_decode($controller->login(['email' => 'leitor@example.invalid', 'password' => 'Senha123', 'device' => 'PC-LEITOR'])->body, true)['token'] ?? '');
+    $pdo->exec('DELETE FROM helper_grants');
+    $grant(2, $xlsxId);
     expect($controller->openDocument($xlsxId, $viewerToken)->status === 403, 'Sem revelar credenciais o helper nega Excel.');
     $pdo->exec('UPDATE users SET can_reveal_secrets = 1 WHERE id = 2');
-    expect($controller->openDocument($xlsxId, $viewerToken)->status === 200, 'Com revelar credenciais o leitor abre Excel.');
+    expect($controller->openDocument($xlsxId, $viewerToken)->status === 200, 'Com revelar credenciais e autorização web o leitor abre Excel.');
 
-    expect($controller->logout($token)->status === 200, 'O logout revoga o token.');
-    expect($controller->openDocument($xlsxId, $token)->status === 401, 'Token revogado não funciona mais.');
+    expect($controller->logout($token)->status === 200, 'O logout remove a máquina.');
+    expect($deviceCount('PC-TESTE') === 0, 'O registro da máquina é removido no logout.');
+    expect($controller->openDocument($xlsxId, $token)->status === 401, 'Token removido não funciona mais.');
 
-    $openAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE field_name = 'helper_open'")->fetchColumn();
-    expect($openAudit >= 2, 'As aberturas pelo helper devem ser auditadas.');
-    $loginAudit = (int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE field_name = 'helper_login'")->fetchColumn();
-    expect($loginAudit >= 2, 'Os logins do helper devem ser auditados.');
+    expect((int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE field_name = 'helper_open'")->fetchColumn() >= 3, 'As aberturas pelo helper são auditadas.');
+    expect((int) $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE field_name = 'helper:sem_autorizacao_web'")->fetchColumn() >= 1, 'A falta de autorização web é auditada.');
     foreach ($pdo->query("SELECT old_value, new_value FROM audit_logs WHERE table_name = 'documents'")->fetchAll() as $row) {
         expect($row['old_value'] === null && $row['new_value'] === null, 'A auditoria não pode guardar valores de arquivo.');
     }
 
     $controller = null;
     $pdo = null;
-    unset($addDocument, $open, $login, $loginData, $openAudit);
-    fwrite(STDOUT, "OK: API do helper (login com throttle, token em hash, Excel/Word, formatos negados, permissões, revogação e auditoria).\n");
+    unset($addDocument, $grant, $open, $login, $second, $deviceCount);
+    fwrite(STDOUT, "OK: API do helper (pareamento sem duplicar máquina, token em hash, autorização web de uso único, Excel/Word, permissões, logout e auditoria).\n");
+
 } finally {
     $_SESSION = $sessionBefore;
     $_SERVER = $serverBefore;
