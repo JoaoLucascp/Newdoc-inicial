@@ -1,6 +1,6 @@
 <?php
 
-use NewDoc\\Csrf;
+use NewDoc\Csrf;
 
 $title = 'Documentos';
 $active = 'documents';
