@@ -1,0 +1,9 @@
+.document-name-cell { display: flex; align-items: center; gap: 10px; min-width: 180px; }
+.document-name-cell > span { display: grid; min-width: 0; }
+.document-select-checkbox { flex: 0 0 auto; width: 16px; height: 16px; accent-color: var(--blue); cursor: pointer; }
+.document-delete-toggle { border: 1px solid #f0dadd; color: #b9414d; background: #fff8f8; }
+.document-delete-toggle:hover { color: #9f2633; background: #fff0f1; }
+.document-delete-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 17px; border-bottom: 1px solid #f0dadd; background: #fff8f8; color: #59667b; font-size: 12px; }
+.document-delete-toolbar > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.document-delete-toolbar strong { color: #a8323e; }
+.document-delete-toolbar[hidden] { display: none !important; }
