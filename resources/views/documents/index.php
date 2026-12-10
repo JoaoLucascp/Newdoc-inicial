@@ -7,7 +7,7 @@ $active = 'documents';
 $statusLabels = ['pendente' => 'Pendente', 'em_analise' => 'Em análise', 'validado' => 'Validado', 'historico' => 'Histórico', 'descartado' => 'Descartado'];
 ?>
 <div class="page-heading">
-    <div><a class="back-link" href="/empresas">← Voltar para empresas</a><span class="eyebrow">ACERVO DE ORIGINAIS · EMPRESA</span><h1>Documentos</h1>
+    <div><a class="back-link" href="/empresas">← Voltar para empresas</a><h1>Documentos</h1>
         <p class="page-subtitle">Arquivos vinculados a <?= h($companyName) ?>. Nenhum dado é importado automaticamente.</p></div>
     <?php if ($canManage): ?><a class="button button-primary" href="/documentos/novo?company_id=<?= h($companyId) ?>"><span class="button-plus">+</span> Registrar documento</a><?php endif; ?>
 </div>
@@ -41,8 +41,7 @@ $statusLabels = ['pendente' => 'Pendente', 'em_analise' => 'Em análise', 'valid
             </div>
         </div>
     <?php endif; ?>
-    <div class="list-meta"><span><strong><?= h($total) ?></strong> <?= $total === 1 ? 'documento' : 'documentos' ?> · <?= h($companyName) ?></span>
-        <span>O status “Validado” não importa o conteúdo.</span></div>
+    <div class="list-meta"><span><strong><?= h($total) ?></strong> <?= $total === 1 ? 'documento' : 'documentos' ?> · <?= h($companyName) ?></span></div>
     <?php if ($documents === []): ?>
         <div class="empty-state compact-empty"><span class="empty-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg></span>
             <strong>Nenhum documento vinculado</strong><p>Registre um documento original para esta empresa. Ele será armazenado criptografado e ficará pendente para revisão.</p>
@@ -65,9 +64,11 @@ $statusLabels = ['pendente' => 'Pendente', 'em_analise' => 'Em análise', 'valid
                         <?php if (!\NewDoc\DocumentFileTypes::isAllowed($fileExtension)): ?><small>Formato não suportado para abrir ou baixar.</small>
                         <?php elseif (\NewDoc\DocumentFileTypes::requiresSecretsPermission($fileExtension) && !\NewDoc\Auth::canRevealSecrets()): ?><small>Requer a permissão de revelar credenciais.</small>
                         <?php else: ?>
-                            <?php if (\NewDoc\DocumentFileTypes::opensInBrowser($fileExtension)): ?><a class="button button-quiet" href="/documentos/<?= h($document['id']) ?>/abrir" target="_blank" rel="noopener">Abrir</a><?php endif; ?>
-                            <a class="button button-secondary" href="/documentos/<?= h($document['id']) ?>/baixar">Baixar</a>
-                            <?php if (in_array($fileExtension, ['xlsx', 'xls', 'docx', 'doc'], true)): ?><form action="/documentos/<?= h($document['id']) ?>/aplicativo" method="post" class="inline-status-form" data-helper-launch><input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>"><button class="button button-quiet" type="submit">Abrir no aplicativo</button></form><?php endif; ?>
+                            <div class="document-file-actions">
+                                <?php if (\NewDoc\DocumentFileTypes::opensInBrowser($fileExtension)): ?><a class="button button-quiet" href="/documentos/<?= h($document['id']) ?>/abrir" target="_blank" rel="noopener">Abrir</a><?php endif; ?>
+                                <a class="button button-secondary" href="/documentos/<?= h($document['id']) ?>/baixar">Baixar</a>
+                                <?php if (in_array($fileExtension, ['xlsx', 'xls', 'docx', 'doc'], true)): ?><form action="/documentos/<?= h($document['id']) ?>/aplicativo" method="post" class="inline-status-form" data-helper-launch><input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>"><button class="button button-quiet" type="submit">Abrir no aplicativo</button></form><?php endif; ?>
+                            </div>
                             <?php $openHint = \NewDoc\DocumentFileTypes::openHint($fileExtension); ?>
                             <?php if ($openHint !== ''): ?><small><?= h($openHint) ?></small><?php endif; ?>
                         <?php endif; ?></td>
