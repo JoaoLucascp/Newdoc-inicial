@@ -17,9 +17,8 @@ if (!mkdir($workspace, 0700, true)) {
     throw new RuntimeException('Não foi possível criar o diretório temporário de teste.');
 }
 $databasePath = $workspace . DIRECTORY_SEPARATOR . 'test.sqlite';
-$storageDirectory = NEWDOC_ROOT . '/storage/documents';
-$storageDirectoryExisted = is_dir($storageDirectory);
-if (!is_dir($storageDirectory) && !mkdir($storageDirectory, 0700, true) && !is_dir($storageDirectory)) {
+$storageDirectory = $workspace . DIRECTORY_SEPARATOR . 'documents';
+if (!mkdir($storageDirectory, 0700, true) && !is_dir($storageDirectory)) {
     throw new RuntimeException('Não foi possível preparar o armazenamento de teste.');
 }
 $createdFiles = [];
@@ -64,7 +63,7 @@ try {
 
     $current = $createDocument(1, 'empresa-atual.pdf');
     $other = $createDocument(2, 'outra-empresa.pdf');
-    $controller = new DocumentController($pdo);
+    $controller = new DocumentController($pdo, $storageDirectory);
     $matrix = Permissions::emptyMatrix();
     $matrix['documents']['view'] = true;
     $_SESSION = ['user' => ['id' => 1, 'name' => 'Usuário documentos', 'role' => 'technician', 'permissions' => $matrix]];
@@ -149,9 +148,6 @@ try {
         if (is_file($path)) unlink($path);
     }
     if (is_dir($workspace)) rmdir($workspace);
-    if (!$storageDirectoryExisted && is_dir($storageDirectory) && (glob($storageDirectory . DIRECTORY_SEPARATOR . '*') ?: []) === []) {
-        rmdir($storageDirectory);
-    }
     $_SESSION = $sessionBefore;
     $_SERVER = $serverBefore;
 }
