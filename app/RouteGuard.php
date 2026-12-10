@@ -38,6 +38,7 @@ final class RouteGuard
         ['POST', '#^/newvoz/[1-9][0-9]*$#', 'newvoz', ['edit']],
         ['POST', '#^/credenciais/newsic_[a-z_]+/[1-9][0-9]*/revelar$#', 'newsic', ['view']],
         ['POST', '#^/credenciais/newbot_[a-z_]+/[1-9][0-9]*/revelar$#', 'newbot', ['view']],
+        ['POST', '#^/documentos/excluir$#', 'documents', ['delete']],
         ['GET', '#^/documentos/novo$#', 'documents', ['add']],
         ['POST', '#^/documentos$#', 'documents', ['add']],
         ['GET', '#^/documentos/[1-9][0-9]*/abrir$#', 'documents', ['view']],
