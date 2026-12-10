@@ -22,7 +22,7 @@ final class DocumentController
     private const STATUSES = ['pendente', 'em_analise', 'validado', 'historico', 'descartado'];
     // Formatos aceitos e tipos de conteúdo: ver NewDoc\DocumentFileTypes.
 
-    public function __construct(private readonly PDO $pdo)
+    public function __construct(private readonly PDO $pdo, private readonly ?string $storageDirectory = null)
     {
     }
 
@@ -134,7 +134,7 @@ final class DocumentController
             $documents[] = $document;
         }
 
-        $storageDirectory = NEWDOC_ROOT . '/storage/documents';
+        $storageDirectory = $this->storageDirectory ?? (NEWDOC_ROOT . '/storage/documents');
         if (is_link($storageDirectory)) {
             return View::render('errors/400', [], 400);
         }
