@@ -59,6 +59,13 @@ final class DocumentFileController
             'expires_at' => date('Y-m-d H:i:s', $now + 60),
         ]);
 
+        if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'fetch') {
+            return new Response(200, (string) json_encode([
+                'target' => 'newdoc://open/' . $id,
+                'filename' => (string) $document['original_filename'],
+            ], JSON_UNESCAPED_UNICODE), ['Content-Type' => 'application/json; charset=UTF-8', 'Cache-Control' => 'no-store']);
+        }
+
         return View::render('documents/helper_launch', [
             'documentId' => $id,
             'filename' => (string) $document['original_filename'],
