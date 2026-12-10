@@ -102,6 +102,7 @@ function testMigrationsAndCompanies(PDO $pdo, string $now): array
         '007_user_permissions.sql',
         '008_audit_access_denied.sql',
         '009_newvoz_lines.sql',
+        '011_device_tokens.sql',
     ];
 
     expect(
@@ -392,6 +393,7 @@ try {
         'newsic_record_grid_js.php',
         'document_files.php',
         'newvoz_lines.php',
+        'helper_api.php',
     ];
 
     foreach ($suites as $suite) {

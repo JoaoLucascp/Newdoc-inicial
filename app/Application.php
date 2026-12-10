@@ -9,6 +9,7 @@ use NewDoc\Controllers\AuthController;
 use NewDoc\Controllers\CompanyController;
 use NewDoc\Controllers\CredentialController;
 use NewDoc\Controllers\DashboardController;
+use NewDoc\Controllers\HelperApiController;
 use NewDoc\Controllers\DocumentController;
 use NewDoc\Controllers\DocumentFileController;
 use NewDoc\Controllers\NewbotController;
@@ -28,6 +29,9 @@ final class Application
         $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
         $path = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
 
+        if (str_starts_with($path, '/api/helper/')) {
+            return (new HelperApiController($this->pdo))->handle($method, $path);
+        }
         if ($method === 'POST' && !Csrf::verify($_POST['_csrf'] ?? null)) {
             return View::render('errors/419', [], 419);
         }
