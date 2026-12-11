@@ -166,6 +166,7 @@ try {
                  \'LEGACY_SECRET_OLD\', \'LEGACY_SECRET_NEW\', 0, 1, \'2099-12-30 10:00:00\')'
     );
     $legacySensitive->execute();
+    $_SESSION['user']['role'] = 'technician';
     $assert($search('api_token') === 0, 'campo sensível legado não pode ser pesquisado');
     $legacyAuditHtml = $page(['company_id' => '1']);
     $assert(
