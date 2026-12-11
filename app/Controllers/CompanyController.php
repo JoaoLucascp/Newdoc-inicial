@@ -189,6 +189,15 @@ final class CompanyController
             );
             $auditStatement->execute(['company_id' => $id]);
             $auditEvents = $auditStatement->fetchAll();
+            foreach ($auditEvents as &$auditEvent) {
+                if ((int) $auditEvent['sensitive_field'] === 1 || Audit::isSensitiveField(is_string($auditEvent['field_name'] ?? null) ? $auditEvent['field_name'] : null)) {
+                    $auditEvent['old_value'] = null;
+                    $auditEvent['new_value'] = null;
+                    $auditEvent['field_name'] = null;
+                    $auditEvent['sensitive_field'] = 1;
+                }
+            }
+            unset($auditEvent);
         }
 
         return View::render('companies/show', [
