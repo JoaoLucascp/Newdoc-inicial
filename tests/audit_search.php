@@ -60,7 +60,7 @@ try {
     for ($i = 1; $i <= 2; $i++) {
         Audit::record($pdo, 'criacao', 'newsic_trunks', $i, 'record', 2);
     }
-    Audit::record($pdo, 'alteracao', 'newbot_integrations', 1, 'password', 1, true);
+    Audit::record($pdo, 'alteracao', 'newbot_integrations', 1, 'password', 1, false, 'senha antiga', 'senha nova');
     $_SESSION['user']['id'] = 1;
     $pdo->exec("UPDATE audit_logs SET created_at = '2026-01-01 12:00:00' WHERE id BETWEEN 1 AND 4");
     $pdo->exec("UPDATE audit_logs SET created_at = '2026-01-02 00:00:00' WHERE id BETWEEN 5 AND 8");
@@ -95,6 +95,13 @@ try {
     $assert($search('authentication_succeeded') === 1, 'valor da coluna Campo');
     $assert($search('channel_name') === 3, 'campo comum');
     $assert($search('password') === 0, 'nome de campo sensível não é pesquisável');
+    $sensitiveValues = $pdo->query("SELECT old_value, new_value, sensitive_field FROM audit_logs WHERE table_name = 'newbot_integrations'")->fetch();
+    $assert(
+        $sensitiveValues['old_value'] === null
+        && $sensitiveValues['new_value'] === null
+        && (int) $sensitiveValues['sensitive_field'] === 1,
+        'Audit força a ocultação de campos sensíveis mesmo sem flag explícita'
+    );
     $assert($search('sensível') === 1 && $search('sensivel') === 1, 'rótulo de campo sensível');
     $assert($search('alteração') === 4 && $search('alteracao') === 4 && $search('ALTERAÇÃO') === 4, 'ação com e sem acento');
     $assert($search('criação') === 2, 'ação criação');
