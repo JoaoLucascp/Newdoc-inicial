@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 require dirname(__DIR__) . '/bootstrap.php';
 
-foreach (['Config', 'Auth', 'Audit', 'Flash', 'Response', 'View', 'Csrf', 'CredentialCipher', 'MigrationRunner'] as $class) {
+foreach (['Config', 'Auth', 'Audit', 'Flash', 'Response', 'View', 'Csrf', 'CredentialCipher', 'MigrationRunner', 'RouteGuard'] as $class) {
     $file = dirname(__DIR__) . '/app/' . $class . '.php';
     if (is_file($file)) {
         require_once $file;
     }
 }
 require_once dirname(__DIR__) . '/app/Controllers/AuditController.php';
+require_once dirname(__DIR__) . '/app/Controllers/CompanyController.php';
 
 use NewDoc\Audit;
 use NewDoc\Controllers\AuditController;
+use NewDoc\Controllers\CompanyController;
+use NewDoc\RouteGuard;
 
 $assert = static function (bool $ok, string $label): void {
     if (!$ok) {
@@ -31,12 +34,13 @@ try {
     ]);
     $pdo->exec('PRAGMA foreign_keys = ON');
     $pdo->exec('CREATE TABLE schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');
-    foreach (['001_initial_schema.sql', '002_newsic_schema.sql', '003_newbot_schema.sql', '004_newbot_management.sql'] as $migration) {
+    foreach (['001_initial_schema.sql', '002_newsic_schema.sql', '003_newbot_schema.sql', '004_newbot_management.sql', '008_audit_access_denied.sql'] as $migration) {
         $pdo->exec((string) file_get_contents(dirname(__DIR__) . '/database/migrations/' . $migration));
         $pdo->prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)')->execute([$migration, $at]);
     }
     $pdo->exec("INSERT INTO users (id, name, email, password_hash, role, created_at, updated_at) VALUES (1, 'Teste', 'teste@example.invalid', 'hash-ficticio', 'technician', '$at', '$at'), (2, 'Maria Souza', 'maria@example.invalid', 'hash-ficticio', 'technician', '$at', '$at')");
     $pdo->exec("INSERT INTO companies (id, name, created_at, updated_at) VALUES (1, 'Newtel Soluções', '$at', '$at'), (2, 'Outra Empresa', '$at', '$at'), (3, 'Cem%Por_Cento', '$at', '$at')");
+    $pdo->exec('CREATE TABLE newvoz_lines (id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL, status TEXT NOT NULL)');
     for ($i = 1; $i <= 3; $i++) {
         Audit::record($pdo, 'alteracao', 'newbot_channels', $i, 'channel_name', 1);
     }
@@ -48,6 +52,8 @@ try {
     }
     Audit::record($pdo, 'alteracao', 'newbot_integrations', 1, 'password', 1, true);
     $_SESSION['user']['id'] = 1;
+    $pdo->exec("UPDATE audit_logs SET created_at = '2026-01-01 12:00:00' WHERE id BETWEEN 1 AND 4");
+    $pdo->exec("UPDATE audit_logs SET created_at = '2026-01-02 00:00:00' WHERE id BETWEEN 5 AND 8");
 
     $controller = new AuditController($pdo);
     $page = static function (array $query) use ($controller): string {
@@ -60,7 +66,16 @@ try {
 
     $html = $page([]);
     $assert($total($html) === 8, 'sem busca lista todos os eventos');
-    $assert(substr_count($html, '<input type="search"') === 1 && !str_contains($html, '<select') && !str_contains($html, 'name="table"'), 'um único campo de busca');
+    $assert(
+        substr_count($html, '<input type="search"') === 1
+        && str_contains($html, 'name="user_id"')
+        && str_contains($html, 'name="company_id"')
+        && str_contains($html, 'name="table_name"')
+        && str_contains($html, 'name="action"')
+        && str_contains($html, 'name="date_from"')
+        && str_contains($html, 'name="date_to"'),
+        'filtros estruturados por usuário, empresa, tabela, ação e período'
+    );
     $assert(str_contains($html, 'Alteração') && str_contains($html, 'Criação') && !str_contains($html, 'Alteracao'), 'rótulos de ação com acento');
 
     $assert($search('Newtel') === 4, 'empresa');
@@ -81,6 +96,32 @@ try {
     $assert($search('maria newtel') === 1, 'usuário e empresa');
     $assert($search('newtel criação') === 0, 'palavras sem evento em comum');
 
+
+    $assert($total($page(['user_id' => '2'])) === 3, 'filtro independente por usuário');
+    $assert($total($page(['company_id' => '1'])) === 4, 'filtro independente por empresa');
+    $assert($total($page(['table_name' => 'newbot_channels'])) === 3, 'filtro independente por tabela');
+    $assert($total($page(['action' => 'alteracao'])) === 4, 'filtro independente por ação');
+    $assert($total($page(['date_from' => '2026-01-02'])) === 4, 'data inicial inclusiva');
+    $assert($total($page(['date_to' => '2026-01-01'])) === 4, 'data final inclusiva');
+    $assert($total($page(['date_from' => '2026-01-01', 'date_to' => '2026-01-02'])) === 8, 'intervalo de datas inclusivo');
+    $assert($total($page(['user_id' => '2', 'company_id' => '1', 'action' => 'alteracao'])) === 1, 'combinação de filtros independentes');
+    $assert($total($page(['table_name' => 'audit_logs; DROP TABLE users'])) === 8, 'nome de tabela inválido é ignorado');
+    $assert($total($page(['date_from' => '2026-02-31'])) === 8, 'data inválida é ignorada');
+    $assert($total($page(['user_id' => ['2']])) === 8, 'ID em formato inválido é ignorado');
+
+    $html = $page(['company_id' => '1']);
+    $assert(str_contains($html, 'Campo sensível alterado') && !str_contains($html, 'password'), 'campo sensível é rotulado sem revelar seu nome');
+    $assert(!str_contains($html, 'old_value') && !str_contains($html, 'new_value'), 'valores anteriores e novos não são renderizados');
+
+    $assert(RouteGuard::requirement('POST', '/auditoria/1/excluir') === ['audit', ['view']]
+        && RouteGuard::requirement('DELETE', '/auditoria/1') === ['audit', ['view']],
+        'rotas sob auditoria exigem permissão de visualização');
+    $auditMethods = array_map(
+        static fn (ReflectionMethod $method): string => $method->getName(),
+        (new ReflectionClass(AuditController::class))->getMethods(ReflectionMethod::IS_PUBLIC)
+    );
+    $assert(!in_array('update', $auditMethods, true) && !in_array('delete', $auditMethods, true), 'controller não oferece edição ou exclusão de logs');
+
     $html = $page(['q' => 'EmpresaInexistente']);
     $assert($total($html) === 0 && str_contains($html, 'Nenhum evento encontrado') && str_contains($html, 'corresponde à busca'), 'texto inexistente mostra lista vazia');
 
@@ -99,7 +140,18 @@ try {
     $_SESSION['user']['role'] = 'viewer';
     $assert($controller->index()->status === 403, 'viewer não acessa a auditoria');
 
-    echo "OK: busca única da auditoria por usuário, ação, registro, campo e empresa, com palavras combinadas, curingas literais, campo sensível protegido e paginação.\n";
+    $_SESSION['user']['role'] = 'technician';
+    $companyResponse = (new CompanyController($pdo))->show(1);
+    $assert(
+        $companyResponse->status === 200
+        && str_contains($companyResponse->body, 'Histórico de alterações')
+        && str_contains($companyResponse->body, 'Campo sensível alterado')
+        && !str_contains($companyResponse->body, 'old_value')
+        && !str_contains($companyResponse->body, 'new_value'),
+        'ficha da empresa exibe histórico recente sem valores sensíveis'
+    );
+
+    echo "OK: filtros por usuário, empresa, tabela, ação e período; histórico por empresa; proteção de campos sensíveis; acesso somente leitura e paginação.\n";
 } finally {
     $_SESSION = $previousSession;
     $_GET = $previousGet;
