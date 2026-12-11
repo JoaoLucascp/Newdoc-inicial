@@ -59,7 +59,7 @@ try {
     $assert(!is_file($backups[0] . '.partial'), 'nenhum arquivo parcial permanece');
     $backupBytes = file_get_contents($backups[0]);
     $assert(is_string($backupBytes) && !str_contains($backupBytes, $key), 'o arquivo de backup não contém a chave de criptografia');
-    if (DIRECTORY_SEPARATOR !== '\\\\') {
+    if (DIRECTORY_SEPARATOR !== chr(92)) {
         $fileMode = fileperms($backups[0]);
         $directoryMode = fileperms($backupDirectory);
         $assert(($fileMode & 0077) === 0, 'arquivo de backup sem permissões para grupo/outros');
