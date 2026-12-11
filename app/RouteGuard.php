@@ -46,7 +46,8 @@ final class RouteGuard
         ['POST', '#^/documentos/[1-9][0-9]*/aplicativo$#', 'documents', ['view']],
         ['POST', '#^/documentos/[1-9][0-9]*/status$#', 'documents', ['edit']],
         ['GET', '#^/documentos$#', 'documents', ['view']],
-        ['GET', '#^/auditoria$#', 'audit', ['view']],
+        // Auditoria é somente leitura: qualquer rota sob /auditoria exige view e não há handlers de escrita.
+        ['ANY', '#^/auditoria(?:/.*)?$#', 'audit', ['view']],
     ];
 
     /** @return array{0: string, 1: list<string>}|null módulo e ações aceitas pela primeira regra que casa */

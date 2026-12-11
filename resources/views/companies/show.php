@@ -3,6 +3,11 @@
 $title = $company['name'];
 $active = 'companies';
 $statusLabels = ['ativo' => 'Ativo', 'inativo' => 'Inativo', 'inexistente' => 'Sem contrato'];
+$auditActionLabels = [
+    'criacao' => 'Criação', 'alteracao' => 'Alteração', 'exclusao' => 'Exclusão',
+    'consulta' => 'Consulta', 'importacao' => 'Importação', 'login' => 'Login',
+    'logout' => 'Logout', 'acesso_negado' => 'Acesso negado',
+];
 $newsicStatus = null;
 foreach ($newsicInstances as $newsicInstance) {
     if ($newsicInstance['status'] === 'ativo') {
@@ -21,10 +26,10 @@ foreach ($newsicInstances as $newsicInstance) {
         <?php if ($canManage): ?><a class="button button-secondary" href="/empresas/<?= h($company['id']) ?>/editar">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 4 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16z"/></svg> Editar empresa
         </a><?php endif; ?>
-        <a class="button button-secondary" href="/auditoria?<?= http_build_query(['q' => $company['name']]) ?>">
+        <?php if ($canViewAudit): ?><a class="button button-secondary" href="/auditoria?<?= h(http_build_query(['company_id' => $company['id']])) ?>">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             Ver auditoria
-        </a>
+        </a><?php endif; ?>
     </div>
 </div>
 <div class="detail-grid">
@@ -72,6 +77,31 @@ foreach ($newsicInstances as $newsicInstance) {
                 </div>
             </div>
         </section>
+        <?php if ($canViewAudit): ?>
+        <section class="panel side-card">
+            <div class="panel-heading">
+                <div><h2>Histórico de alterações</h2><p>Últimos eventos desta empresa</p></div>
+                <a class="text-link" href="/auditoria?<?= h(http_build_query(['company_id' => $company['id']])) ?>">Ver todos</a>
+            </div>
+            <?php if ($auditEvents === []): ?><div class="empty-inline">Nenhum evento registrado.</div>
+            <?php else: ?><div class="audit-history-list">
+                <?php foreach ($auditEvents as $event): ?>
+                <div class="audit-history-item">
+                    <div><strong><?= h($auditActionLabels[$event['action']] ?? ucfirst($event['action'])) ?></strong>
+                        <span><?= h($event['table_name']) ?><?= $event['record_id'] ? ' · #' . h($event['record_id']) : '' ?></span>
+                        <?php if ($event['sensitive_field']): ?><small>Campo sensível alterado</small>
+                        <?php elseif ($event['old_value'] !== null || $event['new_value'] !== null): ?>
+                            <small><?= h($event['old_value'] ?? '—') ?> → <?= h($event['new_value'] ?? '—') ?></small>
+                        <?php else: ?><small><?= h($event['field_name'] ?? 'Registro') ?></small><?php endif; ?>
+                    </div>
+                    <div class="audit-history-meta"><span><?= h($event['user_name'] ?? 'Sistema') ?></span>
+                        <time datetime="<?= h($event['created_at']) ?>"><?= h(date('d/m/Y H:i', strtotime($event['created_at']))) ?></time>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div><?php endif; ?>
+        </section>
+        <?php endif; ?>
         <section class="panel side-card">
             <div class="panel-heading"><div><h2>Documentos</h2><p>Arquivos de origem vinculados</p></div><span><?php if (\NewDoc\Auth::can('documents', 'add')): ?><a class="text-link" href="/documentos/novo?company_id=<?= h($company['id']) ?>">Anexar</a> · <?php endif; ?><a class="text-link" href="/documentos?company_id=<?= h($company['id']) ?>">Ver todos</a></span></div>
             <?php if ($documents === []): ?><div class="empty-inline">Nenhum documento vinculado.</div>
