@@ -22,12 +22,12 @@ try {
     }
     $includeDocuments = !in_array('--database-only', $arguments, true);
 
-    $databasePath = NewDoc\\Database::path();
+    $databasePath = NewDoc\Database::path();
     if (!is_file($databasePath) || filesize($databasePath) === 0) {
         throw new RuntimeException('Banco SQLite não encontrado ou vazio.');
     }
 
-    $configuredBackupPath = NewDoc\\Config::get('BACKUP_PATH', 'storage/backups');
+    $configuredBackupPath = NewDoc\Config::get('BACKUP_PATH', 'storage/backups');
     if ($configuredBackupPath === null || $configuredBackupPath === '') {
         throw new RuntimeException('BACKUP_PATH não foi configurado.');
     }
@@ -45,7 +45,7 @@ try {
     $destination = $backupDirectory . DIRECTORY_SEPARATOR . $filename;
     $temporaryDatabase = $destination . '.partial';
 
-    $pdo = NewDoc\\Database::connection();
+    $pdo = NewDoc\Database::connection();
     $pdo->exec('VACUUM INTO ' . $pdo->quote($temporaryDatabase));
 
     if (!is_file($temporaryDatabase) || filesize($temporaryDatabase) === 0) {
