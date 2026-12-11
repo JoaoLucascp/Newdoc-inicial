@@ -173,12 +173,30 @@ final class CompanyController
         $newvozStatement->execute(['company_id' => $id]);
         Audit::record($this->pdo, 'consulta', 'companies', $id, null, $id);
 
+        $auditEvents = [];
+        $canViewAudit = Auth::can('audit', 'view');
+        if ($canViewAudit) {
+            $auditStatement = $this->pdo->prepare(
+                'SELECT a.id, a.action, a.table_name, a.record_id, a.field_name,
+                        a.sensitive_field, a.created_at, u.name AS user_name
+                 FROM audit_logs a
+                 LEFT JOIN users u ON u.id = a.user_id
+                 WHERE a.company_id = :company_id
+                 ORDER BY a.created_at DESC, a.id DESC
+                 LIMIT 8'
+            );
+            $auditStatement->execute(['company_id' => $id]);
+            $auditEvents = $auditStatement->fetchAll();
+        }
+
         return View::render('companies/show', [
             'company' => $company,
             'documents' => $documentsStatement->fetchAll(),
             'newsicInstances' => $newsicStatement->fetchAll(),
             'newbotActive' => $newbotStatement->fetchColumn() !== false,
             'newvozActive' => (int) $newvozStatement->fetchColumn() > 0,
+            'auditEvents' => $auditEvents,
+            'canViewAudit' => $canViewAudit,
             'canManage' => Auth::canWrite('companies'),
         ]);
     }
