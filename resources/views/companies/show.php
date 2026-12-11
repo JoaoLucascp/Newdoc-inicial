@@ -89,7 +89,10 @@ foreach ($newsicInstances as $newsicInstance) {
                 <div class="audit-history-item">
                     <div><strong><?= h($auditActionLabels[$event['action']] ?? ucfirst($event['action'])) ?></strong>
                         <span><?= h($event['table_name']) ?><?= $event['record_id'] ? ' · #' . h($event['record_id']) : '' ?></span>
-                        <small><?= h($event['sensitive_field'] ? 'Campo sensível alterado' : ($event['field_name'] ?? 'Registro')) ?></small>
+                        <?php if ($event['sensitive_field']): ?><small>Campo sensível alterado</small>
+                        <?php elseif ($event['old_value'] !== null || $event['new_value'] !== null): ?>
+                            <small><?= h($event['old_value'] ?? '—') ?> → <?= h($event['new_value'] ?? '—') ?></small>
+                        <?php else: ?><small><?= h($event['field_name'] ?? 'Registro') ?></small><?php endif; ?>
                     </div>
                     <div class="audit-history-meta"><span><?= h($event['user_name'] ?? 'Sistema') ?></span>
                         <time datetime="<?= h($event['created_at']) ?>"><?= h(date('d/m/Y H:i', strtotime($event['created_at']))) ?></time>
