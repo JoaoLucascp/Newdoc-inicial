@@ -379,6 +379,7 @@ try {
         'newbot_instance_fields.php',
         'newbot_create_children.php',
         'newbot_create_page.php',
+        'backup.php',
         'audit_search.php',
         'settings_page.php',
         'user_management.php',
