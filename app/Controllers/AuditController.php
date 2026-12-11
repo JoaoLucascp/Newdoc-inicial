@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NewDoc\Controllers;
 
 use DateTimeImmutable;
+use NewDoc\Audit;
 use NewDoc\Auth;
 use NewDoc\Response;
 use NewDoc\View;
