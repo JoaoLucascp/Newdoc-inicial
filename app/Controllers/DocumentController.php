@@ -22,35 +22,35 @@ final class DocumentController
     private const STATUSES = ['pendente', 'em_analise', 'validado', 'historico', 'descartado'];
     // Formatos aceitos e tipos de conteúdo: ver NewDoc\DocumentFileTypes.
 
-    public function __construct(private readonly PDO $pdo)
+    public function __construct(private readonly PDO $pdo, private readonly ?string $storageDirectory = null)
     {
     }
 
     public function index(): Response
     {
+        $companyIdValue = $_GET['company_id'] ?? null;
+        if (!is_string($companyIdValue) || !ctype_digit($companyIdValue) || (int) $companyIdValue < 1) {
+            return Response::redirect('/empresas');
+        }
+        $companyId = (int) $companyIdValue;
+        $companyStatement = $this->pdo->prepare('SELECT name FROM companies WHERE id = :id');
+        $companyStatement->execute(['id' => $companyId]);
+        $companyName = $companyStatement->fetchColumn();
+        if ($companyName === false) {
+            return View::render('errors/404', [], 404);
+        }
+
         $status = (string) ($_GET['status'] ?? '');
-        $type = (string) ($_GET['type'] ?? '');
         if (!in_array($status, self::STATUSES, true)) {
             $status = '';
         }
-        if (!in_array($type, self::TYPES, true)) {
-            $type = '';
-        }
-        $where = [];
-        $parameters = [];
+        $where = ['d.company_id = :company_id'];
+        $parameters = ['company_id' => $companyId];
         if ($status !== '') {
             $where[] = 'd.source_status = :status';
             $parameters['status'] = $status;
         }
-        if ($type !== '') {
-            $where[] = 'd.document_type = :type';
-            $parameters['type'] = $type;
-        }
-        if (isset($_GET['company_id']) && ctype_digit((string) $_GET['company_id'])) {
-            $where[] = 'd.company_id = :company_id';
-            $parameters['company_id'] = (int) $_GET['company_id'];
-        }
-        $whereSql = $where === [] ? '' : ' WHERE ' . implode(' AND ', $where);
+        $whereSql = ' WHERE ' . implode(' AND ', $where);
         $count = $this->pdo->prepare('SELECT COUNT(*) FROM documents d' . $whereSql);
         $count->execute($parameters);
         $total = (int) $count->fetchColumn();
@@ -59,28 +59,141 @@ final class DocumentController
         $offset = ($page - 1) * self::PAGE_SIZE;
         $statement = $this->pdo->prepare(
             'SELECT d.id, d.company_id, d.original_filename, d.document_type, d.source_status,
-                    d.is_current, d.file_size_bytes, d.file_hash_sha256, d.created_at, c.name AS company_name
-             FROM documents d LEFT JOIN companies c ON c.id = d.company_id'
+                    d.is_current, d.file_size_bytes, d.file_hash_sha256, d.created_at
+             FROM documents d'
             . $whereSql . '
              ORDER BY d.created_at DESC, d.id DESC
              LIMIT ' . self::PAGE_SIZE . ' OFFSET ' . $offset
         );
         $statement->execute($parameters);
-        $companies = $this->pdo->query('SELECT id, name FROM companies ORDER BY name COLLATE NOCASE, id')->fetchAll();
 
         return View::render('documents/index', [
             'documents' => $statement->fetchAll(),
-            'companies' => $companies,
+            'companyId' => $companyId,
+            'companyName' => (string) $companyName,
             'status' => $status,
-            'type' => $type,
-            'companyId' => (string) ($_GET['company_id'] ?? ''),
             'page' => $page,
             'pages' => $pages,
             'total' => $total,
             'canManage' => Auth::canWrite('documents'),
+            'canDelete' => Auth::can('documents', 'delete'),
             'statuses' => self::STATUSES,
-            'types' => self::TYPES,
         ]);
+    }
+
+    public function deleteSelected(): Response
+    {
+        if (!Auth::can('documents', 'delete')) {
+            return View::render('errors/403', [], 403);
+        }
+
+        $companyId = filter_var($_POST['company_id'] ?? null, FILTER_VALIDATE_INT);
+        $rawIds = $_POST['document_ids'] ?? null;
+        if ($companyId === false || $companyId === null || $companyId < 1
+            || !is_array($rawIds) || $rawIds === [] || count($rawIds) > 100
+        ) {
+            return View::render('errors/400', [], 400);
+        }
+
+        $ids = [];
+        foreach ($rawIds as $rawId) {
+            if (!is_string($rawId) && !is_int($rawId)) {
+                return View::render('errors/400', [], 400);
+            }
+            $id = filter_var((string) $rawId, FILTER_VALIDATE_INT);
+            if ($id === false || $id < 1) {
+                return View::render('errors/400', [], 400);
+            }
+            $ids[$id] = $id;
+        }
+        $ids = array_values($ids);
+        if ($ids === []) {
+            return View::render('errors/400', [], 400);
+        }
+
+        $companyCheck = $this->pdo->prepare('SELECT 1 FROM companies WHERE id = :id');
+        $companyCheck->execute(['id' => $companyId]);
+        if (!$companyCheck->fetchColumn()) {
+            return View::render('errors/404', [], 404);
+        }
+
+        $find = $this->pdo->prepare(
+            'SELECT id, company_id, stored_filename FROM documents WHERE id = :id AND company_id = :company_id'
+        );
+        $documents = [];
+        foreach ($ids as $id) {
+            $find->execute(['id' => $id, 'company_id' => $companyId]);
+            $document = $find->fetch();
+            if (!$document) {
+                return View::render('errors/404', [], 404);
+            }
+            $storedFilename = (string) $document['stored_filename'];
+            if (preg_match('/\A[a-f0-9]{48}\.enc\z/D', $storedFilename) !== 1) {
+                return View::render('errors/400', [], 400);
+            }
+            $documents[] = $document;
+        }
+
+        $storageDirectory = $this->storageDirectory ?? (NEWDOC_ROOT . '/storage/documents');
+        if (is_link($storageDirectory)) {
+            return View::render('errors/400', [], 400);
+        }
+        $realDirectory = realpath($storageDirectory);
+        $quarantined = [];
+
+        $this->pdo->beginTransaction();
+        try {
+            $delete = $this->pdo->prepare('DELETE FROM documents WHERE id = :id AND company_id = :company_id');
+            foreach ($documents as $document) {
+                $id = (int) $document['id'];
+                $storedFilename = (string) $document['stored_filename'];
+                if ($realDirectory !== false) {
+                    $path = $realDirectory . DIRECTORY_SEPARATOR . $storedFilename;
+                    if (is_link($path)) {
+                        throw new RuntimeException('O arquivo armazenado não passou na validação de segurança.');
+                    }
+                    if (is_file($path)) {
+                        $realPath = realpath($path);
+                        if ($realPath === false || !str_starts_with($realPath, $realDirectory . DIRECTORY_SEPARATOR)) {
+                            throw new RuntimeException('O caminho do arquivo armazenado não passou na validação de segurança.');
+                        }
+                        $quarantinePath = $path . '.deleting-' . bin2hex(random_bytes(8));
+                        if (!rename($path, $quarantinePath)) {
+                            throw new RuntimeException('Não foi possível preparar o arquivo para exclusão segura.');
+                        }
+                        $quarantined[] = [$quarantinePath, $path, $id];
+                    }
+                }
+
+                $delete->execute(['id' => $id, 'company_id' => $companyId]);
+                if ($delete->rowCount() !== 1) {
+                    throw new RuntimeException('O documento selecionado não pôde ser removido.');
+                }
+                Audit::record($this->pdo, 'exclusao', 'documents', $id, 'record', (int) $companyId);
+            }
+            $this->pdo->commit();
+        } catch (\Throwable $exception) {
+            if ($this->pdo->inTransaction()) {
+                $this->pdo->rollBack();
+            }
+            foreach (array_reverse($quarantined) as [$quarantinePath, $originalPath]) {
+                if (is_file($quarantinePath) && !file_exists($originalPath)) {
+                    @rename($quarantinePath, $originalPath);
+                }
+            }
+            throw $exception;
+        }
+
+        foreach ($quarantined as [$quarantinePath, $originalPath, $id]) {
+            if (is_file($quarantinePath) && !@unlink($quarantinePath)) {
+                error_log('NewDOC: falha ao remover arquivo criptografado após exclusão do documento #' . $id . '.');
+            }
+        }
+
+        $count = count($documents);
+        Flash::success($count . ($count === 1 ? ' documento excluído.' : ' documentos excluídos.'));
+
+        return Response::redirect('/documentos?company_id=' . $companyId);
     }
 
     public function create(): Response
@@ -279,7 +392,7 @@ final class DocumentController
 
         Flash::success('Documento registrado e armazenado criptografado, sem importação de dados.');
 
-        return Response::redirect('/documentos');
+        return Response::redirect($companyId !== null && $companyId !== false ? '/documentos?company_id=' . (int) $companyId : '/empresas');
     }
 
     public function updateStatus(int $id): Response
@@ -300,6 +413,7 @@ final class DocumentController
             return View::render('errors/404', [], 404);
         }
 
+        $companyId = $document['company_id'] === null ? null : (int) $document['company_id'];
         if ($document['source_status'] !== $status) {
             $this->pdo->beginTransaction();
             try {
@@ -330,7 +444,7 @@ final class DocumentController
             Flash::success('Status do documento atualizado. Nenhum dado foi importado.');
         }
 
-        return Response::redirect('/documentos');
+        return Response::redirect($companyId !== null ? '/documentos?company_id=' . $companyId : '/empresas');
     }
 
     private function uploadError(mixed $file): string

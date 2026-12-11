@@ -255,6 +255,9 @@ final class Application
         if (preg_match('#^/credenciais/([a-z_]+)/([1-9][0-9]*)/revelar$#', $path, $matches) === 1 && $method === 'POST') {
             return (new CredentialController($this->pdo))->reveal($matches[1], (int) $matches[2]);
         }
+        if ($path === '/documentos/excluir' && $method === 'POST') {
+            return (new DocumentController($this->pdo))->deleteSelected();
+        }
         if ($path === '/documentos' && $method === 'GET') {
             return (new DocumentController($this->pdo))->index();
         }

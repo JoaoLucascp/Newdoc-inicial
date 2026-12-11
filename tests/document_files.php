@@ -50,7 +50,7 @@ try {
     foreach (['xlsx', 'docx', 'txt', 'zip', 'csv'] as $extension) {
         expect(DocumentFileTypes::requiresSecretsPermission($extension), 'Formato técnico exige permissão de credenciais: ' . $extension);
     }
-    expect(str_contains(DocumentFileTypes::openHint('xlsx'), 'Excel') && str_contains(DocumentFileTypes::openHint('docx'), 'Word'), 'A dica deve citar o aplicativo instalado.');
+    expect(DocumentFileTypes::openHint('xlsx') === '' && str_contains(DocumentFileTypes::openHint('docx'), 'Word'), 'Planilhas não devem exibir a dica removida; documentos Word devem citar o aplicativo instalado.');
     $disposition = DocumentFileTypes::disposition('attachment', "rel\"a\r\ntório\\x/y.pdf");
     expect(!str_contains($disposition, "\r") && !str_contains($disposition, "\n") && substr_count($disposition, '"') === 2, 'O nome do arquivo não pode injetar cabeçalhos nem aspas.');
     expect(str_starts_with($disposition, 'attachment; filename="') && str_contains($disposition, "filename*=UTF-8''"), 'Content-Disposition com nome ASCII e UTF-8.');

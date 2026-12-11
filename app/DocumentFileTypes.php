@@ -25,7 +25,7 @@ final class DocumentFileTypes
     ];
 
     private const OPEN_HINTS = [
-        'planilha' => 'O navegador não abre planilhas. Baixe o arquivo e abra com o Excel instalado.',
+        'planilha' => '',
         'documento' => 'O navegador não abre este documento. Baixe o arquivo e abra com o Word instalado.',
         'apresentacao' => 'O navegador não abre apresentações. Baixe o arquivo e abra com o PowerPoint instalado.',
         'texto' => 'Baixe o arquivo para abrir no aplicativo instalado.',

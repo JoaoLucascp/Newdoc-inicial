@@ -393,6 +393,7 @@ try {
         'newsic_record_delete_js.php',
         'newsic_record_grid_js.php',
         'document_files.php',
+        'document_delete.php',
         'newvoz_lines.php',
         'helper_api.php',
         'devices.php',

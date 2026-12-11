@@ -29,11 +29,10 @@ final class NewsicExport
         return array_keys(self::TABLES);
     }
 
-    /**
-     * PDF never contains credentials and needs no secret confirmation; CSV keeps readable
-     * credentials and requires explicit confirmation. CSRF is validated by the HTTP layer.
-     * The PDF honours $sections; the CSV always exports every section.
-     */
+   /** O PDF nunca contém credenciais e não precisa de confirmação secreta; o CSV mantém credenciais legíveis 
+    *  e requer confirmação explícita. O CSRF é validado pela camada HTTP. 
+    *  O PDF respeita as $sections; o CSV sempre exporta todas as seções. 
+    */
     public function generate(int $instanceId, string $format, bool $confirmed = false, array $sections = []): array
     {
         if ($instanceId < 1 || !in_array($format, ['csv', 'pdf'], true) || ($format === 'csv' && !$confirmed)) {
@@ -90,8 +89,8 @@ final class NewsicExport
     }
 
     /**
-     * CSV always exports everything; the PDF exports only the chosen sections.
-     * An empty selection falls back to every section so old clients keep working.
+     * O arquivo CSV sempre exporta tudo; o PDF exporta apenas as seções selecionadas. 
+     * Uma seleção vazia retorna a todas as seções para que os clientes antigos continuem funcionando.
      */
     private function selectedSections(array $sections, string $format): array
     {
@@ -102,7 +101,9 @@ final class NewsicExport
         return $valid;
     }
 
-    /** Replaces ciphertext columns with a has_* flag so credentials never reach the PDF layout. */
+    /** Substitui as colunas de texto cifrado por um sinalizador has_
+     *  para que as credenciais nunca cheguem ao layout do PDF. 
+     */
     public static function redact(array $record): array
     {
         $safe = [];
