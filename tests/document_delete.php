@@ -152,12 +152,26 @@ try {
     foreach ($createdFiles as $path) {
         if (is_file($path)) unlink($path);
     }
+
+    // Libera statements, closure e controller antes de remover o banco SQLite.
+    if (isset($audit) && $audit instanceof \\PDOStatement) {
+        $audit->closeCursor();
+    }
+    if (isset($insert) && $insert instanceof \\PDOStatement) {
+        $insert->closeCursor();
+    }
+    unset($auditRow, $audit, $createDocument, $insert, $controller, $pdo);
     Database::resetConnection();
     gc_collect_cycles();
+
     foreach ([$databasePath, $databasePath . '-wal', $databasePath . '-shm'] as $path) {
-        if (is_file($path)) unlink($path);
+        if (is_file($path) && !unlink($path)) {
+            throw new RuntimeException('Não foi possível remover o arquivo temporário do SQLite: ' . basename($path));
+        }
     }
-    if (is_dir($workspace)) rmdir($workspace);
+    if (is_dir($workspace) && !rmdir($workspace)) {
+        throw new RuntimeException('Não foi possível remover o diretório temporário do teste.');
+    }
     $_SESSION = $sessionBefore;
     $_SERVER = $serverBefore;
 }
