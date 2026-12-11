@@ -42,7 +42,17 @@ try {
     $pdo->exec("INSERT INTO companies (id, name, created_at, updated_at) VALUES (1, 'Newtel Soluções', '$at', '$at'), (2, 'Outra Empresa', '$at', '$at'), (3, 'Cem%Por_Cento', '$at', '$at')");
     $pdo->exec('CREATE TABLE newvoz_lines (id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL, status TEXT NOT NULL)');
     for ($i = 1; $i <= 3; $i++) {
-        Audit::record($pdo, 'alteracao', 'newbot_channels', $i, 'channel_name', 1);
+        Audit::record(
+            $pdo,
+            'alteracao',
+            'newbot_channels',
+            $i,
+            'channel_name',
+            1,
+            false,
+            $i === 1 ? 'Canal antigo' : null,
+            $i === 1 ? 'Canal novo' : null
+        );
     }
     Audit::record($pdo, 'consulta', 'newbot_instances', null, null, 3);
     Audit::record($pdo, 'login', 'users', 1, 'authentication_succeeded');
@@ -111,7 +121,8 @@ try {
 
     $html = $page(['company_id' => '1']);
     $assert(str_contains($html, 'Campo sensível alterado') && !str_contains($html, 'password'), 'campo sensível é rotulado sem revelar seu nome');
-    $assert(!str_contains($html, 'old_value') && !str_contains($html, 'new_value'), 'valores anteriores e novos não são renderizados');
+    $assert(!str_contains($html, 'old_value') && !str_contains($html, 'new_value'), 'nomes internos dos campos de log não são renderizados');
+    $assert(str_contains($html, 'Canal antigo') && str_contains($html, 'Canal novo'), 'valores de campos não sensíveis são exibidos');
 
     $assert(RouteGuard::requirement('POST', '/auditoria/1/excluir') === ['audit', ['view']]
         && RouteGuard::requirement('DELETE', '/auditoria/1') === ['audit', ['view']],
@@ -142,11 +153,14 @@ try {
 
     $_SESSION['user']['role'] = 'technician';
     $pdo->exec("UPDATE audit_logs SET created_at = '2099-12-31 23:59:59' WHERE id = 8");
+    $pdo->exec("UPDATE audit_logs SET created_at = '2100-01-01 00:00:00' WHERE id = 1");
     $companyResponse = (new CompanyController($pdo))->show(1);
     $assert(
         $companyResponse->status === 200
         && str_contains($companyResponse->body, 'Histórico de alterações')
         && str_contains($companyResponse->body, 'Campo sensível alterado')
+        && str_contains($companyResponse->body, 'Canal antigo')
+        && str_contains($companyResponse->body, 'Canal novo')
         && !str_contains($companyResponse->body, 'old_value')
         && !str_contains($companyResponse->body, 'new_value'),
         'ficha da empresa exibe histórico recente sem valores sensíveis'
