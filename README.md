@@ -5,45 +5,63 @@ instalado na máquina do usuário, através do botão **Abrir no aplicativo** e 
 
 ## Requisitos
 
-| Item            | Versão                                                  | Onde é necessário             |
-|-----------------|---------------------------------------------------------|-------------------------------|
-| PHP             | 8.2+ com `pdo_mysql`, `openssl`, `mbstring`, `fileinfo` | servidor                      |
-| MySQL / MariaDB | 8.0+ / 10.6+                                            | servidor                      |
-| Composer        | 2.x                                                     | desenvolvimento               |
-| SDK do .NET 8   | 8.0                                                     | apenas para compilar o helper |
-| Windows         | 10/11 x64                                               | máquina do colaborador        |
+| Item | Versão | Onde é necessário |
+|---|---|---|
+| PHP | 8.3+ | servidor |
+| Extensões PHP | PDO, PDO_SQLite, Sodium, Fileinfo e Mbstring | servidor |
+| Composer | 2.x | desenvolvimento |
+| SDK do .NET 8 | 8.0 | somente para compilar o helper |
+| Windows | 10/11 x64 | máquina do colaborador |
 
-O colaborador **não** precisa de .NET: o pacote do helper é autocontido.
+O banco usado pela aplicação é SQLite. O helper distribuído é autocontido; o colaborador não precisa instalar .NET.
 
-## Como rodar do zero
+## Instalação local
 
-```bash
+```powershell
 git clone <url-do-repositorio> newdoc
 cd newdoc
 composer install
-cp .env.example .env
-# edite o .env: APP_KEY, DB_* e APP_URL
-php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"   # cole em APP_KEY
+Copy-Item .env.example .env
 ```
 
-Crie o banco e importe o dump de desenvolvimento:
+Gere uma chave exclusiva para o ambiente e armazene-a somente no arquivo `.env` ou em um cofre de segredos:
 
-```bash
-mysql -u root -p -e "CREATE DATABASE newdoc CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-mysql -u root -p newdoc < database/newdoc_dev.sql
+```powershell
+php bin/generate-credentials-key.php
 ```
 
-Suba o servidor:
+Copie o valor gerado para `CREDENTIALS_KEY` no `.env`. Não compartilhe a chave e não a versione. Configure `DB_PATH` se quiser usar outro caminho; o padrão é `storage/database/newdoc.sqlite`.
 
-```bash
+Aplique as migrations e inicie o servidor local:
+
+```powershell
+php bin/migrate.php
 php -S localhost:8000 -t public
 ```
 
 Acesse `http://localhost:8000/login`.
 
-> Para outros computadores acessarem, o servidor precisa escutar em todas as interfaces:
-> `php -S 0.0.0.0:8000 -t public`, com a porta liberada no firewall do Windows.
-> `php -S` serve apenas para desenvolvimento. Em produção, use IIS, Apache ou Nginx com HTTPS.
+> Para outros computadores acessarem, use HTTPS em produção e configure o servidor web/firewall adequadamente. O servidor embutido do PHP é destinado a desenvolvimento.
+
+## Backup do banco SQLite
+
+Execute na raiz do projeto:
+
+```powershell
+php bin/backup.php
+```
+
+O comando cria um snapshot SQLite com nome contendo data, hora e identificador aleatório em `storage/backups` (ou no caminho definido por `BACKUP_PATH`). Antes de finalizar, abre a cópia em modo somente leitura e executa `PRAGMA integrity_check` e `PRAGMA foreign_key_check`. Arquivos incompletos são descartados. Por padrão, também copia os documentos criptografados `.enc` para uma pasta irmã do arquivo de banco.
+
+Para gerar somente o banco:
+
+```powershell
+php bin/backup.php --database-only
+```
+
+O backup não inclui `.env`, credenciais em texto puro ou `CREDENTIALS_KEY`. A chave deve ser preservada separadamente em cofre seguro: sem ela, os documentos e credenciais criptografados não podem ser recuperados. Não armazene a chave junto do backup.
+
+Mantenha o diretório de backup fora do versionamento (já ignorado pelo Git), restrinja o acesso por permissões NTFS ao usuário do serviço e administradores, use criptografia de disco/volume e mantenha cópias externas criptografadas seguindo a política 3-2-1. Agende a execução diária no Agendador de Tarefas do Windows e teste periodicamente a restauração em ambiente separado.
 
 ## Usuário de teste
 
