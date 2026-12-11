@@ -50,7 +50,7 @@ final class Database
         return $isAbsolute
             ? $configuredPath
             : dirname(__DIR__) . DIRECTORY_SEPARATOR . str_replace(
-                ['/', '\\\\'],
+                ['/', chr(92)],
                 DIRECTORY_SEPARATOR,
                 $configuredPath
             );
