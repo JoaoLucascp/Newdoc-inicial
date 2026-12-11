@@ -141,6 +141,7 @@ try {
     $assert($controller->index()->status === 403, 'viewer não acessa a auditoria');
 
     $_SESSION['user']['role'] = 'technician';
+    $pdo->exec("UPDATE audit_logs SET created_at = '2099-12-31 23:59:59' WHERE id = 8");
     $companyResponse = (new CompanyController($pdo))->show(1);
     $assert(
         $companyResponse->status === 200
@@ -149,6 +150,13 @@ try {
         && !str_contains($companyResponse->body, 'old_value')
         && !str_contains($companyResponse->body, 'new_value'),
         'ficha da empresa exibe histórico recente sem valores sensíveis'
+    );
+    $_SESSION['user']['role'] = 'viewer';
+    $viewerCompany = (new CompanyController($pdo))->show(1);
+    $assert(
+        !str_contains($viewerCompany->body, 'Histórico de alterações')
+        && !str_contains($viewerCompany->body, 'Ver auditoria'),
+        'usuário sem permissão de auditoria não visualiza o histórico na ficha da empresa'
     );
 
     echo "OK: filtros por usuário, empresa, tabela, ação e período; histórico por empresa; proteção de campos sensíveis; acesso somente leitura e paginação.\n";
