@@ -69,7 +69,7 @@ try {
     $assert($copy->query('PRAGMA foreign_key_check')->fetch() === false, 'não há violações de chave estrangeira');
     $copy = null;
 
-    echo "OK: backup SQLite com timestamp, snapshot consistente, integrity_check, foreign_key_check, permissões locais e sem expor chave.\\n";
+    echo "OK: backup SQLite com timestamp, snapshot consistente, integrity_check, foreign_key_check, permissões locais e sem expor chave.\n";
 } finally {
     foreach ($previous as $name => $value) {
         if ($value === false) {
