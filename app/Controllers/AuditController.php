@@ -125,6 +125,8 @@ final class AuditController
         // Valores old_value/new_value não são consultados nem disponibilizados na resposta.
         $statement = $this->pdo->prepare(
             'SELECT a.id, a.action, a.table_name, a.record_id, a.field_name,
+                    CASE WHEN a.sensitive_field = 0 THEN a.old_value ELSE NULL END AS old_value,
+                    CASE WHEN a.sensitive_field = 0 THEN a.new_value ELSE NULL END AS new_value,
                     a.sensitive_field, a.ip_address, a.created_at, u.name AS user_name,
                     c.id AS company_id, c.name AS company_name'
             . $from . $whereSql . '
