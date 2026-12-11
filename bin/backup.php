@@ -5,50 +5,125 @@ declare(strict_types=1);
 define('NEWDOC_ROOT', dirname(__DIR__));
 require NEWDOC_ROOT . '/bootstrap.php';
 
+$temporaryDatabase = null;
+$destination = null;
+$temporaryDocuments = null;
+$documentDestination = null;
+
 try {
-    $pdo = NewDoc\Database::connection();
-    $directory = NEWDOC_ROOT . '/storage/backups';
-    if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
+    if (PHP_SAPI !== 'cli') {
+        throw new RuntimeException('Este comando só pode ser executado pelo terminal.');
+    }
+
+    $arguments = array_slice($argv, 1);
+    $unknownArguments = array_values(array_diff($arguments, ['--database-only']));
+    if ($unknownArguments !== []) {
+        throw new RuntimeException('Parâmetro não reconhecido.');
+    }
+    $includeDocuments = !in_array('--database-only', $arguments, true);
+
+    $databasePath = NewDoc\Database::path();
+    if (!is_file($databasePath) || filesize($databasePath) === 0) {
+        throw new RuntimeException('Banco SQLite não encontrado ou vazio.');
+    }
+
+    $configuredBackupPath = NewDoc\Config::get('BACKUP_PATH', 'storage/backups');
+    if ($configuredBackupPath === null || $configuredBackupPath === '') {
+        throw new RuntimeException('BACKUP_PATH não foi configurado.');
+    }
+    $backupDirectory = str_starts_with($configuredBackupPath, DIRECTORY_SEPARATOR)
+        || preg_match('/^[A-Za-z]:\\\\/', $configuredBackupPath) === 1
+        ? $configuredBackupPath
+        : NEWDOC_ROOT . DIRECTORY_SEPARATOR . str_replace(['/', chr(92)], DIRECTORY_SEPARATOR, $configuredBackupPath);
+
+    if (!is_dir($backupDirectory) && !mkdir($backupDirectory, 0700, true) && !is_dir($backupDirectory)) {
         throw new RuntimeException('Não foi possível preparar o diretório de backup.');
     }
+    @chmod($backupDirectory, 0700);
 
-    $destination = $directory . DIRECTORY_SEPARATOR
-        . 'newdoc-' . date('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.sqlite';
-    $documentSource = NEWDOC_ROOT . '/storage/documents';
-    $documentBackup = null;
-    if (is_dir($documentSource)) {
-        $documentBackup = $destination . '.documents';
-        if (!mkdir($documentBackup, 0700, true) && !is_dir($documentBackup)) {
-            throw new RuntimeException('Não foi possível preparar a cópia dos documentos criptografados.');
-        }
-        foreach (glob($documentSource . '/*.enc') ?: [] as $sourceFile) {
-            $targetFile = $documentBackup . DIRECTORY_SEPARATOR . basename($sourceFile);
-            if (!copy($sourceFile, $targetFile)) {
-                throw new RuntimeException('Não foi possível copiar um documento criptografado para o backup.');
+    $filename = 'newdoc-' . date('Ymd-His') . '-' . bin2hex(random_bytes(4)) . '.sqlite';
+    $destination = $backupDirectory . DIRECTORY_SEPARATOR . $filename;
+    $temporaryDatabase = $destination . '.partial';
+
+    $pdo = NewDoc\Database::connection();
+    $pdo->exec('VACUUM INTO ' . $pdo->quote($temporaryDatabase));
+
+    if (!is_file($temporaryDatabase) || filesize($temporaryDatabase) === 0) {
+        throw new RuntimeException('O arquivo de backup não foi criado corretamente.');
+    }
+
+    $verification = new PDO('sqlite:' . $temporaryDatabase, null, null, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY,
+    ]);
+    $integrity = $verification->query('PRAGMA integrity_check')->fetchAll(PDO::FETCH_COLUMN);
+    if (count($integrity) !== 1 || strtolower((string) $integrity[0]) !== 'ok') {
+        throw new RuntimeException('A verificação de integridade do backup falhou.');
+    }
+    if ($verification->query('PRAGMA foreign_key_check')->fetch() !== false) {
+        throw new RuntimeException('A verificação de chaves estrangeiras do backup falhou.');
+    }
+    $tableCount = (int) $verification->query(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
+    )->fetchColumn();
+    if ($tableCount < 1) {
+        throw new RuntimeException('O backup não contém tabelas da aplicação.');
+    }
+    $verification = null;
+
+    @chmod($temporaryDatabase, 0600);
+    if (!rename($temporaryDatabase, $destination)) {
+        throw new RuntimeException('Não foi possível finalizar o arquivo de backup.');
+    }
+    $temporaryDatabase = null;
+
+    if ($includeDocuments) {
+        $documentSource = NEWDOC_ROOT . '/storage/documents';
+        if (is_dir($documentSource)) {
+            $documentDestination = $destination . '.documents';
+            $temporaryDocuments = $documentDestination . '.partial';
+            if (!mkdir($temporaryDocuments, 0700, true)) {
+                throw new RuntimeException('Não foi possível preparar a cópia dos documentos.');
             }
+            foreach (glob($documentSource . '/*.enc') ?: [] as $sourceFile) {
+                if (is_link($sourceFile) || !is_file($sourceFile)) {
+                    continue;
+                }
+                $targetFile = $temporaryDocuments . DIRECTORY_SEPARATOR . basename($sourceFile);
+                if (!copy($sourceFile, $targetFile)) {
+                    throw new RuntimeException('Não foi possível copiar um documento criptografado.');
+                }
+                @chmod($targetFile, 0600);
+            }
+            if (!rename($temporaryDocuments, $documentDestination)) {
+                throw new RuntimeException('Não foi possível finalizar a cópia dos documentos.');
+            }
+            $temporaryDocuments = null;
         }
     }
 
-    $pdo->query('PRAGMA wal_checkpoint(FULL)');
-    $quotedDestination = $pdo->quote($destination);
-    $pdo->exec('VACUUM INTO ' . $quotedDestination);
-    fwrite(STDOUT, 'Backup criado: ' . basename($destination) . PHP_EOL);
-    if ($documentBackup !== null) {
-        fwrite(STDOUT, 'Cópia de documentos criptografados: ' . basename($documentBackup) . PHP_EOL);
+    fwrite(STDOUT, 'Backup SQLite criado e verificado: ' . basename($destination) . PHP_EOL);
+    if ($documentDestination !== null) {
+        fwrite(STDOUT, 'Cópia dos documentos criptografados: ' . basename($documentDestination) . PHP_EOL);
     }
-    fwrite(STDOUT, "Lembre-se de guardar CREDENTIALS_KEY separadamente em local seguro.\n");
+    fwrite(STDOUT, "Integridade SQLite: OK" . PHP_EOL);
 } catch (Throwable $exception) {
-    if (isset($destination) && is_file($destination)) {
-        unlink($destination);
-    }
-    if (isset($documentBackup) && is_dir($documentBackup)) {
-        foreach (glob($documentBackup . DIRECTORY_SEPARATOR . '*.enc') ?: [] as $backupFile) {
-            if (is_file($backupFile)) {
-                unlink($backupFile);
-            }
+    foreach ([$temporaryDatabase, $destination] as $file) {
+        if (is_string($file) && is_file($file)) {
+            @unlink($file);
         }
-        rmdir($documentBackup);
     }
-    fwrite(STDERR, 'Falha ao criar backup: ' . get_class($exception) . PHP_EOL);
+    foreach ([$temporaryDocuments, $documentDestination] as $directory) {
+        if (is_string($directory) && is_dir($directory)) {
+            foreach (glob($directory . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
+                if (is_file($file) || is_link($file)) {
+                    @unlink($file);
+                }
+            }
+            @rmdir($directory);
+        }
+    }
+    fwrite(STDERR, 'Falha ao criar backup SQLite: ' . get_class($exception) . PHP_EOL);
     exit(1);
 }

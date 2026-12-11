@@ -48,7 +48,7 @@ final class Audit
         ]);
     }
 
-    private static function isSensitiveField(?string $field): bool
+    public static function isSensitiveField(?string $field): bool
     {
         return $field !== null
             && preg_match('/(?:password|passwd|token|secret|api[_-]?key|credential|private[_-]?key|access[_-]?key)/i', $field) === 1;

@@ -158,6 +158,25 @@ try {
     $_SESSION['user']['role'] = 'viewer';
     $assert($controller->index()->status === 403, 'viewer não acessa a auditoria');
 
+    $legacySensitive = $pdo->prepare(
+        'INSERT INTO audit_logs
+            (user_id, action, table_name, record_id, field_name, old_value, new_value,
+             sensitive_field, company_id, created_at)
+         VALUES (1, \'alteracao\', \'legacy_integrations\', 9, \'api_token\',
+                 \'LEGACY_SECRET_OLD\', \'LEGACY_SECRET_NEW\', 0, 1, \'2099-12-30 10:00:00\')'
+    );
+    $legacySensitive->execute();
+    $_SESSION['user']['role'] = 'technician';
+    $assert($search('api_token') === 0, 'campo sensível legado não pode ser pesquisado');
+    $legacyAuditHtml = $page(['company_id' => '1']);
+    $assert(
+        !str_contains($legacyAuditHtml, 'LEGACY_SECRET_OLD')
+        && !str_contains($legacyAuditHtml, 'LEGACY_SECRET_NEW')
+        && !str_contains($legacyAuditHtml, 'api_token')
+        && str_contains($legacyAuditHtml, 'Campo sensível alterado'),
+        'listagem geral oculta valores e nomes de campos sensíveis legados'
+    );
+
     $_SESSION['user']['role'] = 'technician';
     $pdo->exec("UPDATE audit_logs SET created_at = '2099-12-31 23:59:59' WHERE id = 8");
     $pdo->exec("UPDATE audit_logs SET created_at = '2100-01-01 00:00:00' WHERE id = 1");
@@ -169,7 +188,9 @@ try {
         && str_contains($companyResponse->body, 'Canal antigo')
         && str_contains($companyResponse->body, 'Canal novo')
         && !str_contains($companyResponse->body, 'old_value')
-        && !str_contains($companyResponse->body, 'new_value'),
+        && !str_contains($companyResponse->body, 'new_value')
+        && !str_contains($companyResponse->body, 'LEGACY_SECRET_OLD')
+        && !str_contains($companyResponse->body, 'LEGACY_SECRET_NEW'),
         'ficha da empresa exibe histórico recente sem valores sensíveis'
     );
     $_SESSION['user']['role'] = 'viewer';
