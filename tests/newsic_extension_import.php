@@ -26,7 +26,7 @@ try {
     $pdo->exec('PRAGMA foreign_keys = ON');
     $pdo->exec('CREATE TABLE companies (id INTEGER PRIMARY KEY); CREATE TABLE documents (id INTEGER PRIMARY KEY); CREATE TABLE users (id INTEGER PRIMARY KEY); INSERT INTO companies VALUES (1); INSERT INTO users VALUES (1)');
     $pdo->exec((string) file_get_contents(dirname(__DIR__) . '/database/migrations/002_newsic_schema.sql'));
-    $pdo->exec('CREATE TABLE audit_logs (id INTEGER PRIMARY KEY, user_id INTEGER, action TEXT, table_name TEXT, record_id INTEGER, field_name TEXT, sensitive_field INTEGER, company_id INTEGER, ip_address TEXT, user_agent TEXT, created_at TEXT)');
+    $pdo->exec('CREATE TABLE audit_logs (id INTEGER PRIMARY KEY, user_id INTEGER, action TEXT, table_name TEXT, record_id INTEGER, field_name TEXT, old_value TEXT, new_value TEXT, sensitive_field INTEGER, company_id INTEGER, ip_address TEXT, user_agent TEXT, created_at TEXT)');
     $pdo->exec("INSERT INTO newsic_instances (id, company_id, server_name, status, created_at, updated_at) VALUES (1, 1, 'Teste A', 'ativo', '2026-01-01', '2026-01-01'), (2, 1, 'Teste B', 'inativo', '2026-01-01', '2026-01-01')");
     $service = new NewsicExtensionImport($pdo);
     $draft = $service->preview(1, "Ramal;Senha;LOF\n0020;  ficticia  ;Sim\n0021;;Não\n");
