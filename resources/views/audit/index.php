@@ -42,15 +42,19 @@ $active = 'audit';
         </div>
     </form>
     <div class="list-meta"><span><strong><?= h($total) ?></strong> eventos registrados</span><span>Logs são somente leitura. Senhas, tokens e credenciais não são exibidos.</span></div>
-    <?php if ($events === []): ?><div class="empty-state compact-empty"><strong>Nenhum evento encontrado</strong><p>Não há eventos para os filtros informados. Ajuste os filtros ou limpe a busca.</p></div>
+    <?php if ($events === []): ?><div class="empty-state compact-empty"><strong>Nenhum evento encontrado</strong><p>Nenhum evento corresponde à busca ou aos filtros informados. Ajuste os filtros ou limpe a busca.</p></div>
     <?php else: ?><div class="table-wrap"><table class="data-table">
-        <thead><tr><th>Data e hora</th><th>Usuário</th><th>Ação</th><th>Registro</th><th>Campo</th><th>Empresa</th><th>Origem</th></tr></thead>
+        <thead><tr><th>Data e hora</th><th>Usuário</th><th>Ação</th><th>Registro</th><th>Campo</th><th>Valores</th><th>Empresa</th><th>Origem</th></tr></thead>
         <tbody><?php foreach ($events as $event): ?><tr>
             <td><?= h(date('d/m/Y H:i:s', strtotime($event['created_at']))) ?></td>
             <td><?= h($event['user_name'] ?? 'Sistema') ?></td>
             <td><span class="action-tag"><?= h($actionLabels[$event['action']] ?? ucfirst($event['action'])) ?></span></td>
             <td><?= h($event['table_name']) ?><?= $event['record_id'] ? ' #' . h($event['record_id']) : '' ?></td>
             <td><?= h($event['sensitive_field'] ? $sensitiveLabel : ($event['field_name'] ?? '—')) ?></td>
+            <td><?php if ($event['sensitive_field']): ?><span>Ocultos</span>
+                <?php elseif ($event['old_value'] !== null || $event['new_value'] !== null): ?>
+                    <?= h($event['old_value'] ?? '—') ?> → <?= h($event['new_value'] ?? '—') ?>
+                <?php else: ?>—<?php endif; ?></td>
             <td><?php if ($event['company_id']): ?><a class="text-link" href="/empresas/<?= h($event['company_id']) ?>"><?= h($event['company_name']) ?> · #<?= h($event['company_id']) ?></a><?php else: ?>—<?php endif; ?></td>
             <td><?= h($event['ip_address'] ?? '—') ?></td>
         </tr><?php endforeach; ?></tbody>
