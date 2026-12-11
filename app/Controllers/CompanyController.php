@@ -178,6 +178,8 @@ final class CompanyController
         if ($canViewAudit) {
             $auditStatement = $this->pdo->prepare(
                 'SELECT a.id, a.action, a.table_name, a.record_id, a.field_name,
+                        CASE WHEN a.sensitive_field = 0 THEN a.old_value ELSE NULL END AS old_value,
+                        CASE WHEN a.sensitive_field = 0 THEN a.new_value ELSE NULL END AS new_value,
                         a.sensitive_field, a.created_at, u.name AS user_name
                  FROM audit_logs a
                  LEFT JOIN users u ON u.id = a.user_id
