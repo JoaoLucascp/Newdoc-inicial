@@ -57,6 +57,14 @@ try {
     $assert(count($backups) === 1, 'é criado um único arquivo de backup');
     $assert(preg_match('/^newdoc-\\d{8}-\\d{6}-[a-f0-9]{8}\\.sqlite$/', basename($backups[0])) === 1, 'o nome contém timestamp e sufixo único');
     $assert(!is_file($backups[0] . '.partial'), 'nenhum arquivo parcial permanece');
+    $backupBytes = file_get_contents($backups[0]);
+    $assert(is_string($backupBytes) && !str_contains($backupBytes, $key), 'o arquivo de backup não contém a chave de criptografia');
+    if (DIRECTORY_SEPARATOR !== '\\\\') {
+        $fileMode = fileperms($backups[0]);
+        $directoryMode = fileperms($backupDirectory);
+        $assert(($fileMode & 0077) === 0, 'arquivo de backup sem permissões para grupo/outros');
+        $assert(($directoryMode & 0077) === 0, 'diretório de backup sem permissões para grupo/outros');
+    }
 
     $copy = new PDO('sqlite:' . $backups[0], null, null, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
