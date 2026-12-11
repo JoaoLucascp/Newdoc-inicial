@@ -273,7 +273,17 @@ final class CompanyController
             ]);
             foreach (array_keys($data) as $field) {
                 if (($old[$field] ?? null) !== $data[$field]) {
-                    Audit::record($this->pdo, 'alteracao', 'companies', $id, $field, $id);
+                    Audit::record(
+                        $this->pdo,
+                        'alteracao',
+                        'companies',
+                        $id,
+                        $field,
+                        $id,
+                        false,
+                        self::auditValue($old[$field] ?? null),
+                        self::auditValue($data[$field] ?? null)
+                    );
                 }
             }
             $this->pdo->commit();
@@ -287,6 +297,15 @@ final class CompanyController
         Flash::success('Dados da empresa atualizados com sucesso.');
 
         return Response::redirect('/empresas/' . $id);
+    }
+
+    private static function auditValue(mixed $value): ?string
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return mb_substr((string) $value, 0, 1000);
     }
 
     private function validatedInput(): array
