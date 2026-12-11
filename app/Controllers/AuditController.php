@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace NewDoc\Controllers;
 
+use DateTimeImmutable;
 use NewDoc\Auth;
 use NewDoc\Response;
 use NewDoc\View;
@@ -23,6 +24,7 @@ final class AuditController
         'importacao' => 'Importação',
         'login' => 'Login',
         'logout' => 'Logout',
+        'acesso_negado' => 'Acesso negado',
     ];
 
     public function __construct(private readonly PDO $pdo)
@@ -35,11 +37,51 @@ final class AuditController
             return View::render('errors/403', [], 403);
         }
 
-        $query = is_string($_GET['q'] ?? null) ? trim(mb_substr($_GET['q'], 0, 200)) : '';
-        $terms = array_slice(preg_split('/\s+/u', $query, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, self::MAX_TERMS);
+        $filters = [
+            'q' => is_string($_GET['q'] ?? null) ? trim(mb_substr($_GET['q'], 0, 200)) : '',
+            'user_id' => self::positiveId($_GET['user_id'] ?? null),
+            'company_id' => self::positiveId($_GET['company_id'] ?? null),
+            'table_name' => self::tableName($_GET['table_name'] ?? null),
+            'action' => is_string($_GET['action'] ?? null) && isset(self::ACTION_LABELS[$_GET['action']])
+                ? $_GET['action'] : '',
+            'date_from' => self::validDate($_GET['date_from'] ?? null),
+            'date_to' => self::validDate($_GET['date_to'] ?? null),
+        ];
+
+        if ($filters['date_from'] !== '' && $filters['date_to'] !== '' && $filters['date_to'] < $filters['date_from']) {
+            $filters['date_to'] = '';
+        }
 
         $where = [];
         $parameters = [];
+        if ($filters['user_id'] !== '') {
+            $where[] = 'a.user_id = :filter_user_id';
+            $parameters['filter_user_id'] = (int) $filters['user_id'];
+        }
+        if ($filters['company_id'] !== '') {
+            $where[] = 'a.company_id = :filter_company_id';
+            $parameters['filter_company_id'] = (int) $filters['company_id'];
+        }
+        if ($filters['table_name'] !== '') {
+            $where[] = 'a.table_name = :filter_table_name';
+            $parameters['filter_table_name'] = $filters['table_name'];
+        }
+        if ($filters['action'] !== '') {
+            $where[] = 'a.action = :filter_action';
+            $parameters['filter_action'] = $filters['action'];
+        }
+        if ($filters['date_from'] !== '') {
+            $where[] = 'a.created_at >= :filter_date_from';
+            $parameters['filter_date_from'] = $filters['date_from'] . ' 00:00:00';
+        }
+        if ($filters['date_to'] !== '') {
+            $dateExclusive = (new DateTimeImmutable($filters['date_to']))->modify('+1 day')->format('Y-m-d');
+            $where[] = 'a.created_at < :filter_date_to';
+            $parameters['filter_date_to'] = $dateExclusive . ' 00:00:00';
+        }
+
+        $query = $filters['q'];
+        $terms = array_slice(preg_split('/\s+/u', $query, -1, PREG_SPLIT_NO_EMPTY) ?: [], 0, self::MAX_TERMS);
         foreach ($terms as $index => $term) {
             $term = mb_substr($term, 0, 60);
             $needle = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $term) . '%';
@@ -79,6 +121,8 @@ final class AuditController
         $pages = max(1, (int) ceil($total / self::PAGE_SIZE));
         $page = min(max(1, (int) ($_GET['page'] ?? 1)), $pages);
         $offset = ($page - 1) * self::PAGE_SIZE;
+
+        // Valores old_value/new_value não são consultados nem disponibilizados na resposta.
         $statement = $this->pdo->prepare(
             'SELECT a.id, a.action, a.table_name, a.record_id, a.field_name,
                     a.sensitive_field, a.ip_address, a.created_at, u.name AS user_name,
@@ -89,15 +133,53 @@ final class AuditController
         );
         $statement->execute($parameters);
 
+        $users = $this->pdo->query(
+            'SELECT DISTINCT u.id, u.name FROM users u
+             INNER JOIN audit_logs a ON a.user_id = u.id
+             ORDER BY u.name COLLATE NOCASE'
+        )->fetchAll();
+        $companies = $this->pdo->query(
+            'SELECT DISTINCT c.id, c.name FROM companies c
+             INNER JOIN audit_logs a ON a.company_id = c.id
+             ORDER BY c.name COLLATE NOCASE, c.id'
+        )->fetchAll();
+        $tables = $this->pdo->query(
+            'SELECT DISTINCT table_name FROM audit_logs ORDER BY table_name COLLATE NOCASE'
+        )->fetchAll(PDO::FETCH_COLUMN);
+
         return View::render('audit/index', [
             'events' => $statement->fetchAll(),
-            'query' => $query,
+            'filters' => $filters,
+            'users' => $users,
+            'companies' => $companies,
+            'tables' => $tables,
             'page' => $page,
             'pages' => $pages,
             'total' => $total,
             'actionLabels' => self::ACTION_LABELS,
             'sensitiveLabel' => self::SENSITIVE_LABEL,
+            'filtered' => array_filter($filters, static fn ($value): bool => $value !== '') !== [],
         ]);
+    }
+
+    private static function positiveId(mixed $value): string
+    {
+        return is_string($value) && preg_match('/^[1-9][0-9]{0,8}$/', $value) === 1 ? $value : '';
+    }
+
+    private static function tableName(mixed $value): string
+    {
+        return is_string($value) && preg_match('/^[a-zA-Z][a-zA-Z0-9_]{0,63}$/', $value) === 1 ? $value : '';
+    }
+
+    private static function validDate(mixed $value): string
+    {
+        if (!is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) !== 1) {
+            return '';
+        }
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+
+        return $date !== false && $date->format('Y-m-d') === $value ? $value : '';
     }
 
     private static function fold(string $text): string
