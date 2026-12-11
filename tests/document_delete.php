@@ -154,10 +154,10 @@ try {
     }
 
     // Libera statements, closure e controller antes de remover o banco SQLite.
-    if (isset($audit) && $audit instanceof \\PDOStatement) {
+    if (isset($audit) && $audit instanceof \PDOStatement) {
         $audit->closeCursor();
     }
-    if (isset($insert) && $insert instanceof \\PDOStatement) {
+    if (isset($insert) && $insert instanceof \PDOStatement) {
         $insert->closeCursor();
     }
     unset($auditRow, $audit, $createDocument, $insert, $controller, $pdo);
