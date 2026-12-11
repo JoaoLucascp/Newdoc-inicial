@@ -122,7 +122,7 @@ final class AuditController
         $page = min(max(1, (int) ($_GET['page'] ?? 1)), $pages);
         $offset = ($page - 1) * self::PAGE_SIZE;
 
-        // Valores old_value/new_value não são consultados nem disponibilizados na resposta.
+        // Os valores são projetados como NULL para qualquer evento marcado como sensível.
         $statement = $this->pdo->prepare(
             'SELECT a.id, a.action, a.table_name, a.record_id, a.field_name,
                     CASE WHEN a.sensitive_field = 0 THEN a.old_value ELSE NULL END AS old_value,
