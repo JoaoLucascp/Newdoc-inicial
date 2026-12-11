@@ -167,6 +167,14 @@ try {
     );
     $legacySensitive->execute();
     $assert($search('api_token') === 0, 'campo sensível legado não pode ser pesquisado');
+    $legacyAuditHtml = $page(['company_id' => '1']);
+    $assert(
+        !str_contains($legacyAuditHtml, 'LEGACY_SECRET_OLD')
+        && !str_contains($legacyAuditHtml, 'LEGACY_SECRET_NEW')
+        && !str_contains($legacyAuditHtml, 'api_token')
+        && str_contains($legacyAuditHtml, 'Campo sensível alterado'),
+        'listagem geral oculta valores e nomes de campos sensíveis legados'
+    );
 
     $_SESSION['user']['role'] = 'technician';
     $pdo->exec("UPDATE audit_logs SET created_at = '2099-12-31 23:59:59' WHERE id = 8");
