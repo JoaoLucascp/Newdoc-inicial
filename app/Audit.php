@@ -19,6 +19,7 @@ final class Audit
         ?string $oldValue = null,
         ?string $newValue = null
     ): void {
+        $sensitive = $sensitive || self::isSensitiveField($field);
         if ($sensitive) {
             $oldValue = null;
             $newValue = null;
@@ -45,6 +46,12 @@ final class Audit
             'user_agent' => null,
             'created_at' => date('Y-m-d H:i:s'),
         ]);
+    }
+
+    private static function isSensitiveField(?string $field): bool
+    {
+        return $field !== null
+            && preg_match('/(?:password|passwd|token|secret|api[_-]?key|credential|private[_-]?key|access[_-]?key)/i', $field) === 1;
     }
 
     public static function clientIp(): ?string
