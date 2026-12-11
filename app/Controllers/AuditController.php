@@ -91,7 +91,7 @@ final class AuditController
             $options = [
                 $like('u.name', "t{$index}_user"),
                 $like("a.table_name || COALESCE(' #' || NULLIF(a.record_id, 0), '')", "t{$index}_record"),
-                '(a.sensitive_field = 0 AND ' . $like('a.field_name', "t{$index}_field") . ')',
+                '(a.sensitive_field = 0 AND lower(COALESCE(a.field_name, \'\')) NOT LIKE \'%password%\' AND lower(COALESCE(a.field_name, \'\')) NOT LIKE \'%passwd%\' AND lower(COALESCE(a.field_name, \'\')) NOT LIKE \'%token%\' AND lower(COALESCE(a.field_name, \'\')) NOT LIKE \'%secret%\' AND lower(COALESCE(a.field_name, \'\')) NOT LIKE \'%api_key%\' AND lower(COALESCE(a.field_name, \'\')) NOT LIKE \'%api-key%\' AND lower(COALESCE(a.field_name, \'\')) NOT LIKE \'%credential%\' AND lower(COALESCE(a.field_name, \'\')) NOT LIKE \'%private_key%\' AND lower(COALESCE(a.field_name, \'\')) NOT LIKE \'%private-key%\' AND lower(COALESCE(a.field_name, \'\')) NOT LIKE \'%access_key%\' AND lower(COALESCE(a.field_name, \'\')) NOT LIKE \'%access-key%\' AND ' . $like('a.field_name', "t{$index}_field") . ')',
                 $like('c.name', "t{$index}_company"),
             ];
             foreach (['user', 'record', 'field', 'company'] as $part) {
@@ -149,8 +149,19 @@ final class AuditController
             'SELECT DISTINCT table_name FROM audit_logs ORDER BY table_name COLLATE NOCASE'
         )->fetchAll(PDO::FETCH_COLUMN);
 
+        $events = $statement->fetchAll();
+        foreach ($events as &$event) {
+            if ((int) $event['sensitive_field'] === 1 || Audit::isSensitiveField(is_string($event['field_name'] ?? null) ? $event['field_name'] : null)) {
+                $event['old_value'] = null;
+                $event['new_value'] = null;
+                $event['field_name'] = null;
+                $event['sensitive_field'] = 1;
+            }
+        }
+        unset($event);
+
         return View::render('audit/index', [
-            'events' => $statement->fetchAll(),
+            'events' => $events,
             'filters' => $filters,
             'users' => $users,
             'companies' => $companies,
