@@ -169,6 +169,9 @@ try {
             throw new RuntimeException('Não foi possível remover o arquivo temporário do SQLite: ' . basename($path));
         }
     }
+    if (is_dir($storageDirectory) && !rmdir($storageDirectory)) {
+        throw new RuntimeException('Não foi possível remover o diretório temporário de documentos do teste.');
+    }
     if (is_dir($workspace) && !rmdir($workspace)) {
         throw new RuntimeException('Não foi possível remover o diretório temporário do teste.');
     }
