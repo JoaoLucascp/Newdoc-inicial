@@ -93,7 +93,7 @@ try {
     $assert(str_contains($backupPage->body, '>Backup automático</button>'), 'botão automático usa o rótulo padronizado');
     $assert(str_contains($backupPage->body, 'data-tooltip=') && str_contains($backupPage->body, 'CREDENTIALS_KEY')
         && str_contains($backupPage->body, 'Agendador do Windows executa o PHP CLI'), 'avisos estão disponíveis em tooltips acessíveis');
-    $assert(!str_contains($backupPage->body, 'Comando para registrar') && !str_contains($backupPage->body, 'schtasks.exe /Change'), 'interface não exibe comandos para execução manual');
+    $assert(!str_contains($backupPage->body, 'Comando para registrar') && !str_contains($backupPage->body, '/SC WEEKLY'), 'interface não exibe comandos para execução manual');
 
     $badCsrf = $request('POST', '/configuracoes/backup/pasta', ['_csrf' => 'invalido', 'backup_path' => $backupDirectory]);
     $assert($badCsrf->status === 419, 'CSRF inválido impede alterar a pasta');
@@ -184,6 +184,7 @@ try {
     $failurePage = $request('GET', '/configuracoes/backup');
     $assert(str_contains($failurePage->body, 'não foi possível ativar automaticamente no servidor')
         && str_contains($failurePage->body, 'Acesso negado'), 'falha do Windows é apresentada com motivo técnico amigável');
+    $assert((int) $pdo->query('SELECT enabled FROM system_backup_settings WHERE id = 1')->fetchColumn() === 0, 'falha de ativação não marca tarefa inexistente como ativa');
     BackupScheduler::setExecutorForTests(null);
 
     echo "OK: página de backup admin-only, pasta local, CSRF, backup manual, ícones acessíveis, download, exclusão confirmada, auditoria e modal de programação.
