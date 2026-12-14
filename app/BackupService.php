@@ -96,11 +96,7 @@ final class BackupService
                 }
             }
 
-            return [
-                'filename' => $filename,
-                'path' => $destination,
-                'documents_path' => $documentDestination,
-            ];
+            return ['filename' => $filename, 'path' => $destination, 'documents_path' => $documentDestination];
         } catch (Throwable $exception) {
             foreach ([$temporaryDatabase, $destination] as $file) {
                 if (is_string($file) && is_file($file)) {
@@ -123,16 +119,77 @@ final class BackupService
 
     public static function directory(): string
     {
-        $configured = Config::get('BACKUP_PATH', 'storage/backups');
+        $configured = null;
+        try {
+            $configured = Database::connection()->query(
+                'SELECT backup_path FROM system_backup_settings WHERE id = 1'
+            )->fetchColumn();
+        } catch (Throwable) {
+            // Compatibilidade com testes/instalações anteriores à migration 014.
+        }
+
+        if (!is_string($configured) || trim($configured) === '') {
+            $configured = Config::get('BACKUP_PATH', 'storage/backups');
+        }
         if ($configured === null || trim($configured) === '') {
-            throw new RuntimeException('BACKUP_PATH não foi configurado.');
+            throw new RuntimeException('Diretório de backup não configurado.');
         }
 
         $isAbsolute = str_starts_with($configured, DIRECTORY_SEPARATOR)
-            || preg_match('/^[A-Za-z]:\\\\/', $configured) === 1;
-
-        return $isAbsolute
+            || preg_match('/^[A-Za-z]:[\\\\\\/]/', $configured) === 1;
+        $path = $isAbsolute
             ? $configured
             : NEWDOC_ROOT . DIRECTORY_SEPARATOR . str_replace(['/', chr(92)], DIRECTORY_SEPARATOR, $configured);
+
+        return self::validateDirectory($path);
+    }
+
+    public static function validateDirectory(string $candidate): string
+    {
+        $candidate = trim($candidate);
+        if ($candidate === '' || str_contains($candidate, "\0")
+            || str_starts_with($candidate, '\\\\')
+            || str_starts_with($candidate, '//')
+            || str_starts_with($candidate, '\\\\?\\')
+            || str_starts_with($candidate, '\\\\.\\')) {
+            throw new RuntimeException('Informe uma pasta local válida. Caminhos de rede não são permitidos.');
+        }
+
+        if (DIRECTORY_SEPARATOR === chr(92)) {
+            if (preg_match('/^[A-Za-z]:[\\\\\\/]/', $candidate) !== 1) {
+                throw new RuntimeException('Use um caminho absoluto em uma unidade local do servidor.');
+            }
+            $drive = strtoupper(substr($candidate, 0, 2));
+            $command = 'powershell.exe -NoProfile -NonInteractive -Command "'
+                . '$d=(Get-CimInstance Win32_LogicalDisk -Filter \"DeviceID=\'' . $drive . '\'\").DriveType; Write-Output $d"';
+            $output = [];
+            $exitCode = 1;
+            @exec($command, $output, $exitCode);
+            if ($exitCode !== 0 || trim(implode('', $output)) !== '3') {
+                throw new RuntimeException('A pasta deve estar em disco local fixo. Unidades de rede ou removíveis não são permitidas.');
+            }
+        } elseif (!str_starts_with($candidate, DIRECTORY_SEPARATOR)) {
+            throw new RuntimeException('Informe um caminho absoluto para a pasta de backup.');
+        }
+
+        $real = realpath($candidate);
+        if ($real === false || !is_dir($real) || is_link($candidate)) {
+            throw new RuntimeException('A pasta informada precisa existir e não pode ser um link simbólico.');
+        }
+
+        $database = realpath(Database::path());
+        $databaseDirectory = $database !== false ? dirname($database) : realpath(dirname(Database::path()));
+        if ($databaseDirectory !== false) {
+            $normalizedReal = rtrim(strtolower($real), DIRECTORY_SEPARATOR);
+            $normalizedDb = rtrim(strtolower($databaseDirectory), DIRECTORY_SEPARATOR);
+            $separator = DIRECTORY_SEPARATOR;
+            if ($normalizedReal === $normalizedDb
+                || str_starts_with($normalizedReal . $separator, $normalizedDb . $separator)
+                || str_starts_with($normalizedDb . $separator, $normalizedReal . $separator)) {
+                throw new RuntimeException('A pasta de backup deve ser separada do diretório do banco de dados.');
+            }
+        }
+
+        return $real;
     }
 }
