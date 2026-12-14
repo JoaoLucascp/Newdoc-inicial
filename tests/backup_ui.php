@@ -7,6 +7,7 @@ require dirname(__DIR__) . '/bootstrap.php';
 use NewDoc\Application;
 use NewDoc\Database;
 use NewDoc\MigrationRunner;
+use NewDoc\BackupScheduler;
 
 $assert = static function (bool $condition, string $message): void {
     if (!$condition) {
