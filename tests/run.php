@@ -104,6 +104,7 @@ function testMigrationsAndCompanies(PDO $pdo, string $now): array
         '009_newvoz_lines.sql',
         '011_device_tokens.sql',
         '012_helper_grants.sql',
+        '013_system_backup_settings.sql',
     ];
 
     expect(
@@ -380,6 +381,7 @@ try {
         'newbot_create_children.php',
         'newbot_create_page.php',
         'backup.php',
+        'backup_ui.php',
         'audit_search.php',
         'settings_page.php',
         'user_management.php',
