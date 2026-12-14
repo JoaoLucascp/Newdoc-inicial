@@ -17,33 +17,42 @@ $manualInfo = 'O backup não inclui arquivos .env, credenciais em texto puro nem
     </div>
 </div>
 
-<section class="panel">
+<section class="panel backup-combined-panel">
     <div class="panel-heading">
         <div><h2>Destino dos arquivos</h2><p>Escolha uma pasta existente em disco local no servidor. O banco de dados permanece no local atual.</p></div>
     </div>
-    <form method="post" action="/configuracoes/backup/pasta" class="form-grid">
-        <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
-        <label class="form-field field-wide">
-            <span class="field-label">Diretório de destino</span>
-            <input class="form-input" type="text" name="backup_path" value="<?= h($backupDirectory !== '' ? $backupDirectory : $backupDirectoryDefault) ?>" maxlength="240" required autocomplete="off" spellcheck="false" placeholder="D:\NewDOC\Backups">
-        </label>
-        <div class="form-actions field-wide">
-            <button class="button button-secondary" type="submit">Salvar pasta</button>
+    <div class="backup-combined-grid">
+        <div class="backup-operations-column">
+            <div class="backup-operation">
+                <div><h3>Backup manual</h3><p>Cria e verifica um snapshot SQLite e copia os documentos criptografados associados.</p></div>
+                <div class="backup-heading-actions">
+                    <button class="backup-info" type="button" aria-label="Informações importantes sobre o backup manual" aria-describedby="backup-manual-help" data-tooltip="<?= h($manualInfo) ?>"><span aria-hidden="true">!</span></button>
+                    <span class="sr-only" id="backup-manual-help"><?= h($manualInfo) ?></span>
+                    <form method="post" action="/configuracoes/backup/agora">
+                        <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
+                        <button class="button button-primary" type="submit">Executar backup agora</button>
+                    </form>
+                </div>
+            </div>
+            <div class="backup-operation backup-operation-secondary">
+                <div><h3>Backup automático</h3><p>Programe a execução recorrente no servidor.</p></div>
+                <div class="backup-heading-actions">
+                    <button class="backup-info" type="button" aria-label="Informações sobre a execução automática" aria-describedby="backup-automatic-help" data-tooltip="<?= h($automaticInfo) ?>"><span aria-hidden="true">!</span></button>
+                    <span class="sr-only" id="backup-automatic-help"><?= h($automaticInfo) ?></span>
+                    <button class="button button-primary" type="button" data-backup-modal-open>Backup automático</button>
+                </div>
+            </div>
         </div>
-    </form>
-</section>
-
-<section class="panel backup-panel">
-    <div class="panel-heading">
-        <div><h2>Backup manual</h2><p>Cria e verifica um snapshot SQLite e copia os documentos criptografados associados.</p></div>
-        <div class="backup-heading-actions">
-            <button class="backup-info" type="button" aria-label="Informações importantes sobre o backup manual" aria-describedby="backup-manual-help" data-tooltip="<?= h($manualInfo) ?>"><span aria-hidden="true">!</span></button>
-            <span class="sr-only" id="backup-manual-help"><?= h($manualInfo) ?></span>
-            <form method="post" action="/configuracoes/backup/agora">
-                <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
-                <button class="button button-primary" type="submit">Executar backup agora</button>
-            </form>
-        </div>
+        <form method="post" action="/configuracoes/backup/pasta" class="form-grid backup-destination-form">
+            <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
+            <label class="form-field field-wide">
+                <span class="field-label">Diretório de destino</span>
+                <input class="form-input" type="text" name="backup_path" value="<?= h($backupDirectory !== '' ? $backupDirectory : $backupDirectoryDefault) ?>" maxlength="240" required autocomplete="off" spellcheck="false" placeholder="D:\NewDOC\Backups">
+            </label>
+            <div class="form-actions field-wide">
+                <button class="button button-secondary" type="submit">Salvar</button>
+            </div>
+        </form>
     </div>
 </section>
 
@@ -80,17 +89,6 @@ $manualInfo = 'O backup não inclui arquivos .env, credenciais em texto puro nem
             <?php endif; ?>
             </tbody>
         </table>
-    </div>
-</section>
-
-<section class="panel backup-panel">
-    <div class="panel-heading">
-        <div><h2>Backup automático</h2><p>Programe a execução recorrente no servidor.</p></div>
-        <div class="backup-heading-actions">
-            <button class="backup-info" type="button" aria-label="Informações sobre a execução automática" aria-describedby="backup-automatic-help" data-tooltip="<?= h($automaticInfo) ?>"><span aria-hidden="true">!</span></button>
-            <span class="sr-only" id="backup-automatic-help"><?= h($automaticInfo) ?></span>
-            <button class="button button-primary" type="button" data-backup-modal-open>Backup automático</button>
-        </div>
     </div>
 </section>
 
