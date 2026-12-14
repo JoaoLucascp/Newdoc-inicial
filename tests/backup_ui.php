@@ -156,7 +156,8 @@ try {
         && $stored['days'] === 'MON,WED' && $stored['run_time'] === '03:45', 'preferências de programação persistem');
     $assert(count($schedulerCalls) === 2 && str_contains($schedulerCalls[0], 'schtasks.exe')
         && str_contains($schedulerCalls[0], 'NewDOC Backup') && str_contains($schedulerCalls[0], '/Create')
-        && str_contains($schedulerCalls[0], '/RU'), 'backend registra tarefa no Agendador e consulta o estado real');
+        && !str_contains($schedulerCalls[0], '/RU') && !str_contains($schedulerCalls[0], '/RL')
+        && str_contains($schedulerCalls[0], '/ST'), 'backend registra tarefa no contexto do serviço web sem exigir SYSTEM ou elevação');
     $schedulePage = $request('GET', '/configuracoes/backup');
     $assert(str_contains($schedulePage->body, 'Backup automático ativado no servidor: execução semanal às 03:45.'), 'interface confirma ativação automática no servidor');
     $assert(str_contains($schedulePage->body, 'class="back-link" href="/configuracoes">← Voltar para configurações</a>')
