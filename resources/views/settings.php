@@ -30,54 +30,7 @@ $active = 'settings';
     </div>
 </section>
 
-<section class="panel">
-    <div class="panel-heading">
-        <div><h2>Programação automática</h2><p>Defina quando o Windows deve executar o backup fora de uma requisição do navegador.</p></div>
-    </div>
-    <form method="post" action="/configuracoes/backup/programacao" class="form-grid">
-        <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
-        <label class="um-option field-wide">
-            <input type="checkbox" name="enabled" value="1" <?= (int) ($backupSchedule['enabled'] ?? 0) === 1 ? 'checked' : '' ?>>
-            <span><strong>Ativar programação</strong><small>O Agendador de Tarefas do Windows executará o comando gerado abaixo.</small></span>
-        </label>
-        <label class="form-field">
-            <span class="field-label">Periodicidade</span>
-            <select class="form-input" name="frequency">
-                <option value="daily" <?= ($backupSchedule['frequency'] ?? 'daily') === 'daily' ? 'selected' : '' ?>>Diariamente</option>
-                <option value="weekly" <?= ($backupSchedule['frequency'] ?? '') === 'weekly' ? 'selected' : '' ?>>Semanalmente (dias específicos)</option>
-            </select>
-        </label>
-        <label class="form-field">
-            <span class="field-label">Horário</span>
-            <input class="form-input" type="time" name="run_time" value="<?= h($backupSchedule['run_time'] ?? '02:00') ?>" required>
-        </label>
-        <fieldset class="field-wide">
-            <legend class="field-label">Dias da semana (usado na opção semanal)</legend>
-            <div class="settings-choice-grid">
-                <?php foreach (['MON' => 'Segunda', 'TUE' => 'Terça', 'WED' => 'Quarta', 'THU' => 'Quinta', 'FRI' => 'Sexta', 'SAT' => 'Sábado', 'SUN' => 'Domingo'] as $day => $label): ?>
-                    <label class="um-option"><input type="checkbox" name="days[]" value="<?= h($day) ?>" <?= in_array($day, $backupDays ?? [], true) ? 'checked' : '' ?>><span><strong><?= h($label) ?></strong></span></label>
-                <?php endforeach; ?>
-            </div>
-        </fieldset>
-        <div class="form-actions field-wide">
-            <button class="button button-primary" type="submit">Salvar programação</button>
-        </div>
-    </form>
-    <div class="notice">
-        <strong>Importante:</strong> o PHP web não executa tarefas em segundo plano quando o navegador fecha. Salvar esta programação grava a preferência no NewDOC; para executar automaticamente, copie o comando abaixo e execute-o no PowerShell da máquina que hospeda o NewDOC. A tarefa do Windows roda mesmo com o navegador fechado. Se alterar ou desativar a programação, atualize ou desative também a tarefa existente.
-    </div>
-    <?php if (!empty($backupTaskCommand)): ?>
-        <div class="form-grid">
-            <label class="form-field field-wide">
-                <span class="field-label">Comando para registrar/atualizar a tarefa no Windows</span>
-                <textarea class="form-input" rows="3" readonly onclick="this.select()"><?= h($backupTaskCommand) ?></textarea>
-            </label>
-            <p class="field-wide muted">Execute no PowerShell com uma conta que tenha permissão para criar tarefas agendadas. O comando utiliza o PHP CLI e o caminho absoluto do script.</p>
-        </div>
-    <?php else: ?>
-        <div class="notice">Programação desativada no NewDOC. Se uma tarefa já tiver sido criada no Windows, desative-a com: <code>schtasks /Change /TN "NewDOC Backup" /DISABLE</code></div>
-    <?php endif; ?>
-</section>
+
 <?php endif; ?>
 <section class="panel">
     <div class="panel-heading">
