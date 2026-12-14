@@ -61,7 +61,27 @@ php bin/backup.php --database-only
 
 O backup não inclui `.env`, credenciais em texto puro ou `CREDENTIALS_KEY`. A chave deve ser preservada separadamente em cofre seguro: sem ela, os documentos e credenciais criptografados não podem ser recuperados. Não armazene a chave junto do backup.
 
-Mantenha o diretório de backup fora do versionamento (já ignorado pelo Git), restrinja o acesso por permissões NTFS ao usuário do serviço e administradores, use criptografia de disco/volume e mantenha cópias externas criptografadas seguindo a política 3-2-1. Agende a execução diária no Agendador de Tarefas do Windows e teste periodicamente a restauração em ambiente separado.
+Mantenha o diretório de backup fora do versionamento (já ignorado pelo Git), restrinja o acesso por permissões NTFS ao usuário do serviço e administradores, use criptografia de disco/volume e mantenha cópias externas criptografadas seguindo a política 3-2-1. Teste periodicamente a restauração em ambiente separado.
+
+### Painel administrativo e agendamento
+
+Em **Configurações > Backup do Sistema** (somente perfil `admin`), é possível executar o backup manual, consultar os 20 arquivos SQLite mais recentes, baixá-los e definir uma programação diária ou semanal por dias da semana. Execuções e downloads são registrados na Auditoria.
+
+O PHP web não mantém tarefas em segundo plano quando o navegador fecha. Ao salvar uma programação ativa, o NewDOC exibe um comando `schtasks.exe` para copiar e executar no PowerShell da máquina que hospeda o sistema. Esse comando cria/atualiza a tarefa **NewDOC Backup**, chamando o PHP CLI e `bin/backup.php`. O Agendador do Windows executa a tarefa independentemente do navegador. Se a instalação web usar `php-cgi.exe`, o NewDOC tenta localizar `php.exe` na mesma pasta; se o PHP CLI estiver em outro local, configure `PHP_CLI_BINARY` no ambiente.
+
+Ao alterar a periodicidade/horário, execute novamente o comando gerado para atualizar a tarefa do Windows. Ao desativar a programação na tela, desative também a tarefa já registrada com:
+
+```powershell
+schtasks.exe /Change /TN "NewDOC Backup" /DISABLE
+```
+
+Para removê-la completamente:
+
+```powershell
+schtasks.exe /Delete /TN "NewDOC Backup" /F
+```
+
+A tarefa deve ser registrada com uma conta Windows que tenha acesso ao diretório do projeto, ao arquivo `.env`, ao banco SQLite e ao diretório `BACKUP_PATH`.
 
 ## Usuário de teste
 
