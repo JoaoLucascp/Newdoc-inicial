@@ -99,13 +99,16 @@ try {
     $assert($backupPage->status === 200 && str_contains($backupPage->body, 'data-backup-modal-open'), 'administrador abre página dedicada e modal');
     $assert(str_contains($backupPage->body, 'name="backup_path"'), 'pasta de destino pode ser configurada');
     $assert(str_contains($backupPage->body, 'backup-combined-grid') && str_contains($backupPage->body, 'Backup manual') && str_contains($backupPage->body, 'Backup automático') && str_contains($backupPage->body, '>Salvar</button>'), 'destino, backup manual e automático compartilham um card em duas colunas');
-    $assert(substr_count($backupPage->body, 'class="panel') >= 2 && strpos($backupPage->body, 'Backups disponíveis') > strpos($backupPage->body, 'Destino dos arquivos'), 'card de backups permanece abaixo do card unificado');
+    $assert(substr_count($backupPage->body, 'class="panel') >= 2 && strpos($backupPage->body, 'Backups disponíveis') > strpos($backupPage->body, 'Definição do backup'), 'card de backups permanece abaixo do card unificado');
     $assert(str_contains($backupPage->body, 'data-backup-dialog'), 'programação automática usa modal');
     $assert(str_contains($backupPage->body, '← Voltar para configurações'), 'link de retorno usa o padrão das demais telas');
     $assert(!str_contains($backupPage->body, 'ADMINISTRAÇÃO DO SISTEMA')
         && !str_contains($backupPage->body, 'Pasta local de backup')
         && !str_contains($backupPage->body, 'Use caminho absoluto.'), 'textos redundantes foram removidos');
-    $assert(str_contains($backupPage->body, '>Backup automático</button>'), 'botão automático usa o rótulo padronizado');
+    $assert(str_contains($backupPage->body, '>Executar</button>') && str_contains($backupPage->body, '>Programar</button>'), 'botões manual e automático usam os rótulos padronizados');
+    $assert(!str_contains($backupPage->body, 'Executar backup agora') && !str_contains($backupPage->body, 'Cria e verifica um snapshot SQLite e copia os documentos criptografados associados.</p>') && !str_contains($backupPage->body, 'Programe a execução recorrente no servidor.</p>') && !str_contains($backupPage->body, '<h2>Destino dos arquivos</h2>'), 'descrições foram removidas do corpo dos blocos');
+    $assert(str_contains($backupPage->body, '<h2>Definição do backup</h2>') && str_contains($backupPage->body, 'backup-destination-help') && str_contains($backupPage->body, 'Escolha uma pasta existente em disco local no servidor. O banco de dados permanece no local atual.'), 'título e tooltip do diretório estão no novo card');
+    $assert(str_contains($backupPage->body, 'Cria e verifica um snapshot SQLite e copia os documentos criptografados associados.') && str_contains($backupPage->body, 'Programe a execução recorrente no servidor.'), 'descrições dos backups estão nos tooltips');
     $assert(str_contains($backupPage->body, 'data-tooltip=') && str_contains($backupPage->body, 'aria-describedby="backup-manual-help"') && str_contains($backupPage->body, 'aria-describedby="backup-automatic-help"') && str_contains($backupPage->body, 'CREDENTIALS_KEY') && str_contains($backupPage->body, 'schtasks.exe /Change /TN')
         && str_contains($backupPage->body, 'Agendador do Windows executa o PHP CLI'), 'avisos estão disponíveis em tooltips acessíveis');
     $assert(!str_contains($backupPage->body, 'Comando para registrar') && !str_contains($backupPage->body, '/SC WEEKLY'), 'interface não exibe comandos para execução manual');
