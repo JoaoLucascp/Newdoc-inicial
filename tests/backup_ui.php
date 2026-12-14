@@ -89,6 +89,10 @@ try {
     $filename = basename($backupFiles[0]);
     $assert(preg_match('/^newdoc-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\.sqlite$/', $filename) === 1, 'arquivo usa nome validado');
 
+    $_SESSION = ['user' => ['id' => $techId, 'name' => 'Técnico Backup', 'role' => 'technician'], '_csrf' => $csrf];
+    $assert($request('GET', '/configuracoes/backup/baixar/' . $filename)->status === 403, 'perfil não-admin não baixa backups');
+    $_SESSION = ['user' => ['id' => $adminId, 'name' => 'Admin Backup', 'role' => 'admin'], '_csrf' => $csrf];
+
     $auditCreate = $pdo->prepare("SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backups' AND action = 'criacao' AND field_name = 'manual_backup'");
     $auditCreate->execute();
     $assert((int) $auditCreate->fetchColumn() === 1, 'execução manual é registrada na auditoria');
@@ -101,6 +105,9 @@ try {
     $auditDownload = $pdo->prepare("SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backups' AND action = 'consulta' AND field_name = 'download'");
     $auditDownload->execute();
     $assert((int) $auditDownload->fetchColumn() === 1, 'download é registrado na auditoria');
+
+    $badScheduleCsrf = $request('POST', '/configuracoes/backup/programacao', ['_csrf' => 'invalido']);
+    $assert($badScheduleCsrf->status === 419, 'CSRF inválido impede salvar a programação');
 
     $schedule = $request('POST', '/configuracoes/backup/programacao', [
         '_csrf' => $csrf,
@@ -125,6 +132,9 @@ try {
 
     echo "OK: backup admin-only, CSRF, execução manual, listagem, download, auditoria e programação semanal do Agendador do Windows.\n";
 } finally {
+    $request = null;
+    $app = null;
+    $pdo = null;
     Database::resetConnection();
     gc_collect_cycles();
     foreach ([$databasePath, $databasePath . '-wal', $databasePath . '-shm'] as $file) {
