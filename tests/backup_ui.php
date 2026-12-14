@@ -90,6 +90,8 @@ try {
     $assert($pm['time'] === '15:45' && $pm['enabled'] === true && $pm['status'] === 'ready', 'parser converte AM/PM e reconhece estado em inglês');
     $ptStatus = BackupScheduler::parseTaskDetails("Hora de Início: 15:45\nAgendar Tipo: Diário\nStatus: Pronto");
     $assert($ptStatus['time'] === '15:45' && $ptStatus['frequency'] === 'daily' && $ptStatus['enabled'] === true, 'parser reconhece estado e agenda em português');
+    $diario = BackupScheduler::parseTaskDetails("Agendar Tipo: Diário");
+    $assert($diario['frequency'] === 'daily', 'normalização de frequência pt-BR não depende do locale do Windows/PHP');
     $xml = BackupScheduler::parseTaskDetails('<StartBoundary>2026-12-14T03:45:00</StartBoundary><ScheduleByWeek/><Monday/><Wednesday/>');
     $assert($xml['time'] === '03:45' && $xml['frequency'] === 'weekly' && $xml['days'] === ['MON','WED'], 'parser XML confirma horário e dias independentes do idioma');
 
