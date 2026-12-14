@@ -86,6 +86,10 @@ try {
     $en = BackupScheduler::parseTaskDetails("Start Time: 3:45:00 AM\nSchedule Type: Weekly\nDays: MON,TUE,WED");
     $assert($pt['time'] === '03:45' && $pt['frequency'] === 'weekly' && $pt['days'] === ['MON','TUE','WED'], 'parser do schtasks normaliza pt-BR');
     $assert($en['time'] === '03:45' && $en['frequency'] === 'weekly' && $en['days'] === ['MON','TUE','WED'], 'parser do schtasks normaliza en-US');
+    $pm = BackupScheduler::parseTaskDetails("Start Time: 3:45:00 PM\\nSchedule Type: Weekly\\nDays: MON,TUE\\nStatus: Ready");
+    $assert($pm['time'] === '15:45' && $pm['enabled'] === true && $pm['status'] === 'ready', 'parser converte AM/PM e reconhece estado em inglês');
+    $ptStatus = BackupScheduler::parseTaskDetails("Hora de Início: 15:45\\nAgendar Tipo: Diário\\nStatus: Pronto");
+    $assert($ptStatus['time'] === '15:45' && $ptStatus['frequency'] === 'daily' && $ptStatus['enabled'] === true, 'parser reconhece estado e agenda em português');
     $xml = BackupScheduler::parseTaskDetails('<StartBoundary>2026-12-14T03:45:00</StartBoundary><ScheduleByWeek/><Monday/><Wednesday/>');
     $assert($xml['time'] === '03:45' && $xml['frequency'] === 'weekly' && $xml['days'] === ['MON','WED'], 'parser XML confirma horário e dias independentes do idioma');
 
@@ -152,7 +156,7 @@ try {
     BackupScheduler::setExecutorForTests(static function (string $command, array $arguments) use (&$schedulerCalls, &$expectedTaskEnabled): array {
         $schedulerCalls[] = $command;
         if (($arguments[0] ?? '') === '/Query') {
-            return ['output' => ['<Task><Settings><Enabled>' . ($expectedTaskEnabled ? 'true' : 'false') . '</Enabled></Settings></Task>'], 'code' => 0];
+            return ['output' => ['<Task><Triggers><CalendarTrigger><StartBoundary>2026-12-14T03:45:00</StartBoundary><ScheduleByWeek><DaysOfWeek><Monday/><Wednesday/></DaysOfWeek></ScheduleByWeek></CalendarTrigger></Triggers><Settings><Enabled>' . ($expectedTaskEnabled ? 'true' : 'false') . '</Enabled></Settings></Task>'], 'code' => 0];
         }
         return ['output' => [], 'code' => 0];
     });
