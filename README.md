@@ -65,9 +65,11 @@ Mantenha o diretório de backup fora do versionamento (já ignorado pelo Git), r
 
 ### Painel administrativo e agendamento
 
-Em **Configurações > Backup do Sistema** (somente perfil `admin`), é possível executar o backup manual, consultar os 20 arquivos SQLite mais recentes, baixá-los e definir uma programação diária ou semanal por dias da semana. Execuções e downloads são registrados na Auditoria.
+Em **Configurações > Backup** (somente perfil `admin`), o administrador acessa uma página dedicada para configurar uma pasta existente em disco local fixo do servidor, executar backups manuais, baixar e excluir cópias com confirmação. Caminhos UNC e unidades de rede/removíveis são recusados; a pasta de destino não pode ser o diretório do banco SQLite nem um diretório que o contenha. O banco de dados permanece no caminho definido por `DB_PATH`. A pasta selecionada é persistida na migration `014_system_backup_path.sql` e usada tanto pela interface quanto pelo comando CLI.
 
-O PHP web não mantém tarefas em segundo plano quando o navegador fecha. Ao salvar uma programação ativa, o NewDOC exibe um comando `schtasks.exe` para copiar e executar no PowerShell da máquina que hospeda o sistema. Esse comando cria/atualiza a tarefa **NewDOC Backup**, chamando o PHP CLI e `bin/backup.php`. O Agendador do Windows executa a tarefa independentemente do navegador. Se a instalação web usar `php-cgi.exe`, o NewDOC tenta localizar `php.exe` na mesma pasta; se o PHP CLI estiver em outro local, configure `PHP_CLI_BINARY` no ambiente.
+A lista mostra os 50 arquivos SQLite mais recentes. Download e exclusão, assim como criação manual e alteração de configurações, são registrados na Auditoria. A exclusão remove o arquivo SQLite e a pasta irmã `.documents` gerada para os documentos criptografados associados; não remove arquivos desconhecidos nem segue links simbólicos.
+
+A programação diária ou semanal é configurada em um modal. O PHP web não mantém tarefas em segundo plano quando o navegador fecha. Ao salvar a programação ativa, o NewDOC exibe a mensagem de confirmação e um comando `schtasks.exe` para copiar e executar no PowerShell da máquina que hospeda o sistema. Esse comando cria/atualiza a tarefa **NewDOC Backup**, chamando o PHP CLI e `bin/backup.php`. O processo CLI lê a pasta persistida no banco, então a tarefa continua usando o destino configurado mesmo sem navegador aberto. Se a instalação web usar `php-cgi.exe`, o NewDOC tenta localizar `php.exe` na mesma pasta; se o PHP CLI estiver em outro local, configure `PHP_CLI_BINARY` no ambiente.
 
 Ao alterar a periodicidade/horário, execute novamente o comando gerado para atualizar a tarefa do Windows. Ao desativar a programação na tela, desative também a tarefa já registrada com:
 
