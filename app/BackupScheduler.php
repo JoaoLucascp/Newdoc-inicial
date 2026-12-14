@@ -64,10 +64,16 @@ final class BackupScheduler
                     $args[] = '/D';
                     $args[] = implode(',', $days);
                 }
-                array_push($args, '/ST', $time, '/RU', 'SYSTEM', '/RL', 'HIGHEST', '/F');
+                array_push($args, '/ST', $time, '/F');
+                // Sem /RU e /RL: a tarefa é registrada no contexto da identidade
+                // que executa o PHP/serviço web, sem solicitar SYSTEM ou elevação.
                 [$output, $exitCode] = self::execute($args);
                 if ($exitCode !== 0) {
-                    return ['success' => false, 'message' => self::friendlyError($output, 'O Windows recusou a criação da tarefa. Verifique se a conta do serviço web tem permissão administrativa para registrar tarefas.')];
+                    $detail = implode(' ', $output);
+                    if (stripos($detail, 'acesso negado') !== false || stripos($detail, 'access is denied') !== false) {
+                        return ['success' => false, 'message' => 'Acesso negado ao registrar a tarefa no contexto do serviço web. Se já existir uma tarefa "NewDOC Backup" criada anteriormente como SYSTEM/HIGHEST, remova-a ou recrie-a uma única vez no Agendador de Tarefas como Administrador. Depois, salve a programação novamente; as novas tarefas serão executadas pela conta do serviço web.'];
+                    }
+                    return ['success' => false, 'message' => self::friendlyError($output, 'O Windows recusou a criação da tarefa no contexto da conta do serviço web.')];
                 }
             } else {
                 [$output, $exitCode] = self::execute(['/Change', '/TN', $taskName, '/DISABLE']);
