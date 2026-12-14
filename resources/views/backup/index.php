@@ -37,7 +37,7 @@ $manualInfo = 'O backup não inclui arquivos .env, credenciais em texto puro nem
     <div class="panel-heading">
         <div><h2>Backup manual</h2><p>Cria e verifica um snapshot SQLite e copia os documentos criptografados associados.</p></div>
         <div class="backup-heading-actions">
-            <button class="backup-info" type="button" aria-label="Informações importantes sobre o backup manual" title="<?= h($manualInfo) ?>" data-tooltip="<?= h($manualInfo) ?>"><span aria-hidden="true">!</span></button>
+            <button class="backup-info" type="button" aria-label="Informações importantes sobre o backup manual" aria-describedby="backup-manual-help" title="<?= h($manualInfo) ?>" data-tooltip="<?= h($manualInfo) ?>"><span aria-hidden="true">!</span></button>
             <form method="post" action="/configuracoes/backup/agora">
                 <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
                 <button class="button button-primary" type="submit">Executar backup agora</button>
@@ -86,7 +86,7 @@ $manualInfo = 'O backup não inclui arquivos .env, credenciais em texto puro nem
     <div class="panel-heading">
         <div><h2>Backup automático</h2><p>Programe a execução recorrente no servidor.</p></div>
         <div class="backup-heading-actions">
-            <button class="backup-info" type="button" aria-label="Informações sobre a execução automática" title="<?= h($automaticInfo) ?>" data-tooltip="<?= h($automaticInfo) ?>"><span aria-hidden="true">!</span></button>
+            <button class="backup-info" type="button" aria-label="Informações sobre a execução automática" aria-describedby="backup-automatic-help" title="<?= h($automaticInfo) ?>" data-tooltip="<?= h($automaticInfo) ?>"><span aria-hidden="true">!</span></button>
             <button class="button button-primary" type="button" data-backup-modal-open>Backup automático</button>
         </div>
     </div>
