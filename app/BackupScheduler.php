@@ -180,9 +180,16 @@ final class BackupScheduler
 
     private static function normalizeFrequency(string $frequency): ?string
     {
-        $value = strtolower(iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $frequency) ?: $frequency);
+        // Não depender da configuração regional/locale do PHP no Windows.
+        $value = strtolower(trim($frequency));
+        $value = strtr($value, [
+            'á' => 'a', 'à' => 'a', 'ã' => 'a', 'â' => 'a',
+            'é' => 'e', 'ê' => 'e', 'í' => 'i',
+            'ó' => 'o', 'ô' => 'o', 'õ' => 'o',
+            'ú' => 'u', 'ü' => 'u', 'ç' => 'c',
+        ]);
         if (str_contains($value, 'week') || str_contains($value, 'seman')) return 'weekly';
-        if (str_contains($value, 'day') || str_contains($value, 'diar')) return 'daily';
+        if (str_contains($value, 'day') || str_contains($value, 'diar') || str_contains($value, 'diario')) return 'daily';
         return null;
     }
 
