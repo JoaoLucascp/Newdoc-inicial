@@ -5,6 +5,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/bootstrap.php';
 
 use NewDoc\Application;
+use NewDoc\MigrationRunner;
 
 $assert = static function (bool $condition, string $label): void {
     if (!$condition) {
@@ -14,7 +15,9 @@ $assert = static function (bool $condition, string $label): void {
 $previousSession = $_SESSION ?? [];
 $previousServer = $_SERVER;
 try {
-    $app = new Application(new PDO('sqlite::memory:'));
+    $pdo = new PDO('sqlite::memory:');
+    MigrationRunner::migrate($pdo);
+    $app = new Application($pdo);
     $_SESSION = ['user' => ['id' => 1, 'name' => 'Usuário fictício', 'role' => 'technician']];
     $_SERVER['REQUEST_METHOD'] = 'GET';
     $_SERVER['REQUEST_URI'] = '/configuracoes';
