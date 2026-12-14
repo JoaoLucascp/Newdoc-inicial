@@ -71,17 +71,36 @@ try {
     };
 
     $_SESSION = ['user' => ['id' => $techId, 'name' => 'Técnico Backup', 'role' => 'technician'], '_csrf' => $csrf];
-    $techPage = $request('GET', '/configuracoes');
-    $assert($techPage->status === 200 && !str_contains($techPage->body, 'Backup do Sistema'), 'perfil não-admin não vê a seção de backup');
+    $techSettings = $request('GET', '/configuracoes');
+    $assert($techSettings->status === 200 && !str_contains($techSettings->body, 'href="/configuracoes/backup"'), 'perfil não-admin não vê acesso ao backup');
+    $assert($request('GET', '/configuracoes/backup')->status === 403, 'perfil não-admin não abre a página de backup');
     $assert($request('POST', '/configuracoes/backup/agora', ['_csrf' => $csrf])->status === 403, 'perfil não-admin não executa backup');
 
     $_SESSION = ['user' => ['id' => $adminId, 'name' => 'Admin Backup', 'role' => 'admin'], '_csrf' => $csrf];
-    $adminPage = $request('GET', '/configuracoes');
-    $assert($adminPage->status === 200 && str_contains($adminPage->body, 'Backup do Sistema'), 'administrador vê a seção de backup');
-    $assert(str_contains($adminPage->body, 'name="_csrf"') && str_contains($adminPage->body, 'Fazer backup agora'), 'formulário manual inclui CSRF');
+    $settingsPage = $request('GET', '/configuracoes');
+    $assert($settingsPage->status === 200 && str_contains($settingsPage->body, 'href="/configuracoes/backup"'), 'configurações exibem somente acesso à página de backup');
+    $assert(!str_contains($settingsPage->body, 'Backup do Sistema') && !str_contains($settingsPage->body, 'Fazer backup agora'), 'configurações não exibem operações de backup');
 
-    $badCsrf = $request('POST', '/configuracoes/backup/agora', ['_csrf' => 'invalido']);
-    $assert($badCsrf->status === 419, 'CSRF inválido impede a execução manual');
+    $backupPage = $request('GET', '/configuracoes/backup');
+    $assert($backupPage->status === 200 && str_contains($backupPage->body, 'data-backup-modal-open'), 'administrador abre página dedicada e modal');
+    $assert(str_contains($backupPage->body, 'name="backup_path"'), 'pasta de destino pode ser configurada');
+    $assert(str_contains($backupPage->body, 'data-backup-dialog'), 'programação automática usa modal');
+    $assert(str_contains($backupPage->body, 'aria-label="Baixar backup') && str_contains($backupPage->body, 'aria-label="Excluir backup'), 'ações da lista têm ícones acessíveis');
+    $assert(!str_contains($backupPage->body, '>Baixar</a>') && !str_contains($backupPage->body, '>Excluir</button>'), 'ações não exibem rótulos textuais');
+
+    $badCsrf = $request('POST', '/configuracoes/backup/pasta', ['_csrf' => 'invalido', 'backup_path' => $backupDirectory]);
+    $assert($badCsrf->status === 419, 'CSRF inválido impede alterar a pasta');
+    $invalidPath = $request('POST', '/configuracoes/backup/pasta', ['_csrf' => $csrf, 'backup_path' => '\\\\servidor\\compartilhamento']);
+    $assert($invalidPath->status === 303, 'caminho de rede é rejeitado sem interromper a aplicação');
+    $assert($pdo->query('SELECT backup_path FROM system_backup_settings WHERE id = 1')->fetchColumn() === null, 'caminho inválido não é persistido');
+
+    $savePath = $request('POST', '/configuracoes/backup/pasta', ['_csrf' => $csrf, 'backup_path' => $backupDirectory]);
+    $assert($savePath->status === 303, 'pasta local válida é salva');
+    $storedPath = $pdo->query('SELECT backup_path FROM system_backup_settings WHERE id = 1')->fetchColumn();
+    $assert($storedPath === realpath($backupDirectory), 'caminho local validado é persistido em formato canônico');
+
+    $badManualCsrf = $request('POST', '/configuracoes/backup/agora', ['_csrf' => 'invalido']);
+    $assert($badManualCsrf->status === 419, 'CSRF inválido impede a execução manual');
     $manual = $request('POST', '/configuracoes/backup/agora', ['_csrf' => $csrf]);
     $assert($manual->status === 303, 'backup manual termina com redirecionamento');
     $backupFiles = glob($backupDirectory . DIRECTORY_SEPARATOR . 'newdoc-*.sqlite') ?: [];
@@ -91,46 +110,46 @@ try {
 
     $_SESSION = ['user' => ['id' => $techId, 'name' => 'Técnico Backup', 'role' => 'technician'], '_csrf' => $csrf];
     $assert($request('GET', '/configuracoes/backup/baixar/' . $filename)->status === 403, 'perfil não-admin não baixa backups');
+    $assert($request('POST', '/configuracoes/backup/excluir/' . $filename, ['_csrf' => $csrf, 'confirm_delete' => '1'])->status === 403, 'perfil não-admin não exclui backups');
+
     $_SESSION = ['user' => ['id' => $adminId, 'name' => 'Admin Backup', 'role' => 'admin'], '_csrf' => $csrf];
-
-    $auditCreate = $pdo->prepare("SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backups' AND action = 'criacao' AND field_name = 'manual_backup'");
-    $auditCreate->execute();
-    $assert((int) $auditCreate->fetchColumn() === 1, 'execução manual é registrada na auditoria');
-
-    $listed = $request('GET', '/configuracoes');
-    $assert(str_contains($listed->body, $filename) && str_contains($listed->body, 'Baixar'), 'backup recente aparece na listagem');
+    $listed = $request('GET', '/configuracoes/backup');
+    $assert(str_contains($listed->body, $filename), 'backup recente aparece na listagem');
     $download = $request('GET', '/configuracoes/backup/baixar/' . $filename);
     $assert($download->status === 200 && $download->body === file_get_contents($backupFiles[0]), 'download entrega exatamente o arquivo SQLite');
     $assert(($download->headers['Content-Disposition'] ?? '') === 'attachment; filename="' . $filename . '"', 'download usa nome de arquivo seguro');
-    $auditDownload = $pdo->prepare("SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backups' AND action = 'consulta' AND field_name = 'download'");
-    $auditDownload->execute();
-    $assert((int) $auditDownload->fetchColumn() === 1, 'download é registrado na auditoria');
+
+    $auditCreate = $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backups' AND action = 'criacao' AND field_name = 'manual_backup'")->fetchColumn();
+    $assert((int) $auditCreate === 1, 'execução manual é registrada na auditoria');
+    $auditDownload = $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backups' AND action = 'consulta' AND field_name = 'download'")->fetchColumn();
+    $assert((int) $auditDownload === 1, 'download é registrado na auditoria');
 
     $badScheduleCsrf = $request('POST', '/configuracoes/backup/programacao', ['_csrf' => 'invalido']);
     $assert($badScheduleCsrf->status === 419, 'CSRF inválido impede salvar a programação');
-
     $schedule = $request('POST', '/configuracoes/backup/programacao', [
-        '_csrf' => $csrf,
-        'enabled' => '1',
-        'frequency' => 'weekly',
-        'days' => ['MON', 'WED'],
-        'run_time' => '03:45',
+        '_csrf' => $csrf, 'enabled' => '1', 'frequency' => 'weekly', 'days' => ['MON', 'WED'], 'run_time' => '03:45',
     ]);
     $assert($schedule->status === 303, 'programação semanal é salva');
     $stored = $pdo->query('SELECT enabled, frequency, days, run_time FROM system_backup_settings WHERE id = 1')->fetch();
     $assert((int) $stored['enabled'] === 1 && $stored['frequency'] === 'weekly'
         && $stored['days'] === 'MON,WED' && $stored['run_time'] === '03:45', 'preferências de programação persistem');
-    $schedulePage = $request('GET', '/configuracoes');
+    $schedulePage = $request('GET', '/configuracoes/backup');
     $assert(str_contains($schedulePage->body, '/SC WEEKLY /D MON,WED /ST 03:45'), 'comando do Agendador é gerado com dias e horário salvos');
 
+    $deleteWithoutConfirmation = $request('POST', '/configuracoes/backup/excluir/' . $filename, ['_csrf' => $csrf]);
+    $assert($deleteWithoutConfirmation->status === 303 && is_file($backupFiles[0]), 'exclusão sem confirmação é recusada');
+    $delete = $request('POST', '/configuracoes/backup/excluir/' . $filename, ['_csrf' => $csrf, 'confirm_delete' => '1']);
+    $assert($delete->status === 303 && !is_file($backupFiles[0]), 'administrador exclui o backup após confirmação');
+    $auditDelete = $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backups' AND action = 'exclusao' AND field_name = 'delete'")->fetchColumn();
+    $assert((int) $auditDelete === 1, 'exclusão é registrada na auditoria');
+
     $disabled = $request('POST', '/configuracoes/backup/programacao', [
-        '_csrf' => $csrf,
-        'frequency' => 'daily',
-        'run_time' => '04:00',
+        '_csrf' => $csrf, 'frequency' => 'daily', 'run_time' => '04:00',
     ]);
     $assert($disabled->status === 303 && (int) $pdo->query('SELECT enabled FROM system_backup_settings WHERE id = 1')->fetchColumn() === 0, 'programação pode ser desativada');
 
-    echo "OK: backup admin-only, CSRF, execução manual, listagem, download, auditoria e programação semanal do Agendador do Windows.\n";
+    echo "OK: página de backup admin-only, pasta local, CSRF, backup manual, ícones acessíveis, download, exclusão confirmada, auditoria e modal de programação.
+";
 } finally {
     $request = null;
     $app = null;
@@ -157,11 +176,8 @@ try {
     @rmdir($backupDirectory);
     @rmdir($workspace);
     foreach ($previousEnv as $key => $value) {
-        if ($value === false) {
-            putenv($key);
-        } else {
-            putenv($key . '=' . $value);
-        }
+        if ($value === false) putenv($key);
+        else putenv($key . '=' . $value);
     }
     $_SESSION = $previousSession;
     $_SERVER = $previousServer;
