@@ -24,24 +24,29 @@ final class BackupController
 
     public function settings(): Response
     {
+        return View::render('settings');
+    }
+
+    public function index(): Response
+    {
         if (!Auth::isAdmin()) {
-            return View::render('settings');
+            return $this->forbidden();
         }
 
-        $schedule = $this->pdo->query(
-            "SELECT enabled, frequency, days, run_time FROM system_backup_settings WHERE id = 1"
-        )->fetch() ?: [
-            'enabled' => 0,
-            'frequency' => 'daily',
-            'days' => '',
-            'run_time' => '02:00',
-        ];
+        $schedule = $this->schedule();
+        try {
+            $backupDirectory = BackupService::directory();
+        } catch (Throwable) {
+            $backupDirectory = '';
+        }
 
-        return View::render('settings', [
+        return View::render('backup/index', [
             'backupSchedule' => $schedule,
             'backupDays' => $schedule['days'] ? explode(',', (string) $schedule['days']) : [],
             'backups' => $this->recentBackups(),
             'backupTaskCommand' => $this->taskCommand($schedule),
+            'backupDirectory' => $backupDirectory,
+            'backupDirectoryDefault' => Config::get('BACKUP_PATH', 'storage/backups') ?? 'storage/backups',
         ]);
     }
 
@@ -60,7 +65,36 @@ final class BackupController
             Flash::error('Não foi possível concluir o backup. Verifique os logs do servidor.');
         }
 
-        return Response::redirect('/configuracoes');
+        return Response::redirect('/configuracoes/backup');
+    }
+
+    public function saveDirectory(): Response
+    {
+        if (!$this->isAdminPost()) {
+            return $this->forbidden();
+        }
+
+        $candidate = is_string($_POST['backup_path'] ?? null) ? $_POST['backup_path'] : '';
+        try {
+            $directory = BackupService::validateDirectory($candidate);
+            $statement = $this->pdo->prepare(
+                'UPDATE system_backup_settings SET backup_path = :path, updated_by = :user, updated_at = :updated WHERE id = 1'
+            );
+            $statement->execute([
+                'path' => $directory,
+                'user' => Auth::user()['id'] ?? null,
+                'updated' => date('Y-m-d H:i:s'),
+            ]);
+            Audit::record($this->pdo, 'alteracao', 'system_backup_settings', 1, 'backup_path');
+            Flash::success('Pasta de backup atualizada.');
+        } catch (Throwable $exception) {
+            error_log('[NewDOC][backup-path] ' . get_class($exception));
+            Flash::error($exception instanceof \RuntimeException
+                ? $exception->getMessage()
+                : 'Não foi possível salvar a pasta de backup.');
+        }
+
+        return Response::redirect('/configuracoes/backup');
     }
 
     public function saveSchedule(): Response
@@ -85,7 +119,7 @@ final class BackupController
             || preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/', $time) !== 1
             || ($frequency === 'weekly' && $enabled === 1 && $days === [])) {
             Flash::error('Programação inválida. Confira a periodicidade, os dias e o horário.');
-            return Response::redirect('/configuracoes');
+            return Response::redirect('/configuracoes/backup');
         }
 
         sort($days);
@@ -112,7 +146,7 @@ final class BackupController
         Audit::record($this->pdo, 'alteracao', 'system_backup_settings', 1, 'schedule');
         Flash::success('Programação salva. Atualize a tarefa no Agendador do Windows usando o comando gerado abaixo.');
 
-        return Response::redirect('/configuracoes');
+        return Response::redirect('/configuracoes/backup');
     }
 
     public function download(string $filename): Response
@@ -120,13 +154,8 @@ final class BackupController
         if (!Auth::isAdmin()) {
             return $this->forbidden();
         }
-        if (preg_match('/^newdoc-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\.sqlite$/', $filename) !== 1) {
-            return View::render('errors/404', [], 404);
-        }
-
-        $directory = BackupService::directory();
-        $path = $directory . DIRECTORY_SEPARATOR . $filename;
-        if (is_link($path) || !is_file($path) || realpath(dirname($path)) !== realpath($directory)) {
+        $path = $this->backupFilePath($filename);
+        if ($path === null) {
             return View::render('errors/404', [], 404);
         }
 
@@ -145,9 +174,86 @@ final class BackupController
         ]);
     }
 
+    public function delete(string $filename): Response
+    {
+        if (!$this->isAdminPost()) {
+            return $this->forbidden();
+        }
+        if (($_POST['confirm_delete'] ?? '') !== '1') {
+            Flash::error('Confirme a exclusão do backup selecionado.');
+            return Response::redirect('/configuracoes/backup');
+        }
+
+        $path = $this->backupFilePath($filename);
+        if ($path === null) {
+            Flash::error('O backup selecionado não foi encontrado.');
+            return Response::redirect('/configuracoes/backup');
+        }
+
+        $documentsPath = $path . '.documents';
+        if (is_link($documentsPath)) {
+            Flash::error('A pasta associada ao backup não é válida. Nenhum arquivo foi excluído.');
+            return Response::redirect('/configuracoes/backup');
+        }
+        if (is_dir($documentsPath)) {
+            foreach (glob($documentsPath . DIRECTORY_SEPARATOR . '*') ?: [] as $document) {
+                if (is_link($document) || !is_file($document) || !str_ends_with($document, '.enc')) {
+                    Flash::error('A pasta associada contém itens inesperados. Nenhum arquivo foi excluído.');
+                    return Response::redirect('/configuracoes/backup');
+                }
+            }
+        }
+
+        if (!unlink($path)) {
+            Flash::error('Não foi possível excluir o arquivo de backup.');
+            return Response::redirect('/configuracoes/backup');
+        }
+        if (is_dir($documentsPath)) {
+            foreach (glob($documentsPath . DIRECTORY_SEPARATOR . '*.enc') ?: [] as $document) {
+                if (!unlink($document)) {
+                    Flash::error('O banco foi excluído, mas não foi possível remover todos os documentos associados. Verifique o diretório.');
+                    return Response::redirect('/configuracoes/backup');
+                }
+            }
+            @rmdir($documentsPath);
+        }
+        Audit::record($this->pdo, 'exclusao', 'system_backups', null, 'delete', null, false, null, $filename);
+        Flash::success('Backup excluído.');
+
+        return Response::redirect('/configuracoes/backup');
+    }
+
+    private function schedule(): array
+    {
+        return $this->pdo->query(
+            'SELECT enabled, frequency, days, run_time FROM system_backup_settings WHERE id = 1'
+        )->fetch() ?: ['enabled' => 0, 'frequency' => 'daily', 'days' => '', 'run_time' => '02:00'];
+    }
+
+    private function backupFilePath(string $filename): ?string
+    {
+        if (preg_match('/^newdoc-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\.sqlite$/', $filename) !== 1) {
+            return null;
+        }
+        try {
+            $directory = BackupService::directory();
+        } catch (Throwable) {
+            return null;
+        }
+        $path = $directory . DIRECTORY_SEPARATOR . $filename;
+        if (is_link($path) || !is_file($path) || realpath(dirname($path)) !== realpath($directory)) {
+            return null;
+        }
+        return $path;
+    }
+
     private function recentBackups(): array
     {
-        $directory = BackupService::directory();
+        try {
+            $directory = BackupService::directory();
+        } catch (Throwable) {
+            return [];
+        }
         if (!is_dir($directory)) {
             return [];
         }
@@ -165,10 +271,8 @@ final class BackupController
                 'size' => (int) filesize($path),
             ];
         }
-
         usort($files, static fn (array $a, array $b): int => strcmp($b['filename'], $a['filename']));
-
-        return array_slice($files, 0, 20);
+        return array_slice($files, 0, 50);
     }
 
     private function taskCommand(array $schedule): ?string
@@ -176,7 +280,6 @@ final class BackupController
         if ((int) ($schedule['enabled'] ?? 0) !== 1) {
             return null;
         }
-
         $php = Config::get('PHP_CLI_BINARY', PHP_BINARY) ?? PHP_BINARY;
         if (strtolower(basename($php)) === 'php-cgi.exe') {
             $php = dirname($php) . DIRECTORY_SEPARATOR . 'php.exe';
@@ -189,9 +292,7 @@ final class BackupController
         if (($schedule['frequency'] ?? 'daily') === 'weekly') {
             $command .= ' /D ' . (string) ($schedule['days'] ?? 'MON');
         }
-        $command .= ' /ST ' . (string) ($schedule['run_time'] ?? '02:00') . ' /F';
-
-        return $command;
+        return $command . ' /ST ' . (string) ($schedule['run_time'] ?? '02:00') . ' /F';
     }
 
     private function isAdminPost(): bool
