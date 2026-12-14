@@ -193,7 +193,8 @@ try {
     echo "OK: página de backup admin-only, pasta local, CSRF, backup manual, ícones acessíveis, download, exclusão confirmada, auditoria e modal de programação.
 ";
 } finally {
-    BackupScheduler::setExecutorForTests(null);\n    $request = null;
+    BackupScheduler::setExecutorForTests(null);
+    $request = null;
     $app = null;
     $pdo = null;
     Database::resetConnection();
