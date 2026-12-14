@@ -91,7 +91,7 @@ try {
         && !str_contains($backupPage->body, 'Pasta local de backup')
         && !str_contains($backupPage->body, 'Use caminho absoluto.'), 'textos redundantes foram removidos');
     $assert(str_contains($backupPage->body, '>Backup automático</button>'), 'botão automático usa o rótulo padronizado');
-    $assert(str_contains($backupPage->body, 'data-tooltip=') && str_contains($backupPage->body, 'CREDENTIALS_KEY')
+    $assert(str_contains($backupPage->body, 'data-tooltip=') && str_contains($backupPage->body, 'aria-describedby="backup-manual-help"') && str_contains($backupPage->body, 'aria-describedby="backup-automatic-help"') && str_contains($backupPage->body, 'CREDENTIALS_KEY')
         && str_contains($backupPage->body, 'Agendador do Windows executa o PHP CLI'), 'avisos estão disponíveis em tooltips acessíveis');
     $assert(!str_contains($backupPage->body, 'Comando para registrar') && !str_contains($backupPage->body, '/SC WEEKLY'), 'interface não exibe comandos para execução manual');
 
@@ -182,9 +182,11 @@ try {
     ]);
     $assert($failedActivation->status === 303, 'falha do Agendador não interrompe a aplicação');
     $failurePage = $request('GET', '/configuracoes/backup');
-    $assert(str_contains($failurePage->body, 'não foi possível ativar automaticamente no servidor')
+    $assert(str_contains($failurePage->body, 'Não foi possível ativar automaticamente no servidor')
         && str_contains($failurePage->body, 'Acesso negado'), 'falha do Windows é apresentada com motivo técnico amigável');
     $assert((int) $pdo->query('SELECT enabled FROM system_backup_settings WHERE id = 1')->fetchColumn() === 0, 'falha de ativação não marca tarefa inexistente como ativa');
+    $schedulerAudit = $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backup_settings' AND field_name = 'scheduler_status'")->fetchColumn();
+    $assert((int) $schedulerAudit === 3, 'sucesso e falha de integração são auditados sem dados sensíveis');
     BackupScheduler::setExecutorForTests(null);
 
     echo "OK: página de backup admin-only, pasta local, CSRF, backup manual, ícones acessíveis, download, exclusão confirmada, auditoria e modal de programação.
