@@ -541,3 +541,26 @@ a.table-primary-link:hover { color: var(--blue); }
 @media (max-width: 600px) {
     .backup-heading-actions { align-items: flex-end; }
 }
+
+/* Backup: card único com operações à esquerda e destino à direita. */
+.backup-combined-panel { overflow: visible; }
+.backup-combined-grid {
+    display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .9fr);
+    gap: 26px; padding: 22px 24px 24px; align-items: stretch;
+}
+.backup-operations-column { display: grid; align-content: center; }
+.backup-operation { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-width: 0; }
+.backup-operation h3 { margin: 0 0 3px; font-size: 15px; }
+.backup-operation p { margin: 0; color: var(--muted); font-size: 12px; }
+.backup-operation-secondary { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.backup-destination-form { align-content: center; padding-left: 24px; border-left: 1px solid var(--line); }
+.backup-destination-form .form-actions { justify-content: flex-end; }
+@media (max-width: 900px) {
+    .backup-combined-grid { grid-template-columns: 1fr; gap: 20px; }
+    .backup-destination-form { padding: 18px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 600px) {
+    .backup-combined-grid { padding: 18px; }
+    .backup-operation { align-items: flex-start; flex-direction: column; }
+    .backup-operation .backup-heading-actions { width: 100%; justify-content: flex-end; }
+}
