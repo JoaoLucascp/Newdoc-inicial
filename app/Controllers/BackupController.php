@@ -171,7 +171,7 @@ final class BackupController
                 'UPDATE system_backup_settings SET enabled = :enabled WHERE id = 1'
             );
             $restore->execute(['enabled' => $previousEnabled]);
-            Flash::error('Não foi possível ativar automaticamente no servidor. ' . $schedulerResult['message']);
+            Flash::error('Não foi possível ' . ($enabled === 1 ? 'ativar' : 'desativar') . ' automaticamente no servidor. ' . $schedulerResult['message']);
             error_log('[NewDOC][backup-scheduler] Falha ao aplicar programação no Agendador do Windows.');
         }
 
