@@ -45,7 +45,6 @@ final class BackupController
             'backupSchedule' => $schedule,
             'backupDays' => $schedule['days'] ? explode(',', (string) $schedule['days']) : [],
             'backups' => $this->recentBackups(),
-            'backupTaskCommand' => $this->taskCommand($schedule),
             'backupDirectory' => $backupDirectory,
             'backupDirectoryDefault' => Config::get('BACKUP_PATH', 'storage/backups') ?? 'storage/backups',
         ]);
