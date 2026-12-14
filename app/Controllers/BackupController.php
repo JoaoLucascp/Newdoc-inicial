@@ -123,6 +123,7 @@ final class BackupController
             return Response::redirect('/configuracoes/backup');
         }
 
+        $previousEnabled = (int) ($this->pdo->query('SELECT enabled FROM system_backup_settings WHERE id = 1')->fetchColumn() ?: 0);
         sort($days);
         $daysValue = $frequency === 'weekly' ? implode(',', $days) : null;
         $statement = $this->pdo->prepare(
@@ -152,10 +153,25 @@ final class BackupController
             'days' => $daysValue,
             'run_time' => $time,
         ]);
+        Audit::record(
+            $this->pdo,
+            'alteracao',
+            'system_backup_settings',
+            1,
+            'scheduler_status',
+            null,
+            false,
+            null,
+            $schedulerResult['success'] ? 'success' : 'failure'
+        );
         if ($schedulerResult['success']) {
             Flash::success($schedulerResult['message']);
         } else {
-            Flash::error('Configuração salva no NewDOC, mas não foi possível ativar automaticamente no servidor: ' . $schedulerResult['message']);
+            $restore = $this->pdo->prepare(
+                'UPDATE system_backup_settings SET enabled = :enabled WHERE id = 1'
+            );
+            $restore->execute(['enabled' => $previousEnabled]);
+            Flash::error('Não foi possível ativar automaticamente no servidor. ' . $schedulerResult['message']);
             error_log('[NewDOC][backup-scheduler] Falha ao aplicar programação no Agendador do Windows.');
         }
 
