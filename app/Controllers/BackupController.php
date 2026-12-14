@@ -144,7 +144,19 @@ final class BackupController
             'updated_at' => date('Y-m-d H:i:s'),
         ]);
         Audit::record($this->pdo, 'alteracao', 'system_backup_settings', 1, 'schedule');
-        Flash::success('Programação salva. Atualize a tarefa no Agendador do Windows usando o comando gerado abaixo.');
+
+        $schedulerResult = BackupScheduler::apply([
+            'enabled' => $enabled,
+            'frequency' => $frequency,
+            'days' => $daysValue,
+            'run_time' => $time,
+        ]);
+        if ($schedulerResult['success']) {
+            Flash::success($schedulerResult['message']);
+        } else {
+            Flash::error('Configuração salva no NewDOC, mas não foi possível ativar automaticamente no servidor: ' . $schedulerResult['message']);
+            error_log('[NewDOC][backup-scheduler] Falha ao aplicar programação no Agendador do Windows.');
+        }
 
         return Response::redirect('/configuracoes/backup');
     }
@@ -273,26 +285,6 @@ final class BackupController
         }
         usort($files, static fn (array $a, array $b): int => strcmp($b['filename'], $a['filename']));
         return array_slice($files, 0, 50);
-    }
-
-    private function taskCommand(array $schedule): ?string
-    {
-        if ((int) ($schedule['enabled'] ?? 0) !== 1) {
-            return null;
-        }
-        $php = Config::get('PHP_CLI_BINARY', PHP_BINARY) ?? PHP_BINARY;
-        if (strtolower(basename($php)) === 'php-cgi.exe') {
-            $php = dirname($php) . DIRECTORY_SEPARATOR . 'php.exe';
-        }
-        $script = NEWDOC_ROOT . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'backup.php';
-        $taskRun = '"' . $php . '" "' . $script . '"';
-        $powershellQuote = static fn (string $value): string => "'" . str_replace("'", "''", $value) . "'";
-        $command = 'schtasks.exe /Create /TN "NewDOC Backup" /TR ' . $powershellQuote($taskRun);
-        $command .= ' /SC ' . (($schedule['frequency'] ?? 'daily') === 'weekly' ? 'WEEKLY' : 'DAILY');
-        if (($schedule['frequency'] ?? 'daily') === 'weekly') {
-            $command .= ' /D ' . (string) ($schedule['days'] ?? 'MON');
-        }
-        return $command . ' /ST ' . (string) ($schedule['run_time'] ?? '02:00') . ' /F';
     }
 
     private function isAdminPost(): bool
