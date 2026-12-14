@@ -105,6 +105,7 @@ function testMigrationsAndCompanies(PDO $pdo, string $now): array
         '011_device_tokens.sql',
         '012_helper_grants.sql',
         '013_system_backup_settings.sql',
+        '014_system_backup_path.sql',
     ];
 
     expect(
