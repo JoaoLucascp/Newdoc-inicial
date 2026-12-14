@@ -9,6 +9,7 @@ use NewDoc\Audit;
 use NewDoc\Auth;
 use NewDoc\BackupService;
 use NewDoc\Csrf;
+use NewDoc\Config;
 use NewDoc\Flash;
 use NewDoc\Response;
 use NewDoc\View;
@@ -176,9 +177,14 @@ final class BackupController
             return null;
         }
 
-        $php = PHP_BINARY;
+        $php = Config::get('PHP_CLI_BINARY', PHP_BINARY) ?? PHP_BINARY;
+        if (strtolower(basename($php)) === 'php-cgi.exe') {
+            $php = dirname($php) . DIRECTORY_SEPARATOR . 'php.exe';
+        }
         $script = NEWDOC_ROOT . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'backup.php';
-        $command = 'schtasks /Create /TN "NewDOC Backup" /TR "\"' . $php . '\" \"' . $script . '\""';
+        $taskRun = '"' . $php . '" "' . $script . '"';
+        $powershellQuote = static fn (string $value): string => "'" . str_replace("'", "''", $value) . "'";
+        $command = 'schtasks.exe /Create /TN "NewDOC Backup" /TR ' . $powershellQuote($taskRun);
         $command .= ' /SC ' . (($schedule['frequency'] ?? 'daily') === 'weekly' ? 'WEEKLY' : 'DAILY');
         if (($schedule['frequency'] ?? 'daily') === 'weekly') {
             $command .= ' /D ' . (string) ($schedule['days'] ?? 'MON');
