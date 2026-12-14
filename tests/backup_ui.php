@@ -82,9 +82,18 @@ try {
     $assert($settingsPage->status === 200 && str_contains($settingsPage->body, 'href="/configuracoes/backup">Backup</a>'), 'configurações exibem somente o botão Backup');
     $assert(!str_contains($settingsPage->body, 'Backup do Sistema') && !str_contains($settingsPage->body, 'Fazer backup agora'), 'configurações não exibem operações de backup');
 
+    $pt = BackupScheduler::parseTaskDetails("Hora de Início: 03:45:00\nAgendar Tipo: Semanal\nDias: SEG,TER,QUA");
+    $en = BackupScheduler::parseTaskDetails("Start Time: 3:45:00 AM\nSchedule Type: Weekly\nDays: MON,TUE,WED");
+    $assert($pt['time'] === '03:45' && $pt['frequency'] === 'weekly' && $pt['days'] === ['MON','TUE','WED'], 'parser do schtasks normaliza pt-BR');
+    $assert($en['time'] === '03:45' && $en['frequency'] === 'weekly' && $en['days'] === ['MON','TUE','WED'], 'parser do schtasks normaliza en-US');
+    $xml = BackupScheduler::parseTaskDetails('<StartBoundary>2026-12-14T03:45:00</StartBoundary><ScheduleByWeek/><Monday/><Wednesday/>');
+    $assert($xml['time'] === '03:45' && $xml['frequency'] === 'weekly' && $xml['days'] === ['MON','WED'], 'parser XML confirma horário e dias independentes do idioma');
+
     $backupPage = $request('GET', '/configuracoes/backup');
     $assert($backupPage->status === 200 && str_contains($backupPage->body, 'data-backup-modal-open'), 'administrador abre página dedicada e modal');
     $assert(str_contains($backupPage->body, 'name="backup_path"'), 'pasta de destino pode ser configurada');
+    $assert(str_contains($backupPage->body, 'backup-combined-grid') && str_contains($backupPage->body, 'Backup manual') && str_contains($backupPage->body, 'Backup automático') && str_contains($backupPage->body, '>Salvar</button>'), 'destino, backup manual e automático compartilham um card em duas colunas');
+    $assert(substr_count($backupPage->body, 'class="panel') >= 2 && strpos($backupPage->body, 'Backups disponíveis') > strpos($backupPage->body, 'Destino dos arquivos'), 'card de backups permanece abaixo do card unificado');
     $assert(str_contains($backupPage->body, 'data-backup-dialog'), 'programação automática usa modal');
     $assert(str_contains($backupPage->body, '← Voltar para configurações'), 'link de retorno usa o padrão das demais telas');
     $assert(!str_contains($backupPage->body, 'ADMINISTRAÇÃO DO SISTEMA')
