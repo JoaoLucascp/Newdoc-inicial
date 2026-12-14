@@ -146,8 +146,15 @@ final class BackupScheduler
         }
         if ($xmlDays) $details['days'] = $xmlDays;
 
-        $normalized = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $raw);
-        $normalized = strtolower($normalized === false ? $raw : $normalized);
+        // Normalização explícita: iconv/TRANSLIT pode falhar ou variar entre builds
+        // do PHP no Windows, deixando rótulos com acentos fora do regex ASCII.
+        $normalized = strtr($raw, [
+            'á'=>'a','à'=>'a','ã'=>'a','â'=>'a','Á'=>'A','À'=>'A','Ã'=>'A','Â'=>'A',
+            'é'=>'e','ê'=>'e','É'=>'E','Ê'=>'E','í'=>'i','Í'=>'I',
+            'ó'=>'o','ô'=>'o','õ'=>'o','Ó'=>'O','Ô'=>'O','Õ'=>'O',
+            'ú'=>'u','ü'=>'u','Ú'=>'U','Ü'=>'U','ç'=>'c','Ç'=>'C',
+        ]);
+        $normalized = strtolower($normalized);
         $lines = preg_split('/\\r?\\n/', $normalized) ?: [];
         foreach ($lines as $line) {
             if (!str_contains($line, ':')) continue;
