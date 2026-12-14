@@ -515,3 +515,26 @@ a.table-primary-link:hover { color: var(--blue); }
     .backup-config-dialog .settings-choice-grid { grid-template-columns: 1fr; }
     .backup-row-actions { gap: 2px; }
 }
+
+
+/* Backup: avisos compactos com tooltip acionável por teclado e mouse. */
+.backup-heading-actions { display: flex; align-items: center; gap: 12px; }
+.backup-info {
+    position: relative; display: inline-grid; width: 25px; height: 25px; place-items: center;
+    border: 1px solid #cbd5e1; border-radius: 50%; color: #64748b; background: #fff;
+    font-size: 14px; font-weight: 800; line-height: 1; cursor: help;
+}
+.backup-info:hover, .backup-info:focus-visible { border-color: var(--blue); color: var(--blue); }
+.backup-info::after {
+    content: attr(data-tooltip); position: absolute; z-index: 30; right: -8px; bottom: calc(100% + 10px);
+    width: min(340px, calc(100vw - 48px)); padding: 11px 13px; border: 1px solid #dbe3ef;
+    border-radius: 8px; color: #fff; background: #17243b; box-shadow: var(--shadow);
+    font-size: 12px; font-weight: 500; line-height: 1.55; text-align: left; white-space: normal;
+    opacity: 0; visibility: hidden; transform: translateY(4px); transition: opacity .14s ease, transform .14s ease;
+    pointer-events: none;
+}
+.backup-info:hover::after, .backup-info:focus-visible::after { opacity: 1; visibility: visible; transform: translateY(0); }
+@media (max-width: 600px) {
+    .backup-heading-actions { align-items: flex-end; }
+    .backup-info::after { right: -2px; }
+}
