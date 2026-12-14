@@ -172,8 +172,11 @@ final class BackupService
             throw new RuntimeException('Informe um caminho absoluto para a pasta de backup.');
         }
 
+        if (self::hasSymlinkComponent($candidate)) {
+            throw new RuntimeException('A pasta informada não pode conter links simbólicos.');
+        }
         $real = realpath($candidate);
-        if ($real === false || !is_dir($real) || is_link($candidate)) {
+        if ($real === false || !is_dir($real)) {
             throw new RuntimeException('A pasta informada precisa existir e não pode ser um link simbólico.');
         }
 
@@ -191,4 +194,30 @@ final class BackupService
 
         return $real;
     }
+    private static function hasSymlinkComponent(string $path): bool
+    {
+        $normalized = str_replace(['/', chr(92)], DIRECTORY_SEPARATOR, $path);
+        if (DIRECTORY_SEPARATOR === chr(92)) {
+            $current = substr($normalized, 0, 3);
+            $remaining = substr($normalized, 3);
+        } else {
+            $current = DIRECTORY_SEPARATOR;
+            $remaining = ltrim($normalized, DIRECTORY_SEPARATOR);
+        }
+
+        foreach (explode(DIRECTORY_SEPARATOR, $remaining) as $segment) {
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+            if ($segment === '..') {
+                return true;
+            }
+            $current = rtrim($current, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $segment;
+            if (is_link($current)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
 }
