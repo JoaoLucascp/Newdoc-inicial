@@ -184,7 +184,6 @@ final class BackupService
             $normalizedDb = rtrim(strtolower($databaseDirectory), DIRECTORY_SEPARATOR);
             $separator = DIRECTORY_SEPARATOR;
             if ($normalizedReal === $normalizedDb
-                || str_starts_with($normalizedReal . $separator, $normalizedDb . $separator)
                 || str_starts_with($normalizedDb . $separator, $normalizedReal . $separator)) {
                 throw new RuntimeException('A pasta de backup deve ser separada do diretório do banco de dados.');
             }
