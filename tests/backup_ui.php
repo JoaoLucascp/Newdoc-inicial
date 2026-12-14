@@ -79,7 +79,7 @@ try {
 
     $_SESSION = ['user' => ['id' => $adminId, 'name' => 'Admin Backup', 'role' => 'admin'], '_csrf' => $csrf];
     $settingsPage = $request('GET', '/configuracoes');
-    $assert($settingsPage->status === 200 && str_contains($settingsPage->body, 'href="/configuracoes/backup"'), 'configurações exibem somente acesso à página de backup');
+    $assert($settingsPage->status === 200 && str_contains($settingsPage->body, 'href="/configuracoes/backup">Backup</a>'), 'configurações exibem somente o botão Backup');
     $assert(!str_contains($settingsPage->body, 'Backup do Sistema') && !str_contains($settingsPage->body, 'Fazer backup agora'), 'configurações não exibem operações de backup');
 
     $backupPage = $request('GET', '/configuracoes/backup');
@@ -91,7 +91,7 @@ try {
         && !str_contains($backupPage->body, 'Pasta local de backup')
         && !str_contains($backupPage->body, 'Use caminho absoluto.'), 'textos redundantes foram removidos');
     $assert(str_contains($backupPage->body, '>Backup automático</button>'), 'botão automático usa o rótulo padronizado');
-    $assert(str_contains($backupPage->body, 'data-tooltip=') && str_contains($backupPage->body, 'aria-describedby="backup-manual-help"') && str_contains($backupPage->body, 'aria-describedby="backup-automatic-help"') && str_contains($backupPage->body, 'CREDENTIALS_KEY')
+    $assert(str_contains($backupPage->body, 'data-tooltip=') && str_contains($backupPage->body, 'aria-describedby="backup-manual-help"') && str_contains($backupPage->body, 'aria-describedby="backup-automatic-help"') && str_contains($backupPage->body, 'CREDENTIALS_KEY') && str_contains($backupPage->body, 'schtasks.exe /Change /TN')
         && str_contains($backupPage->body, 'Agendador do Windows executa o PHP CLI'), 'avisos estão disponíveis em tooltips acessíveis');
     $assert(!str_contains($backupPage->body, 'Comando para registrar') && !str_contains($backupPage->body, '/SC WEEKLY'), 'interface não exibe comandos para execução manual');
 
