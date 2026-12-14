@@ -155,7 +155,9 @@ final class BackupScheduler
             $label = preg_replace('/[^a-z0-9 ]/', '', $label) ?? $label;
             if (in_array($label, ['start time', 'hora de inicio', 'hora inicio'], true)) {
                 if (preg_match('/([0-2]?[0-9]:[0-5][0-9](?::[0-5][0-9])?\\s*(?:am|pm)?)/i', $value, $m)) $details['time'] = self::normalizeTime($m[1]);
-            } elseif (in_array($label, ['schedule type', 'schedule type details', 'agendar tipo', 'tipo de agendamento', 'tipo de agenda'], true)) {
+            } elseif (in_array($label, ['schedule type', 'schedule type details', 'agendar tipo', 'agendar tipo', 'tipo de agendamento', 'tipo de agenda'], true)) {
+                $details['frequency'] = self::normalizeFrequency($value);
+            } elseif (str_contains($label, 'agendar') || str_contains($label, 'schedule type')) {
                 $details['frequency'] = self::normalizeFrequency($value);
             } elseif (in_array($label, ['days', 'dias', 'dias da semana'], true)) {
                 $details['days'] = self::normalizeDays($value);
