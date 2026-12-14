@@ -160,8 +160,8 @@ final class BackupService
                 throw new RuntimeException('Use um caminho absoluto em uma unidade local do servidor.');
             }
             $drive = strtoupper(substr($candidate, 0, 2));
-            $command = 'powershell.exe -NoProfile -NonInteractive -Command "'
-                . '$d=(Get-CimInstance Win32_LogicalDisk -Filter \"DeviceID=\'' . $drive . '\'\").DriveType; Write-Output $d"';
+            $command = 'powershell.exe -NoProfile -NonInteractive -Command "(Get-CimInstance Win32_LogicalDisk | Where-Object DeviceID -eq '
+                . "'" . $drive . "'" . ').DriveType"';
             $output = [];
             $exitCode = 1;
             @exec($command, $output, $exitCode);
