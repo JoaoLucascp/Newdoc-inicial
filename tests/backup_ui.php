@@ -98,6 +98,8 @@ try {
     $assert($savePath->status === 303, 'pasta local válida é salva');
     $storedPath = $pdo->query('SELECT backup_path FROM system_backup_settings WHERE id = 1')->fetchColumn();
     $assert($storedPath === realpath($backupDirectory), 'caminho local validado é persistido em formato canônico');
+    $auditPath = $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backup_settings' AND field_name = 'backup_path'")->fetchColumn();
+    $assert((int) $auditPath === 1, 'alteração do destino é registrada sem gravar valores do caminho');
 
     $badManualCsrf = $request('POST', '/configuracoes/backup/agora', ['_csrf' => 'invalido']);
     $assert($badManualCsrf->status === 419, 'CSRF inválido impede a execução manual');
@@ -135,6 +137,7 @@ try {
         && $stored['days'] === 'MON,WED' && $stored['run_time'] === '03:45', 'preferências de programação persistem');
     $schedulePage = $request('GET', '/configuracoes/backup');
     $assert(str_contains($schedulePage->body, '/SC WEEKLY /D MON,WED /ST 03:45'), 'comando do Agendador é gerado com dias e horário salvos');
+    $assert(str_contains($schedulePage->body, 'Programação salva. Atualize a tarefa no Agendador do Windows usando o comando gerado abaixo.'), 'mensagem de confirmação solicitada é exibida');
 
     $deleteWithoutConfirmation = $request('POST', '/configuracoes/backup/excluir/' . $filename, ['_csrf' => $csrf]);
     $assert($deleteWithoutConfirmation->status === 303 && is_file($backupFiles[0]), 'exclusão sem confirmação é recusada');
