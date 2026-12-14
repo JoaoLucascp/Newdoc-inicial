@@ -128,7 +128,8 @@ final class BackupService
             // Compatibilidade com testes/instalações anteriores à migration 014.
         }
 
-        if (!is_string($configured) || trim($configured) === '') {
+        $persisted = is_string($configured) && trim($configured) !== '';
+        if (!$persisted) {
             $configured = Config::get('BACKUP_PATH', 'storage/backups');
         }
         if ($configured === null || trim($configured) === '') {
@@ -140,6 +141,12 @@ final class BackupService
         $path = $isAbsolute
             ? $configured
             : NEWDOC_ROOT . DIRECTORY_SEPARATOR . str_replace(['/', chr(92)], DIRECTORY_SEPARATOR, $configured);
+
+        if (!$persisted && !$isAbsolute && !is_dir($path) && !is_link($path)) {
+            if (!mkdir($path, 0700, true) && !is_dir($path)) {
+                throw new RuntimeException('Não foi possível criar a pasta padrão de backup.');
+            }
+        }
 
         return self::validateDirectory($path);
     }
@@ -176,8 +183,8 @@ final class BackupService
             throw new RuntimeException('A pasta informada não pode conter links simbólicos.');
         }
         $real = realpath($candidate);
-        if ($real === false || !is_dir($real)) {
-            throw new RuntimeException('A pasta informada precisa existir e não pode ser um link simbólico.');
+        if ($real === false || !is_dir($real) || !is_writable($real)) {
+            throw new RuntimeException('A pasta informada precisa existir, ser gravável e não pode ser um link simbólico.');
         }
 
         $database = realpath(Database::path());
