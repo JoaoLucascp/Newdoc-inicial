@@ -85,8 +85,14 @@ try {
     $assert($backupPage->status === 200 && str_contains($backupPage->body, 'data-backup-modal-open'), 'administrador abre página dedicada e modal');
     $assert(str_contains($backupPage->body, 'name="backup_path"'), 'pasta de destino pode ser configurada');
     $assert(str_contains($backupPage->body, 'data-backup-dialog'), 'programação automática usa modal');
-    $assert(str_contains($backupPage->body, 'aria-label="Baixar backup') && str_contains($backupPage->body, 'aria-label="Excluir backup'), 'ações da lista têm ícones acessíveis');
-    $assert(!str_contains($backupPage->body, '>Baixar</a>') && !str_contains($backupPage->body, '>Excluir</button>'), 'ações não exibem rótulos textuais');
+    $assert(str_contains($backupPage->body, '← Voltar para configurações'), 'link de retorno usa o padrão das demais telas');
+    $assert(!str_contains($backupPage->body, 'ADMINISTRAÇÃO DO SISTEMA')
+        && !str_contains($backupPage->body, 'Pasta local de backup')
+        && !str_contains($backupPage->body, 'Use caminho absoluto.'), 'textos redundantes foram removidos');
+    $assert(str_contains($backupPage->body, '>Backup automático</button>'), 'botão automático usa o rótulo padronizado');
+    $assert(str_contains($backupPage->body, 'data-tooltip=') && str_contains($backupPage->body, 'CREDENTIALS_KEY')
+        && str_contains($backupPage->body, 'Agendador do Windows executa o PHP CLI'), 'avisos estão disponíveis em tooltips acessíveis');
+    $assert(!str_contains($backupPage->body, 'Comando para registrar') && !str_contains($backupPage->body, 'schtasks.exe /Change'), 'interface não exibe comandos para execução manual');
 
     $badCsrf = $request('POST', '/configuracoes/backup/pasta', ['_csrf' => 'invalido', 'backup_path' => $backupDirectory]);
     $assert($badCsrf->status === 419, 'CSRF inválido impede alterar a pasta');
@@ -117,6 +123,8 @@ try {
     $_SESSION = ['user' => ['id' => $adminId, 'name' => 'Admin Backup', 'role' => 'admin'], '_csrf' => $csrf];
     $listed = $request('GET', '/configuracoes/backup');
     $assert(str_contains($listed->body, $filename), 'backup recente aparece na listagem');
+    $assert(str_contains($listed->body, 'aria-label="Baixar backup') && str_contains($listed->body, 'aria-label="Excluir backup'), 'ações da lista têm ícones acessíveis');
+    $assert(!str_contains($listed->body, '>Baixar</a>') && !str_contains($listed->body, '>Excluir</button>'), 'ações não exibem rótulos textuais');
     $download = $request('GET', '/configuracoes/backup/baixar/' . $filename);
     $assert($download->status === 200 && $download->body === file_get_contents($backupFiles[0]), 'download entrega exatamente o arquivo SQLite');
     $assert(($download->headers['Content-Disposition'] ?? '') === 'attachment; filename="' . $filename . '"', 'download usa nome de arquivo seguro');
@@ -128,6 +136,16 @@ try {
 
     $badScheduleCsrf = $request('POST', '/configuracoes/backup/programacao', ['_csrf' => 'invalido']);
     $assert($badScheduleCsrf->status === 419, 'CSRF inválido impede salvar a programação');
+
+    $schedulerCalls = [];
+    $expectedTaskEnabled = true;
+    BackupScheduler::setExecutorForTests(static function (string $command, array $arguments) use (&$schedulerCalls, &$expectedTaskEnabled): array {
+        $schedulerCalls[] = $command;
+        if (($arguments[0] ?? '') === '/Query') {
+            return ['output' => ['<Task><Settings><Enabled>' . ($expectedTaskEnabled ? 'true' : 'false') . '</Enabled></Settings></Task>'], 'code' => 0];
+        }
+        return ['output' => [], 'code' => 0];
+    });
     $schedule = $request('POST', '/configuracoes/backup/programacao', [
         '_csrf' => $csrf, 'enabled' => '1', 'frequency' => 'weekly', 'days' => ['MON', 'WED'], 'run_time' => '03:45',
     ]);
@@ -135,9 +153,14 @@ try {
     $stored = $pdo->query('SELECT enabled, frequency, days, run_time FROM system_backup_settings WHERE id = 1')->fetch();
     $assert((int) $stored['enabled'] === 1 && $stored['frequency'] === 'weekly'
         && $stored['days'] === 'MON,WED' && $stored['run_time'] === '03:45', 'preferências de programação persistem');
+    $assert(count($schedulerCalls) === 2 && str_contains($schedulerCalls[0], 'schtasks.exe')
+        && str_contains($schedulerCalls[0], 'NewDOC Backup') && str_contains($schedulerCalls[0], '/Create')
+        && str_contains($schedulerCalls[0], '/RU'), 'backend registra tarefa no Agendador e consulta o estado real');
     $schedulePage = $request('GET', '/configuracoes/backup');
-    $assert(str_contains($schedulePage->body, '/SC WEEKLY /D MON,WED /ST 03:45'), 'comando do Agendador é gerado com dias e horário salvos');
-    $assert(str_contains($schedulePage->body, 'Programação salva. Atualize a tarefa no Agendador do Windows usando o comando gerado abaixo.'), 'mensagem de confirmação solicitada é exibida');
+    $assert(str_contains($schedulePage->body, 'Backup automático ativado no servidor: execução semanal às 03:45.'), 'interface confirma ativação automática no servidor');
+    $assert(!str_contains($schedulePage->body, 'Programação salva. Atualize a tarefa') && !str_contains($schedulePage->body, '/SC WEEKLY'), 'comandos não são expostos para cópia manual');
+
+    $expectedTaskEnabled = false;
 
     $deleteWithoutConfirmation = $request('POST', '/configuracoes/backup/excluir/' . $filename, ['_csrf' => $csrf]);
     $assert($deleteWithoutConfirmation->status === 303 && is_file($backupFiles[0]), 'exclusão sem confirmação é recusada');
@@ -150,11 +173,22 @@ try {
         '_csrf' => $csrf, 'frequency' => 'daily', 'run_time' => '04:00',
     ]);
     $assert($disabled->status === 303 && (int) $pdo->query('SELECT enabled FROM system_backup_settings WHERE id = 1')->fetchColumn() === 0, 'programação pode ser desativada');
+    $assert(str_contains($request('GET', '/configuracoes/backup')->body, 'Backup automático desativado no servidor.'), 'desativação é confirmada após consulta ao Windows');
+
+    BackupScheduler::setExecutorForTests(static fn (): array => ['output' => ['Acesso negado'], 'code' => 5]);
+    $failedActivation = $request('POST', '/configuracoes/backup/programacao', [
+        '_csrf' => $csrf, 'enabled' => '1', 'frequency' => 'daily', 'run_time' => '05:00',
+    ]);
+    $assert($failedActivation->status === 303, 'falha do Agendador não interrompe a aplicação');
+    $failurePage = $request('GET', '/configuracoes/backup');
+    $assert(str_contains($failurePage->body, 'não foi possível ativar automaticamente no servidor')
+        && str_contains($failurePage->body, 'Acesso negado'), 'falha do Windows é apresentada com motivo técnico amigável');
+    BackupScheduler::setExecutorForTests(null);
 
     echo "OK: página de backup admin-only, pasta local, CSRF, backup manual, ícones acessíveis, download, exclusão confirmada, auditoria e modal de programação.
 ";
 } finally {
-    $request = null;
+    BackupScheduler::setExecutorForTests(null);\n    $request = null;
     $app = null;
     $pdo = null;
     Database::resetConnection();
