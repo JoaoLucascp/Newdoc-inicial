@@ -26,7 +26,7 @@ $active = 'settings';
 <section class="panel">
     <div class="panel-heading">
         <div><h2>Backup</h2><p>Configure o destino, execute e gerencie os backups do sistema.</p></div>
-        <a class="button button-primary" href="/configuracoes/backup">Configurar backup</a>
+        <a class="button button-primary" href="/configuracoes/backup">Backup</a>
     </div>
 </section>
 
