@@ -69,22 +69,11 @@ Em **Configurações > Backup** (somente perfil `admin`), o administrador acessa
 
 A lista mostra os 50 arquivos SQLite mais recentes. Download e exclusão, assim como criação manual e alteração de configurações, são registrados na Auditoria. A exclusão remove o arquivo SQLite e a pasta irmã `.documents` gerada para os documentos criptografados associados; não remove arquivos desconhecidos nem segue links simbólicos.
 
-A programação diária ou semanal é configurada em um modal. O PHP web não mantém tarefas em segundo plano quando o navegador fecha. Ao salvar a programação ativa, o NewDOC exibe a mensagem de confirmação e um comando `schtasks.exe` para copiar e executar no PowerShell da máquina que hospeda o sistema. Esse comando cria/atualiza a tarefa **NewDOC Backup**, chamando o PHP CLI e `bin/backup.php`. O processo CLI lê a pasta persistida no banco, então a tarefa continua usando o destino configurado mesmo sem navegador aberto. Se a instalação web usar `php-cgi.exe`, o NewDOC tenta localizar `php.exe` na mesma pasta; se o PHP CLI estiver em outro local, configure `PHP_CLI_BINARY` no ambiente.
+A programação diária ou semanal é configurada em um modal. Ao salvar, o backend chama diretamente `schtasks.exe` para criar/atualizar ou desativar a tarefa **NewDOC Backup**, sem exigir que o administrador copie comandos para o terminal. O backend verifica o código de saída e consulta a definição XML da tarefa para confirmar o estado habilitado/desabilitado antes de informar sucesso. Falhas de permissão ou do serviço Windows são apresentadas na interface e registradas sem dados sensíveis na Auditoria.
 
-Ao alterar a periodicidade/horário, execute novamente o comando gerado para atualizar a tarefa do Windows. Ao desativar a programação na tela, desative também a tarefa já registrada com:
+A tarefa é registrada para execução como `SYSTEM` com nível `HIGHEST`, chamando o PHP CLI e `bin/backup.php`. Se a instalação web usar `php-cgi.exe`, o NewDOC tenta localizar `php.exe` na mesma pasta; se o PHP CLI estiver em outro local, configure `PHP_CLI_BINARY` no ambiente. O processo CLI lê a pasta persistida no banco e executa mesmo sem navegador aberto.
 
-```powershell
-schtasks.exe /Change /TN "NewDOC Backup" /DISABLE
-```
-
-Para removê-la completamente:
-
-```powershell
-schtasks.exe /Delete /TN "NewDOC Backup" /F
-```
-
-A tarefa deve ser registrada com uma conta Windows que tenha acesso ao diretório do projeto, ao arquivo `.env`, ao banco SQLite e ao diretório `BACKUP_PATH`.
-
+**Pré-requisitos de produção:** a identidade do serviço web precisa ter permissão administrativa para criar/alterar tarefas do Windows. A conta `SYSTEM` precisa ter leitura do diretório do projeto, do arquivo `.env`, do banco SQLite e dos documentos criptografados, além de gravação no diretório de backup configurado. Restrinja o acesso ao `.env` e à chave `CREDENTIALS_KEY`; não conceda acesso desnecessário a outros usuários. Se o serviço web não tiver privilégio para registrar tarefas como `SYSTEM`, o NewDOC informará que a ativação automática falhou e manterá o último estado confirmado na aplicação.
 ## Usuário de teste
 
 | E-mail              | Senha             | Perfil                                                    |
