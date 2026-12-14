@@ -22,10 +22,10 @@ $manualInfo = 'O backup não inclui arquivos .env, credenciais em texto puro nem
         <div><h2>Destino dos arquivos</h2><p>Escolha uma pasta existente em disco local no servidor. O banco de dados permanece no local atual.</p></div>
     </div>
     <form method="post" action="/configuracoes/backup/pasta" class="form-grid">
-        <input type="hidden" name="_csrf" value="<?= h(\\NewDoc\\Csrf::token()) ?>">
+        <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
         <label class="form-field field-wide">
             <span class="field-label">Diretório de destino</span>
-            <input class="form-input" type="text" name="backup_path" value="<?= h($backupDirectory !== '' ? $backupDirectory : $backupDirectoryDefault) ?>" maxlength="240" required autocomplete="off" spellcheck="false" placeholder="D:\\NewDOC\\Backups">
+            <input class="form-input" type="text" name="backup_path" value="<?= h($backupDirectory !== '' ? $backupDirectory : $backupDirectoryDefault) ?>" maxlength="240" required autocomplete="off" spellcheck="false" placeholder="D:\NewDOC\Backups">
         </label>
         <div class="form-actions field-wide">
             <button class="button button-secondary" type="submit">Salvar pasta</button>
@@ -39,7 +39,7 @@ $manualInfo = 'O backup não inclui arquivos .env, credenciais em texto puro nem
         <div class="backup-heading-actions">
             <button class="backup-info" type="button" aria-label="Informações importantes sobre o backup manual" title="<?= h($manualInfo) ?>" data-tooltip="<?= h($manualInfo) ?>"><span aria-hidden="true">!</span></button>
             <form method="post" action="/configuracoes/backup/agora">
-                <input type="hidden" name="_csrf" value="<?= h(\\NewDoc\\Csrf::token()) ?>">
+                <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
                 <button class="button button-primary" type="submit">Executar backup agora</button>
             </form>
         </div>
@@ -67,7 +67,7 @@ $manualInfo = 'O backup não inclui arquivos .env, credenciais em texto puro nem
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 17v3h14v-3"/></svg>
                             </a>
                             <form method="post" action="/configuracoes/backup/excluir/<?= rawurlencode($backup['filename']) ?>" data-confirm-backup-delete>
-                                <input type="hidden" name="_csrf" value="<?= h(\\NewDoc\\Csrf::token()) ?>">
+                                <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
                                 <input type="hidden" name="confirm_delete" value="1">
                                 <button class="icon-button backup-delete-button" type="submit" aria-label="Excluir backup <?= h($backup['filename']) ?>" title="Excluir backup">
                                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg>
@@ -100,7 +100,7 @@ $manualInfo = 'O backup não inclui arquivos .env, credenciais em texto puro nem
         </button>
     </div>
     <form method="post" action="/configuracoes/backup/programacao" class="form-grid">
-        <input type="hidden" name="_csrf" value="<?= h(\\NewDoc\\Csrf::token()) ?>">
+        <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
         <label class="um-option field-wide">
             <input type="checkbox" name="enabled" value="1" <?= $automaticEnabled ? 'checked' : '' ?>>
             <span><strong>Ativar backup automático</strong><small>A tarefa será registrada ou desativada diretamente no Agendador do Windows.</small></span>
