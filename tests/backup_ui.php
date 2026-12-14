@@ -175,6 +175,7 @@ try {
     ]);
     $assert($disabled->status === 303 && (int) $pdo->query('SELECT enabled FROM system_backup_settings WHERE id = 1')->fetchColumn() === 0, 'programação pode ser desativada');
     $assert(str_contains($request('GET', '/configuracoes/backup')->body, 'Backup automático desativado no servidor.'), 'desativação é confirmada após consulta ao Windows');
+    $assert(count($schedulerCalls) === 4 && str_contains($schedulerCalls[2], '/Change') && str_contains($schedulerCalls[2], '/DISABLE'), 'backend desativa a tarefa do Windows e confirma o estado');
 
     BackupScheduler::setExecutorForTests(static fn (): array => ['output' => ['Acesso negado'], 'code' => 5]);
     $failedActivation = $request('POST', '/configuracoes/backup/programacao', [
