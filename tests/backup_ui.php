@@ -1,0 +1,160 @@
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/bootstrap.php';
+
+use NewDoc\Application;
+use NewDoc\Database;
+use NewDoc\MigrationRunner;
+
+$assert = static function (bool $condition, string $message): void {
+    if (!$condition) {
+        throw new RuntimeException('Falha na interface de backup: ' . $message);
+    }
+};
+
+$workspace = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'newdoc-backup-ui-' . bin2hex(random_bytes(6));
+$backupDirectory = $workspace . DIRECTORY_SEPARATOR . 'backups';
+if (!mkdir($workspace, 0700, true) || !mkdir($backupDirectory, 0700, true)) {
+    throw new RuntimeException('Não foi possível preparar o teste de backup da interface.');
+}
+$databasePath = $workspace . DIRECTORY_SEPARATOR . 'test.sqlite';
+$previousEnv = [
+    'DB_PATH' => getenv('DB_PATH'),
+    'BACKUP_PATH' => getenv('BACKUP_PATH'),
+    'CREDENTIALS_KEY' => getenv('CREDENTIALS_KEY'),
+];
+$previousSession = $_SESSION ?? [];
+$previousServer = $_SERVER;
+$previousPost = $_POST;
+$previousGet = $_GET;
+
+try {
+    putenv('DB_PATH=' . $databasePath);
+    putenv('BACKUP_PATH=' . $backupDirectory);
+    putenv('CREDENTIALS_KEY=' . base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)));
+    Database::resetConnection();
+    $pdo = Database::connection();
+    MigrationRunner::migrate($pdo);
+
+    $insertUser = $pdo->prepare(
+        'INSERT INTO users (name, email, password_hash, role, active, created_at, updated_at)
+         VALUES (:name, :email, :hash, :role, 1, :created, :updated)'
+    );
+    $now = date('Y-m-d H:i:s');
+    foreach ([
+        ['Admin Backup', 'admin-backup@test.local', 'admin'],
+        ['Técnico Backup', 'tech-backup@test.local', 'technician'],
+    ] as [$name, $email, $role]) {
+        $insertUser->execute([
+            'name' => $name,
+            'email' => $email,
+            'hash' => password_hash('Teste123', PASSWORD_DEFAULT),
+            'role' => $role,
+            'created' => $now,
+            'updated' => $now,
+        ]);
+    }
+    $adminId = (int) $pdo->query("SELECT id FROM users WHERE role = 'admin'")->fetchColumn();
+    $techId = (int) $pdo->query("SELECT id FROM users WHERE role = 'technician'")->fetchColumn();
+    $app = new Application($pdo);
+    $csrf = bin2hex(random_bytes(32));
+
+    $request = static function (string $method, string $uri, array $post = []) use ($app, $csrf): \NewDoc\Response {
+        $_SERVER['REQUEST_METHOD'] = $method;
+        $_SERVER['REQUEST_URI'] = $uri;
+        $_POST = $post;
+        $_GET = [];
+        $_SESSION['_csrf'] = $csrf;
+        return $app->handle();
+    };
+
+    $_SESSION = ['user' => ['id' => $techId, 'name' => 'Técnico Backup', 'role' => 'technician'], '_csrf' => $csrf];
+    $techPage = $request('GET', '/configuracoes');
+    $assert($techPage->status === 200 && !str_contains($techPage->body, 'Backup do Sistema'), 'perfil não-admin não vê a seção de backup');
+    $assert($request('POST', '/configuracoes/backup/agora', ['_csrf' => $csrf])->status === 403, 'perfil não-admin não executa backup');
+
+    $_SESSION = ['user' => ['id' => $adminId, 'name' => 'Admin Backup', 'role' => 'admin'], '_csrf' => $csrf];
+    $adminPage = $request('GET', '/configuracoes');
+    $assert($adminPage->status === 200 && str_contains($adminPage->body, 'Backup do Sistema'), 'administrador vê a seção de backup');
+    $assert(str_contains($adminPage->body, 'name="_csrf"') && str_contains($adminPage->body, 'Fazer backup agora'), 'formulário manual inclui CSRF');
+
+    $badCsrf = $request('POST', '/configuracoes/backup/agora', ['_csrf' => 'invalido']);
+    $assert($badCsrf->status === 419, 'CSRF inválido impede a execução manual');
+    $manual = $request('POST', '/configuracoes/backup/agora', ['_csrf' => $csrf]);
+    $assert($manual->status === 303, 'backup manual termina com redirecionamento');
+    $backupFiles = glob($backupDirectory . DIRECTORY_SEPARATOR . 'newdoc-*.sqlite') ?: [];
+    $assert(count($backupFiles) === 1, 'execução manual cria um único arquivo SQLite');
+    $filename = basename($backupFiles[0]);
+    $assert(preg_match('/^newdoc-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\.sqlite$/', $filename) === 1, 'arquivo usa nome validado');
+
+    $auditCreate = $pdo->prepare("SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backups' AND action = 'criacao' AND field_name = 'manual_backup'");
+    $auditCreate->execute();
+    $assert((int) $auditCreate->fetchColumn() === 1, 'execução manual é registrada na auditoria');
+
+    $listed = $request('GET', '/configuracoes');
+    $assert(str_contains($listed->body, $filename) && str_contains($listed->body, 'Baixar'), 'backup recente aparece na listagem');
+    $download = $request('GET', '/configuracoes/backup/baixar/' . $filename);
+    $assert($download->status === 200 && $download->body === file_get_contents($backupFiles[0]), 'download entrega exatamente o arquivo SQLite');
+    $assert(($download->headers['Content-Disposition'] ?? '') === 'attachment; filename="' . $filename . '"', 'download usa nome de arquivo seguro');
+    $auditDownload = $pdo->prepare("SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backups' AND action = 'consulta' AND field_name = 'download'");
+    $auditDownload->execute();
+    $assert((int) $auditDownload->fetchColumn() === 1, 'download é registrado na auditoria');
+
+    $schedule = $request('POST', '/configuracoes/backup/programacao', [
+        '_csrf' => $csrf,
+        'enabled' => '1',
+        'frequency' => 'weekly',
+        'days' => ['MON', 'WED'],
+        'run_time' => '03:45',
+    ]);
+    $assert($schedule->status === 303, 'programação semanal é salva');
+    $stored = $pdo->query('SELECT enabled, frequency, days, run_time FROM system_backup_settings WHERE id = 1')->fetch();
+    $assert((int) $stored['enabled'] === 1 && $stored['frequency'] === 'weekly'
+        && $stored['days'] === 'MON,WED' && $stored['run_time'] === '03:45', 'preferências de programação persistem');
+    $schedulePage = $request('GET', '/configuracoes');
+    $assert(str_contains($schedulePage->body, '/SC WEEKLY /D MON,WED /ST 03:45'), 'comando do Agendador é gerado com dias e horário salvos');
+
+    $disabled = $request('POST', '/configuracoes/backup/programacao', [
+        '_csrf' => $csrf,
+        'frequency' => 'daily',
+        'run_time' => '04:00',
+    ]);
+    $assert($disabled->status === 303 && (int) $pdo->query('SELECT enabled FROM system_backup_settings WHERE id = 1')->fetchColumn() === 0, 'programação pode ser desativada');
+
+    echo "OK: backup admin-only, CSRF, execução manual, listagem, download, auditoria e programação semanal do Agendador do Windows.\n";
+} finally {
+    Database::resetConnection();
+    gc_collect_cycles();
+    foreach ([$databasePath, $databasePath . '-wal', $databasePath . '-shm'] as $file) {
+        if (is_file($file)) {
+            @unlink($file);
+        }
+    }
+    foreach (glob($backupDirectory . DIRECTORY_SEPARATOR . '*') ?: [] as $item) {
+        if (is_file($item) || is_link($item)) {
+            @unlink($item);
+        } elseif (is_dir($item)) {
+            foreach (glob($item . DIRECTORY_SEPARATOR . '*') ?: [] as $child) {
+                if (is_file($child) || is_link($child)) {
+                    @unlink($child);
+                }
+            }
+            @rmdir($item);
+        }
+    }
+    @rmdir($backupDirectory);
+    @rmdir($workspace);
+    foreach ($previousEnv as $key => $value) {
+        if ($value === false) {
+            putenv($key);
+        } else {
+            putenv($key . '=' . $value);
+        }
+    }
+    $_SESSION = $previousSession;
+    $_SERVER = $previousServer;
+    $_POST = $previousPost;
+    $_GET = $previousGet;
+}
