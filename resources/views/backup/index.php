@@ -6,7 +6,7 @@ $automaticEnabled = (int) ($backupSchedule['enabled'] ?? 0) === 1;
 $automaticInfo = 'Status: ' . ($automaticEnabled ? 'Programação ativada no NewDOC.' : 'Programação desativada no NewDOC.')
     . ' O Agendador do Windows executa o PHP CLI no servidor mesmo quando nenhum usuário está conectado ao navegador.'
     . ($automaticEnabled ? '' : ' Para ativar a execução automática, configure e salve a programação.')
-    . ' Se uma tarefa anterior existir no Windows e a desativação automática falhar, verifique o Agendador de Tarefas.';
+    . ' Se uma tarefa anterior existir no Windows, desative-a com schtasks.exe /Change /TN "NewDOC Backup" /DISABLE.';
 $manualInfo = 'O backup não inclui arquivos .env, credenciais em texto puro nem CREDENTIALS_KEY. Preserve a chave separadamente em cofre seguro: sem ela, os documentos criptografados não podem ser recuperados.';
 ?>
 <div class="page-heading">
