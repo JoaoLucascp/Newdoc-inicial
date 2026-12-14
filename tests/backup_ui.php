@@ -159,6 +159,9 @@ try {
         && str_contains($schedulerCalls[0], '/RU'), 'backend registra tarefa no Agendador e consulta o estado real');
     $schedulePage = $request('GET', '/configuracoes/backup');
     $assert(str_contains($schedulePage->body, 'Backup automático ativado no servidor: execução semanal às 03:45.'), 'interface confirma ativação automática no servidor');
+    $assert(str_contains($schedulePage->body, 'class="back-link" href="/configuracoes">← Voltar para configurações</a>')
+        && !str_contains($schedulePage->body, 'title="Status:')
+        && !str_contains($schedulePage->body, 'title="O backup não inclui'), 'link de retorno discreto e tooltips sem title nativo');
     $assert(!str_contains($schedulePage->body, 'Programação salva. Atualize a tarefa') && !str_contains($schedulePage->body, '/SC WEEKLY'), 'comandos não são expostos para cópia manual');
 
     $expectedTaskEnabled = false;
@@ -184,7 +187,8 @@ try {
     $assert($failedActivation->status === 303, 'falha do Agendador não interrompe a aplicação');
     $failurePage = $request('GET', '/configuracoes/backup');
     $assert(str_contains($failurePage->body, 'Não foi possível ativar automaticamente no servidor')
-        && str_contains($failurePage->body, 'Acesso negado'), 'falha do Windows é apresentada com motivo técnico amigável');
+        && str_contains($failurePage->body, 'Acesso negado')
+        && str_contains($failurePage->body, 'SYSTEM/HIGHEST'), 'falha por tarefa antiga privilegiada informa a remoção única como Administrador');
     $assert((int) $pdo->query('SELECT enabled FROM system_backup_settings WHERE id = 1')->fetchColumn() === 0, 'falha de ativação não marca tarefa inexistente como ativa');
     $schedulerAudit = $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backup_settings' AND field_name = 'scheduler_status'")->fetchColumn();
     $assert((int) $schedulerAudit === 3, 'sucesso e falha de integração são auditados sem dados sensíveis');
