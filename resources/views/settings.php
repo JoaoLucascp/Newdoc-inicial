@@ -25,38 +25,11 @@ $active = 'settings';
 </section>
 <section class="panel">
     <div class="panel-heading">
-        <div>
-            <h2>Backup do Sistema</h2>
-            <p>Crie snapshots verificados do banco SQLite e baixe os arquivos recentes.</p>
-        </div>
-        <form method="post" action="/configuracoes/backup/agora">
-            <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
-            <button class="button button-primary" type="submit">Fazer backup agora</button>
-        </form>
-    </div>
-    <div class="notice">
-        O backup usa o mesmo serviço seguro do comando CLI: snapshot SQLite, verificação de integridade e cópia dos documentos criptografados. Arquivos .env e CREDENTIALS_KEY nunca são incluídos.
-    </div>
-    <div class="table-wrap">
-        <table class="data-table">
-            <thead><tr><th>Arquivo</th><th>Data/hora</th><th>Tamanho</th><th>Ação</th></tr></thead>
-            <tbody>
-            <?php if (($backups ?? []) === []): ?>
-                <tr><td colspan="4"><div class="empty-inline">Nenhum backup encontrado em BACKUP_PATH.</div></td></tr>
-            <?php else: ?>
-                <?php foreach ($backups as $backup): ?>
-                    <tr>
-                        <td><strong><?= h($backup['filename']) ?></strong></td>
-                        <td><?= h($backup['created_at']) ?></td>
-                        <td><?= h(number_format($backup['size'] / 1048576, 2, ',', '.')) ?> MB</td>
-                        <td><a class="button button-secondary button-small" href="/configuracoes/backup/baixar/<?= rawurlencode($backup['filename']) ?>">Baixar</a></td>
-                    </tr>
-                <?php endforeach; ?>
-            <?php endif; ?>
-            </tbody>
-        </table>
+        <div><h2>Backup</h2><p>Configure o destino, execute e gerencie os backups do sistema.</p></div>
+        <a class="button button-primary" href="/configuracoes/backup">Configurar backup</a>
     </div>
 </section>
+
 <section class="panel">
     <div class="panel-heading">
         <div><h2>Programação automática</h2><p>Defina quando o Windows deve executar o backup fora de uma requisição do navegador.</p></div>
