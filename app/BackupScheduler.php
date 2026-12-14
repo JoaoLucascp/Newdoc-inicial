@@ -92,18 +92,108 @@ final class BackupScheduler
             }
             $xml = implode("\n", $queryOutput);
             $isEnabled = preg_match('/<Enabled>\\s*true\\s*<\\/Enabled>/i', $xml) === 1;
+            $taskDetails = self::parseTaskDetails($xml);
             if ($isEnabled !== $enabled) {
                 return ['success' => false, 'message' => 'O estado confirmado da tarefa no Windows não corresponde à configuração salva. Verifique o Agendador de Tarefas.'];
             }
-
             if ($enabled) {
-                $frequencyText = $frequency === 'WEEKLY' ? 'semanal' : 'diária';
-                return ['success' => true, 'message' => 'Backup automático ativado no servidor: execução ' . $frequencyText . ' às ' . $time . '.'];
+                $expectedTime = self::normalizeTime((string) ($schedule['run_time'] ?? ''));
+                $expectedFrequency = strtolower((string) ($schedule['frequency'] ?? 'daily'));
+                $expectedDays = self::normalizeDays($schedule['days'] ?? []);
+                if ($taskDetails['time'] !== $expectedTime
+                    || $taskDetails['frequency'] !== $expectedFrequency
+                    || ($expectedFrequency === 'weekly' && $taskDetails['days'] !== $expectedDays)) {
+                    // O XML do schtasks é independente do idioma do Windows. A consulta
+                    // detalhada textual é usada como fallback para versões/locales que
+                    // não retornem os nós esperados no XML.
+                    [$listOutput, $listCode] = self::execute(['/Query', '/TN', $taskName, '/V', '/FO', 'LIST']);
+                    $localized = $listCode === 0 ? self::parseTaskDetails(implode("\n", $listOutput)) : [];
+                    $taskDetails = [
+                        'time' => $localized['time'] ?? $taskDetails['time'],
+                        'frequency' => $localized['frequency'] ?? $taskDetails['frequency'],
+                        'days' => $localized['days'] ?? $taskDetails['days'],
+                    ];
+                }
+                if ($taskDetails['time'] !== $expectedTime
+                    || $taskDetails['frequency'] !== $expectedFrequency
+                    || ($expectedFrequency === 'weekly' && $taskDetails['days'] !== $expectedDays)) {
+                    return ['success' => false, 'message' => 'O estado confirmado da tarefa no Windows não corresponde ao horário ou à frequência salvos. Verifique o Agendador de Tarefas.'];
+                }
+                $frequencyText = $expectedFrequency === 'weekly' ? 'semanal' : 'diária';
+                return ['success' => true, 'message' => 'Backup automático ativado no servidor: execução ' . $frequencyText . ' às ' . $expectedTime . '.'];
             }
             return ['success' => true, 'message' => 'Backup automático desativado no servidor.'];
         } catch (Throwable $exception) {
             return ['success' => false, 'message' => self::friendlyError([$exception->getMessage()], 'Não foi possível configurar a tarefa no servidor.')];
         }
+    }
+
+    /**
+     * Interpreta os detalhes do schtasks em XML ou no formato LIST localizado.
+     * Aceita rótulos pt-BR/en-US e converte dias/horários para formato canônico.
+     */
+    public static function parseTaskDetails(string $raw): array
+    {
+        $details = ['time' => null, 'frequency' => null, 'days' => []];
+        if (preg_match('/<StartBoundary>[^T]*T([0-2]?[0-9]:[0-5][0-9])(?::[0-5][0-9])?/i', $raw, $match)) {
+            $details['time'] = self::normalizeTime($match[1]);
+        }
+        if (preg_match('/<ScheduleByWeek\\b/i', $raw)) $details['frequency'] = 'weekly';
+        elseif (preg_match('/<ScheduleByDay\\b/i', $raw)) $details['frequency'] = 'daily';
+        $xmlDays = [];
+        foreach (['Monday'=>'MON','Tuesday'=>'TUE','Wednesday'=>'WED','Thursday'=>'THU','Friday'=>'FRI','Saturday'=>'SAT','Sunday'=>'SUN'] as $node=>$day) {
+            if (preg_match('/<' . $node . '\\s*\\/>/i', $raw)) $xmlDays[] = $day;
+        }
+        if ($xmlDays) $details['days'] = $xmlDays;
+
+        $normalized = iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $raw);
+        $normalized = strtolower($normalized === false ? $raw : $normalized);
+        $lines = preg_split('/\\r?\\n/', $normalized) ?: [];
+        foreach ($lines as $line) {
+            if (!str_contains($line, ':')) continue;
+            [$label, $value] = array_map('trim', explode(':', $line, 2));
+            $label = preg_replace('/[^a-z0-9 ]/', '', $label) ?? $label;
+            if (in_array($label, ['start time', 'hora de inicio', 'hora inicio'], true)) {
+                if (preg_match('/([0-2]?[0-9]:[0-5][0-9](?::[0-5][0-9])?)/', $value, $m)) $details['time'] = self::normalizeTime($m[1]);
+            } elseif (in_array($label, ['schedule type', 'schedule type details', 'agendar tipo', 'tipo de agendamento', 'tipo de agenda'], true)) {
+                $details['frequency'] = self::normalizeFrequency($value);
+            } elseif (in_array($label, ['days', 'dias', 'dias da semana'], true)) {
+                $details['days'] = self::normalizeDays($value);
+            }
+        }
+        return $details;
+    }
+
+    private static function normalizeTime(string $time): ?string
+    {
+        return preg_match('/^([0-2]?[0-9]):([0-5][0-9])(?::[0-5][0-9])?$/', trim($time), $m)
+            ? sprintf('%02d:%02d', (int) $m[1], (int) $m[2]) : null;
+    }
+
+    private static function normalizeFrequency(string $frequency): ?string
+    {
+        $value = strtolower(iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $frequency) ?: $frequency);
+        if (str_contains($value, 'week') || str_contains($value, 'seman')) return 'weekly';
+        if (str_contains($value, 'day') || str_contains($value, 'diar')) return 'daily';
+        return null;
+    }
+
+    private static function normalizeDays(array|string $days): array
+    {
+        $map = ['MON'=>'MON','SEG'=>'MON','MONDAY'=>'MON','TUE'=>'TUE','TER'=>'TUE','TUESDAY'=>'TUE',
+            'WED'=>'WED','QUA'=>'WED','WEDNESDAY'=>'WED','THU'=>'THU','QUI'=>'THU','THURSDAY'=>'THU',
+            'FRI'=>'FRI','SEX'=>'FRI','FRIDAY'=>'FRI','SAT'=>'SAT','SAB'=>'SAT','SATURDAY'=>'SAT',
+            'SUN'=>'SUN','DOM'=>'SUN','SUNDAY'=>'SUN'];
+        if (is_string($days)) $days = preg_split('/[,;\\s]+/', strtoupper($days), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $result = [];
+        foreach ($days as $day) {
+            $key = strtoupper(trim((string) $day));
+            if (isset($map[$key])) $result[] = $map[$key];
+        }
+        $order = ['MON','TUE','WED','THU','FRI','SAT','SUN'];
+        $result = array_values(array_unique($result));
+        usort($result, static fn ($a,$b) => array_search($a,$order,true) <=> array_search($b,$order,true));
+        return $result;
     }
 
     private static function execute(array $arguments): array
