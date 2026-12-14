@@ -126,6 +126,6 @@ final class BackupScheduler
         }
         $detail = preg_replace('/[\r\n\t]+/', ' ', $detail) ?? '';
         $detail = preg_replace('/\s+/', ' ', $detail) ?? '';
-        return mb_substr($detail, 0, 240);
+        return substr($detail, 0, 240);
     }
 }
