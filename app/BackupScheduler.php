@@ -134,7 +134,7 @@ final class BackupScheduler
      */
     public static function parseTaskDetails(string $raw): array
     {
-        $details = ['time' => null, 'frequency' => null, 'days' => []];
+        $details = ['time' => null, 'frequency' => null, 'days' => [], 'enabled' => null, 'status' => null];
         if (preg_match('/<StartBoundary>[^T]*T([0-2]?[0-9]:[0-5][0-9])(?::[0-5][0-9])?/i', $raw, $match)) {
             $details['time'] = self::normalizeTime($match[1]);
         }
@@ -154,11 +154,14 @@ final class BackupScheduler
             [$label, $value] = array_map('trim', explode(':', $line, 2));
             $label = preg_replace('/[^a-z0-9 ]/', '', $label) ?? $label;
             if (in_array($label, ['start time', 'hora de inicio', 'hora inicio'], true)) {
-                if (preg_match('/([0-2]?[0-9]:[0-5][0-9](?::[0-5][0-9])?)/', $value, $m)) $details['time'] = self::normalizeTime($m[1]);
+                if (preg_match('/([0-2]?[0-9]:[0-5][0-9](?::[0-5][0-9])?\\s*(?:am|pm)?)/i', $value, $m)) $details['time'] = self::normalizeTime($m[1]);
             } elseif (in_array($label, ['schedule type', 'schedule type details', 'agendar tipo', 'tipo de agendamento', 'tipo de agenda'], true)) {
                 $details['frequency'] = self::normalizeFrequency($value);
             } elseif (in_array($label, ['days', 'dias', 'dias da semana'], true)) {
                 $details['days'] = self::normalizeDays($value);
+            } elseif (in_array($label, ['status', 'task status', 'estado', 'estado da tarefa'], true)) {
+                $details['status'] = trim($value);
+                $details['enabled'] = (bool) preg_match('/\\b(ready|running|pronto|em execucao|habilitado|ativado|enabled)\\b/i', $value);
             }
         }
         return $details;
@@ -166,8 +169,13 @@ final class BackupScheduler
 
     private static function normalizeTime(string $time): ?string
     {
-        return preg_match('/^([0-2]?[0-9]):([0-5][0-9])(?::[0-5][0-9])?$/', trim($time), $m)
-            ? sprintf('%02d:%02d', (int) $m[1], (int) $m[2]) : null;
+        if (!preg_match('/^([0-2]?[0-9]):([0-5][0-9])(?::[0-5][0-9])?\\s*(AM|PM)?$/i', trim($time), $m)) return null;
+        $hour = (int) $m[1];
+        $meridiem = strtoupper($m[3] ?? '');
+        if ($meridiem === 'PM' && $hour < 12) $hour += 12;
+        if ($meridiem === 'AM' && $hour === 12) $hour = 0;
+        if ($hour > 23) return null;
+        return sprintf('%02d:%02d', $hour, (int) $m[2]);
     }
 
     private static function normalizeFrequency(string $frequency): ?string
