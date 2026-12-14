@@ -57,7 +57,7 @@ final class BackupController
             Flash::success('Backup criado e verificado: ' . $backup['filename']);
         } catch (Throwable $exception) {
             error_log('[NewDOC][backup] ' . get_class($exception));
-            Flash::success('Não foi possível concluir o backup. Verifique os logs do servidor.');
+            Flash::error('Não foi possível concluir o backup. Verifique os logs do servidor.');
         }
 
         return Response::redirect('/configuracoes');
@@ -84,7 +84,7 @@ final class BackupController
         if (!in_array($frequency, ['daily', 'weekly'], true)
             || preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/', $time) !== 1
             || ($frequency === 'weekly' && $enabled === 1 && $days === [])) {
-            Flash::success('Programação inválida. Confira a periodicidade, os dias e o horário.');
+            Flash::error('Programação inválida. Confira a periodicidade, os dias e o horário.');
             return Response::redirect('/configuracoes');
         }
 
