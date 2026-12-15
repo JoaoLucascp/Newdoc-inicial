@@ -218,35 +218,15 @@ final class BackupController
             return Response::redirect('/configuracoes/backup');
         }
 
-        $documentsPath = $path . '.documents';
-        if (is_link($documentsPath)) {
-            Flash::error('A pasta associada ao backup não é válida. Nenhum arquivo foi excluído.');
-            return Response::redirect('/configuracoes/backup');
+        try {
+            BackupRetention::deletePair(dirname($path), $filename, 'delete');
+            Flash::success('Backup e documentos associados excluídos.');
+        } catch (Throwable $exception) {
+            error_log('[NewDOC][backup-delete] ' . get_class($exception));
+            Flash::error($exception instanceof \\RuntimeException
+                ? $exception->getMessage()
+                : 'Não foi possível excluir o backup. Nenhum arquivo foi removido sem auditoria.');
         }
-        if (is_dir($documentsPath)) {
-            foreach (glob($documentsPath . DIRECTORY_SEPARATOR . '*') ?: [] as $document) {
-                if (is_link($document) || !is_file($document) || !str_ends_with($document, '.enc')) {
-                    Flash::error('A pasta associada contém itens inesperados. Nenhum arquivo foi excluído.');
-                    return Response::redirect('/configuracoes/backup');
-                }
-            }
-        }
-
-        if (!unlink($path)) {
-            Flash::error('Não foi possível excluir o arquivo de backup.');
-            return Response::redirect('/configuracoes/backup');
-        }
-        if (is_dir($documentsPath)) {
-            foreach (glob($documentsPath . DIRECTORY_SEPARATOR . '*.enc') ?: [] as $document) {
-                if (!unlink($document)) {
-                    Flash::error('O banco foi excluído, mas não foi possível remover todos os documentos associados. Verifique o diretório.');
-                    return Response::redirect('/configuracoes/backup');
-                }
-            }
-            @rmdir($documentsPath);
-        }
-        Audit::record($this->pdo, 'exclusao', 'system_backups', null, 'delete', null, false, null, $filename);
-        Flash::success('Backup excluído.');
 
         return Response::redirect('/configuracoes/backup');
     }
