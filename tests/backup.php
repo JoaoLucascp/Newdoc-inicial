@@ -143,7 +143,7 @@ try {
         WHEN NEW.field_name = 'test_audit_failure'
         BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END");
     try {
-        NewDoc\\BackupRetention::deletePair($backupDirectory, $rollbackName, 'test_audit_failure');
+        NewDoc\BackupRetention::deletePair($backupDirectory, $rollbackName, 'test_audit_failure');
         throw new RuntimeException('A exclusão deveria falhar quando a auditoria não pode ser gravada.');
     } catch (RuntimeException $exception) {
         $assert(is_file($rollbackPath), 'falha de auditoria restaura o arquivo SQLite original');
@@ -154,7 +154,7 @@ try {
     }
 
     // Exclusão válida remove o conjunto e deixa a trilha persistida.
-    NewDoc\\BackupRetention::deletePair($backupDirectory, $rollbackName, 'manual_delete_test');
+    NewDoc\BackupRetention::deletePair($backupDirectory, $rollbackName, 'manual_delete_test');
     $assert(!file_exists($rollbackPath) && !file_exists($rollbackDocuments), 'exclusão manual remove o conjunto completo');
     $audit = new PDO('sqlite:' . $databasePath, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $manualAuditCount = (int) $audit->query("SELECT COUNT(*) FROM audit_logs WHERE field_name = 'manual_delete_test'")->fetchColumn();
