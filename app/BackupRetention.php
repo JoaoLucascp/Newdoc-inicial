@@ -73,7 +73,7 @@ final class BackupRetention
             if (!is_dir($documents) || realpath($documents) === false || dirname(realpath($documents)) !== $realDirectory) {
                 throw new RuntimeException('Pasta associada inválida.');
             }
-            foreach (new \\FilesystemIterator($documents, \\FilesystemIterator::SKIP_DOTS) as $item) {
+            foreach (new \FilesystemIterator($documents, \FilesystemIterator::SKIP_DOTS) as $item) {
                 if ($item->isLink() || !$item->isFile() || !str_ends_with($item->getFilename(), '.enc')) {
                     throw new RuntimeException('Pasta associada contém itens inesperados.');
                 }
@@ -102,7 +102,7 @@ final class BackupRetention
         }
 
         if ($hasDocuments) {
-            foreach (new \\FilesystemIterator($quarantineDocuments, \\FilesystemIterator::SKIP_DOTS) as $item) {
+            foreach (new \FilesystemIterator($quarantineDocuments, \FilesystemIterator::SKIP_DOTS) as $item) {
                 if ($item->isLink() || !$item->isFile() || !@unlink($item->getPathname())) {
                     throw new RuntimeException('Conjunto isolado em quarentena; limpeza dos documentos pendente.');
                 }
