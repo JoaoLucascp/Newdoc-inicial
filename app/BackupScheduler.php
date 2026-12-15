@@ -91,7 +91,9 @@ final class BackupScheduler
                 return ['success' => false, 'message' => 'O Windows recebeu a solicitação, mas não foi possível confirmar o estado real da tarefa. Verifique o Agendador de Tarefas e as permissões do serviço.'];
             }
             $xml = implode("\n", $queryOutput);
-            $isEnabled = preg_match('/<Enabled>\\s*true\\s*<\\/Enabled>/i', $xml) === 1;
+            // Em Task Scheduler 1.2, <Enabled> é opcional e o padrão é true.
+            // Só considerar desabilitada quando o XML declarar false explicitamente.
+            $isEnabled = preg_match('/<Enabled>\\s*false\\s*<\\/Enabled>/i', $xml) !== 1;
             $taskDetails = self::parseTaskDetails($xml);
             if ($isEnabled !== $enabled) {
                 return ['success' => false, 'message' => 'O estado confirmado da tarefa no Windows não corresponde à configuração salva. Verifique o Agendador de Tarefas.'];
