@@ -114,8 +114,13 @@ try {
     }
     file_put_contents($protectedDocuments . DIRECTORY_SEPARATOR . 'nao-apagar.txt', 'preservar');
     NewDoc\BackupRetention::prune($backupDirectory, basename($backups[0]));
-    $validRemaining = glob($backupDirectory . DIRECTORY_SEPARATOR . 'newdoc-*.sqlite') ?: [];
-    $assert(count($validRemaining) === 31, 'retenção mantém 30 backups válidos e preserva o conjunto com pasta desconhecida');
+    $remainingCandidates = glob($backupDirectory . DIRECTORY_SEPARATOR . 'newdoc-*.sqlite') ?: [];
+    $validRemaining = array_values(array_filter(
+        $remainingCandidates,
+        static fn (string $path): bool => preg_match('/^newdoc-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\\.sqlite$/', basename($path)) === 1
+    ));
+    $assert(count($validRemaining) === 31, 'retenção mantém 30 backups válidos e preserva o backup associado à pasta desconhecida');
+    $assert(count($remainingCandidates) === 32, 'retenção preserva também o arquivo com nome fora do padrão');
     $assert(is_file($backups[0]), 'retenção nunca remove o backup recém-criado');
     $assert(is_file($backupDirectory . DIRECTORY_SEPARATOR . 'newdoc-desconhecido.sqlite'), 'retenção preserva arquivos fora do padrão');
     $assert(is_file($protectedDocuments . DIRECTORY_SEPARATOR . 'nao-apagar.txt'), 'retenção preserva pasta .documents com arquivo desconhecido');
