@@ -11,12 +11,12 @@ try {
     }
 
     $arguments = array_slice($argv, 1);
-    $unknownArguments = array_values(array_diff($arguments, ['--database-only']));
+    $unknownArguments = array_values(array_diff($arguments, ['--database-only', '--scheduled']));
     if ($unknownArguments !== []) {
         throw new RuntimeException('Parâmetro não reconhecido.');
     }
 
-    $result = NewDoc\BackupService::create(!in_array('--database-only', $arguments, true));
+    $result = NewDoc\BackupService::create(!in_array('--database-only', $arguments, true), in_array('--scheduled', $arguments, true) ? 'scheduled' : 'cli');
     fwrite(STDOUT, 'Backup SQLite criado e verificado: ' . $result['filename'] . PHP_EOL);
     if ($result['documents_path'] !== null) {
         fwrite(STDOUT, 'Cópia dos documentos criptografados: ' . basename($result['documents_path']) . PHP_EOL);
