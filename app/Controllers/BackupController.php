@@ -57,7 +57,7 @@ final class BackupController
         }
 
         try {
-            $backup = BackupService::create(true);
+            $backup = BackupService::create(true, 'manual');
             Audit::record($this->pdo, 'criacao', 'system_backups', null, 'manual_backup', null, false, null, $backup['filename']);
             Flash::success('Backup criado e verificado: ' . $backup['filename']);
         } catch (Throwable $exception) {
