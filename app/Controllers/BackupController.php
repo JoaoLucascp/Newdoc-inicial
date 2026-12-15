@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use NewDoc\Audit;
 use NewDoc\Auth;
 use NewDoc\BackupService;
+use NewDoc\BackupRetention;
 use NewDoc\BackupScheduler;
 use NewDoc\Csrf;
 use NewDoc\Config;
