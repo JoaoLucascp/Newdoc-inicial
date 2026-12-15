@@ -129,7 +129,7 @@ try {
     echo "OK: backup SQLite com timestamp, snapshot consistente, integrity_check, foreign_key_check, permissões locais e sem expor chave.\n";
 } finally {
     // Libera a conexão singleton do teste antes de remover o SQLite no Windows.
-    NewDoc\\Database::resetConnection();
+    NewDoc\Database::resetConnection();
     foreach ($previous as $name => $value) {
         if ($value === false) {
             putenv($name);
