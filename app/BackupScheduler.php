@@ -49,7 +49,7 @@ final class BackupScheduler
                     throw new RuntimeException('O script de backup não foi encontrado no servidor.');
                 }
 
-                $taskRun = escapeshellarg($php) . ' ' . escapeshellarg($script);
+                $taskRun = escapeshellarg($php) . ' ' . escapeshellarg($script) . ' --scheduled';
                 $args = ['/Create', '/TN', $taskName, '/TR', $taskRun, '/SC', $frequency];
                 if ($frequency === 'WEEKLY') {
                     $days = $schedule['days'] ?? [];
