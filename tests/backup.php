@@ -28,6 +28,14 @@ try {
     putenv('BACKUP_PATH=' . $backupDirectory);
     putenv('CREDENTIALS_KEY=' . $key);
 
+    $historyDb = new PDO('sqlite:' . $databasePath, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $historyDb->exec("CREATE TABLE system_backup_runs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, started_at TEXT NOT NULL, completed_at TEXT NOT NULL,
+        status TEXT NOT NULL, filename TEXT, size_bytes INTEGER, duration_ms INTEGER NOT NULL,
+        error_message TEXT, source_mode TEXT NOT NULL
+    )");
+    $historyDb = null;
+
     $source = new PDO('sqlite:' . $databasePath, null, null, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     ]);
@@ -76,6 +84,34 @@ try {
     $assert($value === 'registro confirmado', 'o snapshot contém os dados confirmados no WAL');
     $assert($copy->query('PRAGMA foreign_key_check')->fetch() === false, 'não há violações de chave estrangeira');
     $copy = null;
+
+    $history = new PDO('sqlite:' . $databasePath, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $run = $history->query('SELECT status, source_mode, filename, size_bytes, duration_ms FROM system_backup_runs ORDER BY id DESC LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+    $assert($run['status'] === 'success' && $run['source_mode'] === 'cli', 'execução bem-sucedida fica persistida como CLI');
+    $assert($run['filename'] === basename($backups[0]) && (int) $run['size_bytes'] > 0, 'histórico registra arquivo e tamanho');
+    $history->exec("INSERT INTO system_backup_runs (started_at, completed_at, status, duration_ms, error_message, source_mode)
+        VALUES (CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 'failure', 5, 'Falha técnica simulada', 'scheduled')");
+    $failure = $history->query("SELECT status, source_mode, error_message FROM system_backup_runs WHERE status = 'failure'")->fetch(PDO::FETCH_ASSOC);
+    $assert($failure['status'] === 'failure' && $failure['source_mode'] === 'scheduled', 'histórico aceita execução agendada com falha');
+    $history = null;
+
+    // Gera 32 snapshots válidos antigos; a retenção mantém 30 e nunca remove o recém-criado.
+    for ($i = 1; $i <= 32; $i++) {
+        $name = sprintf('newdoc-20250101-%06d-%08x.sqlite', $i, $i);
+        $assert(copy($backups[0], $backupDirectory . DIRECTORY_SEPARATOR . $name), 'snapshot histórico de teste criado');
+    }
+    file_put_contents($backupDirectory . DIRECTORY_SEPARATOR . 'newdoc-desconhecido.sqlite', 'preservar');
+    $protectedDocuments = $backupDirectory . DIRECTORY_SEPARATOR . 'newdoc-20250101-000001-00000001.sqlite.documents';
+    if (!is_dir($protectedDocuments)) {
+        mkdir($protectedDocuments, 0700, true);
+    }
+    file_put_contents($protectedDocuments . DIRECTORY_SEPARATOR . 'nao-apagar.txt', 'preservar');
+    NewDoc\\BackupRetention::prune($backupDirectory, basename($backups[0]));
+    $validRemaining = glob($backupDirectory . DIRECTORY_SEPARATOR . 'newdoc-*.sqlite') ?: [];
+    $assert(count($validRemaining) === 30, 'retenção mantém os 30 backups válidos mais recentes');
+    $assert(is_file($backups[0]), 'retenção nunca remove o backup recém-criado');
+    $assert(is_file($backupDirectory . DIRECTORY_SEPARATOR . 'newdoc-desconhecido.sqlite'), 'retenção preserva arquivos fora do padrão');
+    $assert(is_file($protectedDocuments . DIRECTORY_SEPARATOR . 'nao-apagar.txt'), 'retenção preserva pasta .documents com arquivo desconhecido');
 
     echo "OK: backup SQLite com timestamp, snapshot consistente, integrity_check, foreign_key_check, permissões locais e sem expor chave.\n";
 } finally {
