@@ -106,7 +106,7 @@ try {
         mkdir($protectedDocuments, 0700, true);
     }
     file_put_contents($protectedDocuments . DIRECTORY_SEPARATOR . 'nao-apagar.txt', 'preservar');
-    NewDoc\\BackupRetention::prune($backupDirectory, basename($backups[0]));
+    NewDoc\BackupRetention::prune($backupDirectory, basename($backups[0]));
     $validRemaining = glob($backupDirectory . DIRECTORY_SEPARATOR . 'newdoc-*.sqlite') ?: [];
     $assert(count($validRemaining) === 31, 'retenção mantém 30 backups válidos e preserva o conjunto com pasta desconhecida');
     $assert(is_file($backups[0]), 'retenção nunca remove o backup recém-criado');
