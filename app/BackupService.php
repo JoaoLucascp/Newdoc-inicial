@@ -15,8 +15,10 @@ final class BackupService
      *
      * @return array{filename:string,path:string,documents_path:?string}
      */
-    public static function create(bool $includeDocuments = true): array
+    public static function create(bool $includeDocuments = true, string $sourceMode = 'manual'): array
     {
+        $startedAt = date('Y-m-d H:i:s');
+        $startedClock = microtime(true);
         $temporaryDatabase = null;
         $destination = null;
         $temporaryDocuments = null;
@@ -96,8 +98,18 @@ final class BackupService
                 }
             }
 
+            $sizeBytes = (int) filesize($destination);
+            BackupRunHistory::record('success', $sourceMode, $startedAt, (int) round((microtime(true) - $startedClock) * 1000), $filename, $sizeBytes);
+            // Retenção ocorre somente após o banco e os documentos terem sido finalizados.
+            BackupRetention::prune($backupDirectory, $filename);
+
             return ['filename' => $filename, 'path' => $destination, 'documents_path' => $documentDestination];
         } catch (Throwable $exception) {
+            try {
+                BackupRunHistory::record('failure', $sourceMode, $startedAt, (int) round((microtime(true) - $startedClock) * 1000), null, null, get_class($exception) . ': ' . $exception->getMessage());
+            } catch (Throwable $historyException) {
+                error_log('[NewDOC][backup-history] Falha ao persistir histórico: ' . get_class($historyException));
+            }
             foreach ([$temporaryDatabase, $destination] as $file) {
                 if (is_string($file) && is_file($file)) {
                     @unlink($file);
