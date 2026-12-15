@@ -122,7 +122,7 @@ final class BackupController
             return Response::redirect('/configuracoes/backup');
         }
 
-        $previousEnabled = (int) ($this->pdo->query('SELECT enabled FROM system_backup_settings WHERE id = 1')->fetchColumn() ?: 0);
+        $previousSchedule = $this->pdo->query('SELECT enabled, frequency, days, run_time, updated_by, updated_at FROM system_backup_settings WHERE id = 1')->fetch(PDO::FETCH_ASSOC);
         sort($days);
         $daysValue = $frequency === 'weekly' ? implode(',', $days) : null;
         $statement = $this->pdo->prepare(
@@ -166,10 +166,17 @@ final class BackupController
         if ($schedulerResult['success']) {
             Flash::success($schedulerResult['message']);
         } else {
-            $restore = $this->pdo->prepare(
-                'UPDATE system_backup_settings SET enabled = :enabled WHERE id = 1'
-            );
-            $restore->execute(['enabled' => $previousEnabled]);
+            if (is_array($previousSchedule)) {
+                $restore = $this->pdo->prepare(
+                    'UPDATE system_backup_settings
+                     SET enabled = :enabled, frequency = :frequency, days = :days, run_time = :run_time,
+                         updated_by = :updated_by, updated_at = :updated_at
+                     WHERE id = 1'
+                );
+                $restore->execute($previousSchedule);
+            } else {
+                $this->pdo->exec('DELETE FROM system_backup_settings WHERE id = 1');
+            }
             Flash::error('Não foi possível ' . ($enabled === 1 ? 'ativar' : 'desativar') . ' automaticamente no servidor. ' . $schedulerResult['message']);
             error_log('[NewDOC][backup-scheduler] Falha ao aplicar programação no Agendador do Windows.');
         }
