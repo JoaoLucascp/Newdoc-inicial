@@ -95,6 +95,21 @@ try {
     $xml = BackupScheduler::parseTaskDetails('<StartBoundary>2026-12-14T03:45:00</StartBoundary><ScheduleByWeek/><Monday/><Wednesday/>');
     $assert($xml['time'] === '03:45' && $xml['frequency'] === 'weekly' && $xml['days'] === ['MON','WED'], 'parser XML confirma horário e dias independentes do idioma');
 
+    BackupScheduler::setExecutorForTests(static function (string $command, array $arguments): array {
+        if (($arguments[0] ?? '') === '/Query') {
+            // O XML real do Windows pode omitir <Enabled>; nesse caso o padrão é habilitado.
+            return ['output' => ['<Task><Triggers><CalendarTrigger><StartBoundary>2026-12-14T03:45:00</StartBoundary><ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay></CalendarTrigger></Triggers><Settings></Settings></Task>'], 'code' => 0];
+        }
+        return ['output' => [], 'code' => 0];
+    });
+    $defaultEnabled = BackupScheduler::apply([
+        'enabled' => 1,
+        'frequency' => 'daily',
+        'run_time' => '03:45',
+    ]);
+    $assert($defaultEnabled['success'] === true, 'XML sem elemento Enabled usa o padrão habilitado do Task Scheduler');
+    BackupScheduler::setExecutorForTests(null);
+
     $backupPage = $request('GET', '/configuracoes/backup');
     $assert($backupPage->status === 200 && str_contains($backupPage->body, 'data-backup-modal-open'), 'administrador abre página dedicada e modal');
     $assert(str_contains($backupPage->body, 'name="backup_path"'), 'pasta de destino pode ser configurada');
