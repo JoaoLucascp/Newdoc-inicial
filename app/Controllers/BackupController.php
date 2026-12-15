@@ -231,7 +231,7 @@ final class BackupController
             Flash::success('Backup e documentos associados excluídos.');
         } catch (Throwable $exception) {
             error_log('[NewDOC][backup-delete] ' . get_class($exception));
-            Flash::error($exception instanceof \\RuntimeException
+            Flash::error($exception instanceof \RuntimeException
                 ? $exception->getMessage()
                 : 'Não foi possível excluir o backup. Nenhum arquivo foi removido sem auditoria.');
         }
