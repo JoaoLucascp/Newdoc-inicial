@@ -35,6 +35,12 @@ try {
         status TEXT NOT NULL, filename TEXT, size_bytes INTEGER, duration_ms INTEGER NOT NULL,
         error_message TEXT, source_mode TEXT NOT NULL
     )");
+    $historyDb->exec("CREATE TABLE audit_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, action TEXT NOT NULL,
+        table_name TEXT NOT NULL, record_id INTEGER, field_name TEXT, old_value TEXT,
+        new_value TEXT, sensitive_field INTEGER NOT NULL DEFAULT 0, company_id INTEGER,
+        ip_address TEXT, user_agent TEXT, created_at TEXT NOT NULL
+    )");
     $historyDb = null;
 
     $source = new PDO('sqlite:' . $databasePath, null, null, [
@@ -113,11 +119,17 @@ try {
     $assert(is_file($backups[0]), 'retenção nunca remove o backup recém-criado');
     $assert(is_file($backupDirectory . DIRECTORY_SEPARATOR . 'newdoc-desconhecido.sqlite'), 'retenção preserva arquivos fora do padrão');
     $assert(is_file($protectedDocuments . DIRECTORY_SEPARATOR . 'nao-apagar.txt'), 'retenção preserva pasta .documents com arquivo desconhecido');
+    $audit = new PDO('sqlite:' . $databasePath, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $deletedAuditCount = (int) $audit->query("SELECT COUNT(*) FROM audit_logs WHERE action = 'exclusao' AND table_name = 'system_backups' AND field_name = 'automatic_retention'")->fetchColumn();
+    $assert($deletedAuditCount === 2, 'cada backup removido pela retenção gera registro de auditoria');
+    $audit = null;
     unlink($protectedDocuments . DIRECTORY_SEPARATOR . 'nao-apagar.txt');
     rmdir($protectedDocuments);
 
     echo "OK: backup SQLite com timestamp, snapshot consistente, integrity_check, foreign_key_check, permissões locais e sem expor chave.\n";
 } finally {
+    // Libera a conexão singleton do teste antes de remover o SQLite no Windows.
+    NewDoc\\Database::resetConnection();
     foreach ($previous as $name => $value) {
         if ($value === false) {
             putenv($name);
