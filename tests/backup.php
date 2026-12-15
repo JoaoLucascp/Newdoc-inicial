@@ -172,9 +172,26 @@ try {
             putenv($name . '=' . $value);
         }
     }
+    gc_collect_cycles();
     foreach ([$databasePath, $databasePath . '-wal', $databasePath . '-shm'] as $file) {
-        if (is_file($file)) {
-            unlink($file);
+        if (!file_exists($file)) {
+            continue;
+        }
+
+        // O Windows pode liberar os handles SQLite/WAL alguns milissegundos
+        // depois do fechamento da conexão; tenta novamente sem emitir warnings.
+        $removed = false;
+        for ($attempt = 0; $attempt < 10; $attempt++) {
+            if (!file_exists($file) || @unlink($file)) {
+                $removed = true;
+                break;
+            }
+            usleep(100000);
+            clearstatcache(true, $file);
+        }
+
+        if (!$removed && file_exists($file)) {
+            throw new RuntimeException('Não foi possível limpar o arquivo temporário SQLite: ' . basename($file));
         }
     }
     $removeTree = static function (string $directory) use (&$removeTree): void {
