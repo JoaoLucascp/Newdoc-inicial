@@ -131,6 +131,36 @@ try {
     unlink($protectedDocuments . DIRECTORY_SEPARATOR . 'nao-apagar.txt');
     rmdir($protectedDocuments);
 
+    // Falha na auditoria deve cancelar a exclusão e restaurar o par original.
+    $rollbackName = 'newdoc-20250102-000001-00000001.sqlite';
+    $rollbackPath = $backupDirectory . DIRECTORY_SEPARATOR . $rollbackName;
+    $assert(copy($backups[0], $rollbackPath), 'backup para teste de rollback criado');
+    $rollbackDocuments = $rollbackPath . '.documents';
+    mkdir($rollbackDocuments, 0700, true);
+    file_put_contents($rollbackDocuments . DIRECTORY_SEPARATOR . 'documento.enc', 'conteudo');
+    $auditFailure = new PDO('sqlite:' . $databasePath, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $auditFailure->exec("CREATE TRIGGER reject_backup_audit BEFORE INSERT ON audit_logs
+        WHEN NEW.field_name = 'test_audit_failure'
+        BEGIN SELECT RAISE(ABORT, 'audit unavailable'); END");
+    try {
+        NewDoc\\BackupRetention::deletePair($backupDirectory, $rollbackName, 'test_audit_failure');
+        throw new RuntimeException('A exclusão deveria falhar quando a auditoria não pode ser gravada.');
+    } catch (RuntimeException $exception) {
+        $assert(is_file($rollbackPath), 'falha de auditoria restaura o arquivo SQLite original');
+        $assert(is_file($rollbackDocuments . DIRECTORY_SEPARATOR . 'documento.enc'), 'falha de auditoria restaura os documentos associados');
+    } finally {
+        $auditFailure->exec('DROP TRIGGER reject_backup_audit');
+        $auditFailure = null;
+    }
+
+    // Exclusão válida remove o conjunto e deixa a trilha persistida.
+    NewDoc\\BackupRetention::deletePair($backupDirectory, $rollbackName, 'manual_delete_test');
+    $assert(!file_exists($rollbackPath) && !file_exists($rollbackDocuments), 'exclusão manual remove o conjunto completo');
+    $audit = new PDO('sqlite:' . $databasePath, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $manualAuditCount = (int) $audit->query("SELECT COUNT(*) FROM audit_logs WHERE field_name = 'manual_delete_test'")->fetchColumn();
+    $assert($manualAuditCount === 1, 'exclusão manual registra auditoria antes da remoção');
+    $audit = null;
+
     echo "OK: backup SQLite com timestamp, snapshot consistente, integrity_check, foreign_key_check, permissões locais e sem expor chave.\n";
 } finally {
     // Libera a conexão singleton do teste antes de remover o SQLite no Windows.
