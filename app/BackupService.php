@@ -101,7 +101,11 @@ final class BackupService
             $sizeBytes = (int) filesize($destination);
             BackupRunHistory::record('success', $sourceMode, $startedAt, (int) round((microtime(true) - $startedClock) * 1000), $filename, $sizeBytes);
             // Retenção ocorre somente após o banco e os documentos terem sido finalizados.
-            BackupRetention::prune($backupDirectory, $filename);
+            try {
+                BackupRetention::prune($backupDirectory, $filename);
+            } catch (Throwable $retentionException) {
+                error_log('[NewDOC][backup-retention] Falha na limpeza automática: ' . get_class($retentionException));
+            }
 
             return ['filename' => $filename, 'path' => $destination, 'documents_path' => $documentDestination];
         } catch (Throwable $exception) {
