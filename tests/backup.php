@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
+require_once $root . '/bootstrap.php';
 $workspace = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'newdoc-backup-test-' . bin2hex(random_bytes(6));
 $databaseDirectory = $workspace . DIRECTORY_SEPARATOR . 'database';
 $backupDirectory = $workspace . DIRECTORY_SEPARATOR . 'backups';
@@ -129,18 +130,19 @@ try {
             unlink($file);
         }
     }
-    foreach (glob($backupDirectory . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
-        if (is_file($file)) {
-            unlink($file);
+    $removeTree = static function (string $directory) use (&$removeTree): void {
+        if (!is_dir($directory) || is_link($directory)) {
+            return;
         }
-    }
-    if (is_dir($backupDirectory)) {
-        rmdir($backupDirectory);
-    }
-    if (is_dir($databaseDirectory)) {
-        rmdir($databaseDirectory);
-    }
-    if (is_dir($workspace)) {
-        rmdir($workspace);
-    }
+        foreach (new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS) as $item) {
+            $path = $item->getPathname();
+            if ($item->isLink() || $item->isFile()) {
+                @unlink($path);
+            } elseif ($item->isDir()) {
+                $removeTree($path);
+            }
+        }
+        @rmdir($directory);
+    };
+    $removeTree($workspace);
 }
