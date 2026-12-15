@@ -107,6 +107,7 @@ function testMigrationsAndCompanies(PDO $pdo, string $now): array
         '013_system_backup_settings.sql',
         '014_system_backup_path.sql',
         '015_system_backup_runs.sql',
+        '016_audit_logs_immutable.sql',
     ];
 
     expect(
@@ -211,6 +212,16 @@ function testNewsicAndAudit(PDO $pdo, int $companyId, string $now, string $secre
     $audit = $pdo->query('SELECT old_value, new_value, sensitive_field FROM audit_logs LIMIT 1')->fetch();
     expect($audit['old_value'] === null && $audit['new_value'] === null, 'Auditoria sensível deve omitir valores.');
     expect((int) $audit['sensitive_field'] === 1, 'Auditoria deve marcar o campo como sensível.');
+
+    $auditId = (int) $pdo->query('SELECT id FROM audit_logs ORDER BY id DESC LIMIT 1')->fetchColumn();
+    expectPdoException(
+        static fn () => $pdo->exec('UPDATE audit_logs SET action = \'consulta\' WHERE id = ' . $auditId),
+        'Registros de auditoria não podem ser alterados diretamente no SQLite.'
+    );
+    expectPdoException(
+        static fn () => $pdo->exec('DELETE FROM audit_logs WHERE id = ' . $auditId),
+        'Registros de auditoria não podem ser excluídos diretamente no SQLite.'
+    );
 }
 
 function testSecurityHelpers(): void
