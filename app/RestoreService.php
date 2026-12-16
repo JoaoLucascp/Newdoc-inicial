@@ -238,7 +238,7 @@ final class RestoreService
             // permite restaurá-los junto com o banco original caso o rollback seja necessário.
             foreach (['-wal', '-shm'] as $sidecarSuffix) {
                 $sidecar = $databasePath . $sidecarSuffix;
-                if (!file_exists($sidecar)) {
+                if (!file_exists($sidecar) && !is_link($sidecar)) {
                     continue;
                 }
                 if (is_link($sidecar) || !is_file($sidecar)) {
