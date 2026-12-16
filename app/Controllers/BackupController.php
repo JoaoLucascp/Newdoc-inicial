@@ -74,7 +74,7 @@ final class BackupController
 
     public function listRestores(): Response
     {
-        if (!Auth::isAdmin()) {
+        if (!$this->isAdminPost()) {
             return $this->forbidden();
         }
 
