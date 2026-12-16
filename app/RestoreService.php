@@ -150,7 +150,7 @@ final class RestoreService
 
             // A validação integral e a compatibilidade criptográfica ocorrem antes de qualquer alteração ativa.
             $validated = self::validateSnapshot($directory, $filename);
-            $preRestore = BackupService::create(true, 'cli');
+            $preRestore = BackupService::create(true, 'cli', $filename);
         } catch (Throwable $exception) {
             self::recordFailure($activePdo, $startedAt, $startedClock, $exception);
             throw $exception;
