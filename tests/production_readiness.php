@@ -202,7 +202,6 @@ try {
     fwrite(STDOUT, 'RESULTADO: APROVADO (ambiente temporário isolado).' . PHP_EOL);
 } catch (Throwable $e) {
     fwrite(STDERR, 'FALHA: ' . $e->getMessage() . PHP_EOL);
-    exitCode:
     exit(1);
 } finally {
     $pdo = null;
