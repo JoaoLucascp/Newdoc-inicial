@@ -164,6 +164,8 @@ try {
     $snapshot = BackupService::create(true, 'cli');
     $filename = $snapshot['filename'];
     $assert(is_file($snapshot['path']) && is_dir($snapshot['documents_path']), 'backup inicial contém SQLite e pasta .documents');
+    $listedSnapshots = RestoreService::listValidBackups($backupDirectory);
+    $assert(in_array($filename, array_column($listedSnapshots, 'filename'), true), 'listagem retorna snapshot íntegro e compatível');
 
     $pdo->prepare(
         'INSERT INTO companies (name, contract_status, created_at, updated_at)
