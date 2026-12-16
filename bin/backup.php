@@ -12,7 +12,7 @@ try {
         throw new RuntimeException('Este comando só pode ser executado pelo terminal.');
     }
 
-    $restoreLock = NewDoc\\RestoreLock::acquireShared();
+    $restoreLock = NewDoc\RestoreLock::acquireShared();
     $arguments = array_slice($argv, 1);
     $unknownArguments = array_values(array_diff($arguments, ['--database-only', '--scheduled']));
     if ($unknownArguments !== []) {
@@ -29,8 +29,8 @@ try {
     fwrite(STDERR, 'Falha ao criar backup SQLite: ' . get_class($exception) . PHP_EOL);
     $exitCode = 1;
 } finally {
-    NewDoc\\RestoreLock::release($restoreLock);
-    NewDoc\\Database::resetConnection();
+    NewDoc\RestoreLock::release($restoreLock);
+    NewDoc\Database::resetConnection();
 }
 if ($exitCode !== 0) {
     exit($exitCode);
