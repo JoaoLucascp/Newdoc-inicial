@@ -108,28 +108,37 @@ final class RestoreService
     {
         $startedAt = date('Y-m-d H:i:s');
         $startedClock = microtime(true);
-        $directory = self::validateSourceDirectory($sourceDirectory);
-        if (preg_match(self::SNAPSHOT_PATTERN, $filename) !== 1) {
-            throw new RuntimeException('Selecione um arquivo de backup válido.');
-        }
-        $snapshot = $directory . DIRECTORY_SEPARATOR . $filename;
-        if (is_link($snapshot) || !is_file($snapshot) || realpath(dirname($snapshot)) !== realpath($directory)) {
-            throw new RuntimeException('O arquivo de backup selecionado não existe na pasta informada.');
-        }
+        try {
+            $directory = self::validateSourceDirectory($sourceDirectory);
+            if (preg_match(self::SNAPSHOT_PATTERN, $filename) !== 1) {
+                throw new RuntimeException('Selecione um arquivo de backup válido.');
+            }
+            $snapshot = $directory . DIRECTORY_SEPARATOR . $filename;
+            if (is_link($snapshot) || !is_file($snapshot) || realpath(dirname($snapshot)) !== realpath($directory)) {
+                throw new RuntimeException('O arquivo de backup selecionado não existe na pasta informada.');
+            }
 
-        // A validação integral e a compatibilidade criptográfica ocorrem antes de qualquer alteração ativa.
-        $validated = self::validateSnapshot($directory, $filename);
-        $preRestore = BackupService::create(true, 'cli');
+            // A validação integral e a compatibilidade criptográfica ocorrem antes de qualquer alteração ativa.
+            $validated = self::validateSnapshot($directory, $filename);
+            $preRestore = BackupService::create(true, 'cli');
+        } catch (Throwable $exception) {
+            self::recordFailure($activePdo, $startedAt, $startedClock, $exception);
+            throw $exception;
+        }
 
         $databasePath = Database::path();
         $databaseDirectory = dirname($databasePath);
         $documentsPath = NEWDOC_ROOT . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'documents';
         if (!is_dir($databaseDirectory) || !is_writable($databaseDirectory)) {
-            throw new RuntimeException('O diretório do banco ativo não está disponível para restauração.');
+            $exception = new RuntimeException('O diretório do banco ativo não está disponível para restauração.');
+            self::recordFailure($activePdo, $startedAt, $startedClock, $exception);
+            throw $exception;
         }
         $storageParent = dirname($documentsPath);
         if (!is_dir($storageParent) && !mkdir($storageParent, 0700, true) && !is_dir($storageParent)) {
-            throw new RuntimeException('Não foi possível preparar o armazenamento de documentos.');
+            $exception = new RuntimeException('Não foi possível preparar o armazenamento de documentos.');
+            self::recordFailure($activePdo, $startedAt, $startedClock, $exception);
+            throw $exception;
         }
 
         $suffix = '.restore-' . bin2hex(random_bytes(8));
@@ -332,6 +341,25 @@ final class RestoreService
             unset($plain, $encrypted);
         }
         return ['documents' => count($documents)];
+    }
+
+    private static function recordFailure(?PDO $activePdo, string $startedAt, float $startedClock, Throwable $exception): void
+    {
+        try {
+            $pdo = $activePdo ?? Database::connection();
+            Audit::record($pdo, 'alteracao', 'system_backups', null, 'restore_failure');
+            BackupRunHistory::record(
+                'failure',
+                'cli',
+                $startedAt,
+                (int) round((microtime(true) - $startedClock) * 1000),
+                null,
+                null,
+                'restore_failed: ' . get_class($exception)
+            );
+        } catch (Throwable) {
+            error_log('[NewDOC][restore] Falha ao registrar a operação de restauração.');
+        }
     }
 
     private static function assertDatabaseHealthy(PDO $pdo): void
