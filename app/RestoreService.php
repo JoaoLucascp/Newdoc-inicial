@@ -75,8 +75,10 @@ final class RestoreService
         foreach ([$public, $app, $vendor, $migrations, $documents, $databaseDirectory] as $blocked) {
             if ($blocked !== false) {
                 $blockedPath = self::normalize($blocked);
-                if ($normalized === $blockedPath || str_starts_with($normalized, $blockedPath . DIRECTORY_SEPARATOR)) {
-                    throw new RuntimeException('A pasta selecionada é uma pasta interna protegida do NewDOC.');
+                if ($normalized === $blockedPath
+                    || str_starts_with($normalized, $blockedPath . DIRECTORY_SEPARATOR)
+                    || str_starts_with($blockedPath, $normalized . DIRECTORY_SEPARATOR)) {
+                    throw new RuntimeException('A pasta selecionada é uma pasta interna protegida do NewDOC ou contém diretórios internos.');
                 }
             }
         }
