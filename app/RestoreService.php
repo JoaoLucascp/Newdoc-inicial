@@ -40,7 +40,7 @@ final class RestoreService
         }
 
         if (DIRECTORY_SEPARATOR === chr(92)) {
-            if (strlen($candidate) < 3 || !ctype_alpha($candidate[0]) || $candidate[1] !== ':' || !in_array($candidate[2], ['\\\\', '/'], true)) {
+            if (strlen($candidate) < 3 || !ctype_alpha($candidate[0]) || $candidate[1] !== ':' || !in_array($candidate[2], ['\\', '/'], true)) {
                 throw new RuntimeException('Use um caminho absoluto em uma unidade local do servidor.');
             }
             $drive = strtoupper(substr($candidate, 0, 2));
