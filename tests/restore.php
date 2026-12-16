@@ -213,6 +213,8 @@ try {
     )->fetchColumn();
     $assert($failureAuditBeforeRestore >= 1, 'falhas de validação são registradas na auditoria antes da troca');
     $assert($failureHistoryBeforeRestore >= 1, 'falhas de validação são registradas no histórico antes da troca');
+    $assert((int) $failureDb->query('SELECT COUNT(*) FROM companies')->fetchColumn() === 2,
+        'tentativas inválidas não alteraram os dados ativos');
     $failureDb = null;
     Database::resetConnection();
 
@@ -220,6 +222,13 @@ try {
     $assert($result['filename'] === $filename && $result['documents'] === 1, 'serviço conclui restauração e informa os documentos verificados');
     $assert(is_file($backupDirectory . DIRECTORY_SEPARATOR . $result['pre_restore_backup']), 'backup de segurança pré-restauração foi criado');
     $assert(is_dir($backupDirectory . DIRECTORY_SEPARATOR . $result['pre_restore_backup'] . '.documents'), 'backup pré-restauração também preserva documentos criptografados');
+    $preRestorePdo = new PDO('sqlite:' . $backupDirectory . DIRECTORY_SEPARATOR . $result['pre_restore_backup'], null, null, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READONLY,
+    ]);
+    $assert((int) $preRestorePdo->query('SELECT COUNT(*) FROM companies')->fetchColumn() === 2,
+        'backup de segurança preserva o estado imediatamente anterior à restauração');
+    $preRestorePdo = null;
 
     $restored = Database::connection();
     $companyNames = $restored->query('SELECT name FROM companies ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
