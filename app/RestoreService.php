@@ -192,9 +192,6 @@ final class RestoreService
         $newDatabaseInstalled = false;
         $newDocumentsInstalled = false;
         $connectionClosed = false;
-        /** @var array<string, string> $rollbackSidecars */
-        $rollbackSidecars = [];
-
         try {
             if (!copy($snapshot, $stagedDatabase)) {
                 throw new RuntimeException('Não foi possível preparar o banco restaurado.');
@@ -219,22 +216,35 @@ final class RestoreService
             }
 
             $activePdo ??= Database::connection();
-            $checkpoint = $activePdo->query('PRAGMA wal_checkpoint(TRUNCATE)')->fetch(PDO::FETCH_NUM);
+
+            // Primeiro consolida o WAL e exige a troca efetiva para DELETE. Nesse modo,
+            // o SQLite encerra o ciclo de vida dos sidecars ao fechar a última conexão.
+            // Isso evita renomear arquivos -wal/-shm ainda mapeados pelo Windows.
+            $checkpointStatement = $activePdo->query('PRAGMA wal_checkpoint(TRUNCATE)');
+            $checkpoint = $checkpointStatement->fetch(PDO::FETCH_NUM);
+            $checkpointStatement = null;
             if (is_array($checkpoint) && isset($checkpoint[0]) && (int) $checkpoint[0] !== 0) {
                 throw new RuntimeException('O SQLite ainda possui conexões ou transações ativas; a restauração foi interrompida sem substituir o banco.');
             }
+
+            $journalModeStatement = $activePdo->query('PRAGMA journal_mode=DELETE');
+            $journalMode = strtolower((string) $journalModeStatement->fetchColumn());
+            $journalModeStatement = null;
+            if ($journalMode !== 'delete') {
+                throw new RuntimeException('Não foi possível encerrar o modo WAL do SQLite; a restauração foi interrompida sem substituir o banco.');
+            }
+
             if ($disconnect !== null) {
                 $disconnect();
             }
-            // Solta também a referência local do serviço; em Windows, renomear SQLite aberto falha.
             $activePdo = null;
             Database::resetConnection();
             $connectionClosed = true;
             gc_collect_cycles();
 
-            // Preserve os sidecars junto do banco antigo. No Windows, unlink() pode falhar
-            // mesmo após o checkpoint; renomeá-los evita misturá-los ao snapshot novo e
-            // permite restaurá-los junto com o banco original caso o rollback seja necessário.
+            // O modo DELETE deve remover os sidecars ao fechar a última conexão.
+            // Se algum arquivo persistir, só o removemos depois de confirmar o fechamento;
+            // se o Windows ainda o mantiver bloqueado, abortamos antes de mover o banco.
             foreach (['-wal', '-shm'] as $sidecarSuffix) {
                 $sidecar = $databasePath . $sidecarSuffix;
                 if (!file_exists($sidecar) && !is_link($sidecar)) {
@@ -243,11 +253,9 @@ final class RestoreService
                 if (is_link($sidecar) || !is_file($sidecar)) {
                     throw new RuntimeException('Um arquivo auxiliar do SQLite possui tipo inválido.');
                 }
-                $rollbackSidecar = $rollbackDatabase . $sidecarSuffix;
-                if (!@rename($sidecar, $rollbackSidecar)) {
-                    throw new RuntimeException('Não foi possível isolar um arquivo auxiliar do SQLite antes da troca.');
+                if (!@unlink($sidecar)) {
+                    throw new RuntimeException('Não foi possível liberar um arquivo auxiliar do SQLite após encerrar a conexão.');
                 }
-                $rollbackSidecars[$sidecar] = $rollbackSidecar;
             }
             if (is_file($databasePath)) {
                 if (!rename($databasePath, $rollbackDatabase)) {
@@ -288,11 +296,6 @@ final class RestoreService
             if (is_file($rollbackDatabase)) {
                 @unlink($rollbackDatabase);
             }
-            foreach ($rollbackSidecars as $rollbackSidecar) {
-                if (is_file($rollbackSidecar)) {
-                    @unlink($rollbackSidecar);
-                }
-            }
             return [
                 'filename' => $filename,
                 'pre_restore_backup' => $preRestore['filename'],
@@ -323,11 +326,6 @@ final class RestoreService
             }
             if ($databaseMoved && is_file($rollbackDatabase) && !file_exists($databasePath)) {
                 @rename($rollbackDatabase, $databasePath);
-            }
-            foreach ($rollbackSidecars as $activeSidecar => $rollbackSidecar) {
-                if (is_file($rollbackSidecar) && !file_exists($activeSidecar)) {
-                    @rename($rollbackSidecar, $activeSidecar);
-                }
             }
             Database::resetConnection();
             try {
