@@ -112,10 +112,10 @@ final class RestoreService
             }
             try {
                 $details = self::validateSnapshot($directory, $filename);
+                $createdAt = \DateTimeImmutable::createFromFormat('!Ymd-His', substr($filename, 7, 15));
                 $items[] = [
                     'filename' => $filename,
                     'path' => $path,
-                $createdAt = \DateTimeImmutable::createFromFormat('!Ymd-His', substr($filename, 7, 15));
                     'created_at' => $createdAt instanceof \DateTimeImmutable ? $createdAt->format('d/m/Y H:i:s') : 'Data indisponível',
                     'size' => (int) filesize($path),
                     'documents' => $details['documents'],
