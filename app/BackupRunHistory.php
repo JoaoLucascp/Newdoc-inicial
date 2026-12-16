@@ -33,7 +33,7 @@ final class BackupRunHistory
             'size_bytes' => $sizeBytes,
             'duration_ms' => max(0, $durationMs),
             'error_message' => $errorMessage === null ? null : self::safeError($errorMessage),
-            'source_mode' => in_array($source, ['manual', 'scheduled', 'cli'], true) ? $source : 'cli',
+            'source_mode' => in_array($source, ['manual', 'scheduled', 'cli', 'restore'], true) ? $source : 'cli',
         ]);
     }
 
