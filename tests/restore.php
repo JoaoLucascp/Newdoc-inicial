@@ -24,7 +24,7 @@ foreach ([$databaseDirectory, $backupDirectory, $documentsDirectory] as $directo
 $databasePath = $databaseDirectory . DIRECTORY_SEPARATOR . 'newdoc.sqlite';
 $key = base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES));
 $previousEnv = [];
-foreach (['DB_PATH', 'BACKUP_PATH', 'DOCUMENTS_PATH', 'CREDENTIALS_KEY'] as $name) {
+foreach (['DB_PATH', 'BACKUP_PATH', 'DOCUMENTS_PATH', 'CREDENTIALS_KEY', 'RESTORE_LOCK_PATH'] as $name) {
     $previousEnv[$name] = getenv($name);
 }
 $previousSession = $_SESSION ?? [];
@@ -49,6 +49,7 @@ try {
     putenv('DB_PATH=' . $databasePath);
     putenv('BACKUP_PATH=' . $backupDirectory);
     putenv('DOCUMENTS_PATH=' . $documentsDirectory);
+    putenv('RESTORE_LOCK_PATH=' . $workspace . DIRECTORY_SEPARATOR . 'restore.lock');
     putenv('CREDENTIALS_KEY=' . $key);
     Database::resetConnection();
 
@@ -265,7 +266,7 @@ try {
             @rmdir($item);
         }
     }
-    foreach ([$databasePath, $databasePath . '-wal', $databasePath . '-shm'] as $file) {
+    foreach ([$databasePath, $databasePath . '-wal', $databasePath . '-shm', $workspace . DIRECTORY_SEPARATOR . 'restore.lock'] as $file) {
         if (is_file($file)) @unlink($file);
     }
     foreach (glob($documentsDirectory . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
