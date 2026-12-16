@@ -24,7 +24,7 @@ foreach ([$databaseDirectory, $backupDirectory, $documentsDirectory] as $directo
 $databasePath = $databaseDirectory . DIRECTORY_SEPARATOR . 'newdoc.sqlite';
 $key = base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES));
 $previousEnv = [];
-foreach (['DB_PATH', 'BACKUP_PATH', 'DOCUMENTS_PATH', 'CREDENTIALS_KEY', 'RESTORE_LOCK_PATH'] as $name) {
+foreach (['DB_PATH', 'BACKUP_PATH', 'NEWDOC_TEST_DOCUMENTS_PATH', 'CREDENTIALS_KEY', 'RESTORE_LOCK_PATH'] as $name) {
     $previousEnv[$name] = getenv($name);
 }
 $previousSession = $_SESSION ?? [];
@@ -48,7 +48,7 @@ $expectFailure = static function (callable $callback, string $message) use ($ass
 try {
     putenv('DB_PATH=' . $databasePath);
     putenv('BACKUP_PATH=' . $backupDirectory);
-    putenv('DOCUMENTS_PATH=' . $documentsDirectory);
+    putenv('NEWDOC_TEST_DOCUMENTS_PATH=' . $documentsDirectory);
     putenv('RESTORE_LOCK_PATH=' . $workspace . DIRECTORY_SEPARATOR . 'restore.lock');
     putenv('CREDENTIALS_KEY=' . $key);
     Database::resetConnection();
