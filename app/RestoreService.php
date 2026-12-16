@@ -192,6 +192,8 @@ final class RestoreService
         $newDatabaseInstalled = false;
         $newDocumentsInstalled = false;
         $connectionClosed = false;
+        /** @var array<string, string> $rollbackSidecars */
+        $rollbackSidecars = [];
 
         try {
             if (!copy($snapshot, $stagedDatabase)) {
@@ -231,10 +233,22 @@ final class RestoreService
             $connectionClosed = true;
             gc_collect_cycles();
 
-            foreach ([$databasePath . '-wal', $databasePath . '-shm'] as $sidecar) {
-                if (is_file($sidecar) && !@unlink($sidecar)) {
-                    throw new RuntimeException('Não foi possível remover arquivos SQLite auxiliares antes da troca.');
+            // Preserve os sidecars junto do banco antigo. No Windows, unlink() pode falhar
+            // mesmo após o checkpoint; renomeá-los evita misturá-los ao snapshot novo e
+            // permite restaurá-los junto com o banco original caso o rollback seja necessário.
+            foreach (['-wal', '-shm'] as $sidecarSuffix) {
+                $sidecar = $databasePath . $sidecarSuffix;
+                if (!file_exists($sidecar)) {
+                    continue;
                 }
+                if (is_link($sidecar) || !is_file($sidecar)) {
+                    throw new RuntimeException('Um arquivo auxiliar do SQLite possui tipo inválido.');
+                }
+                $rollbackSidecar = $rollbackDatabase . $sidecarSuffix;
+                if (!@rename($sidecar, $rollbackSidecar)) {
+                    throw new RuntimeException('Não foi possível isolar um arquivo auxiliar do SQLite antes da troca.');
+                }
+                $rollbackSidecars[$sidecar] = $rollbackSidecar;
             }
             if (is_file($databasePath)) {
                 if (!rename($databasePath, $rollbackDatabase)) {
@@ -275,6 +289,11 @@ final class RestoreService
             if (is_file($rollbackDatabase)) {
                 @unlink($rollbackDatabase);
             }
+            foreach ($rollbackSidecars as $rollbackSidecar) {
+                if (is_file($rollbackSidecar)) {
+                    @unlink($rollbackSidecar);
+                }
+            }
             return [
                 'filename' => $filename,
                 'pre_restore_backup' => $preRestore['filename'],
@@ -296,11 +315,20 @@ final class RestoreService
             if ($newDatabaseInstalled && is_file($databasePath)) {
                 @unlink($databasePath);
             }
+            // Remova sidecars eventualmente criados pelo banco restaurado antes de
+            // recolocar os sidecars preservados do banco anterior.
+            foreach ([$databasePath . '-wal', $databasePath . '-shm'] as $sidecar) {
+                if (is_file($sidecar) || is_link($sidecar)) {
+                    @unlink($sidecar);
+                }
+            }
             if ($databaseMoved && is_file($rollbackDatabase) && !file_exists($databasePath)) {
                 @rename($rollbackDatabase, $databasePath);
             }
-            foreach ([$databasePath . '-wal', $databasePath . '-shm'] as $sidecar) {
-                if (is_file($sidecar)) @unlink($sidecar);
+            foreach ($rollbackSidecars as $activeSidecar => $rollbackSidecar) {
+                if (is_file($rollbackSidecar) && !file_exists($activeSidecar)) {
+                    @rename($rollbackSidecar, $activeSidecar);
+                }
             }
             Database::resetConnection();
             try {
