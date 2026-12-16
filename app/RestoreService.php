@@ -399,8 +399,11 @@ final class RestoreService
     private static function documentsPath(): string
     {
         $configured = Config::get('DOCUMENTS_PATH', 'storage/documents') ?? 'storage/documents';
-        $absolute = str_starts_with($configured, DIRECTORY_SEPARATOR)
-            || preg_match('/\\A[A-Za-z]:[\\\\\\/]/', $configured) === 1;
+        $driveAbsolute = strlen($configured) >= 3
+            && ctype_alpha($configured[0])
+            && $configured[1] === ':'
+            && in_array($configured[2], ['\\', '/'], true);
+        $absolute = str_starts_with($configured, DIRECTORY_SEPARATOR) || $driveAbsolute;
         return $absolute
             ? $configured
             : NEWDOC_ROOT . DIRECTORY_SEPARATOR . str_replace(['/', chr(92)], DIRECTORY_SEPARATOR, $configured);
