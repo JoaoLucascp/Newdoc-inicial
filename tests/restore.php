@@ -154,6 +154,7 @@ try {
     $assert($badConfirmation->status === 303, 'admin precisa digitar exatamente RESTAURAR');
     $_SERVER['REQUEST_URI'] = '/configuracoes/backup/restaurar/listar';
 
+    BackupScheduler::setExecutorForTests(static fn (string $command, array $arguments): array => ['output' => [], 'code' => 1]);
     $_SESSION = ['_csrf' => $csrf, 'user' => ['id' => $adminId, 'role' => 'admin']];
     $_SERVER['REQUEST_METHOD'] = 'GET';
     $_SERVER['REQUEST_URI'] = '/configuracoes/backup';
@@ -163,6 +164,7 @@ try {
         && str_contains($page->body, 'data-restore-dialog')
         && str_contains($page->body, 'name="restore_confirmation"')
         && str_contains($page->body, 'CREDENTIALS_KEY'), 'tela admin exibe card, tooltip e confirmação explícita');
+    BackupScheduler::setExecutorForTests(null);
 
     $snapshot = BackupService::create(true, 'cli');
     $filename = $snapshot['filename'];
@@ -256,6 +258,7 @@ try {
 
     echo "OK: restauração admin-only, CSRF, path traversal/UNC, rejeição de snapshot corrompido e chave incompatível, backup pré-restauração, SQLite, documentos criptografados e auditoria.\n";
 } finally {
+    BackupScheduler::setExecutorForTests(null);
     Database::resetConnection();
     gc_collect_cycles();
     foreach (glob($backupDirectory . DIRECTORY_SEPARATOR . '*') ?: [] as $item) {
