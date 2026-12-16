@@ -12,6 +12,8 @@ use NewDoc\BackupRetention;
 use NewDoc\BackupScheduler;
 use NewDoc\Csrf;
 use NewDoc\Config;
+use NewDoc\Database;
+use NewDoc\RestoreService;
 use NewDoc\Flash;
 use NewDoc\Response;
 use NewDoc\View;
@@ -88,7 +90,7 @@ final class BackupController
                 $error = 'Nenhum backup íntegro e compatível foi encontrado nessa pasta.';
             }
         } catch (Throwable $exception) {
-            $error = $exception instanceof \\RuntimeException
+            $error = $exception instanceof \RuntimeException
                 ? $exception->getMessage()
                 : 'Não foi possível listar os backups dessa pasta.';
         }
@@ -141,7 +143,7 @@ final class BackupController
             );
         } catch (Throwable $exception) {
             error_log('[NewDOC][restore] ' . get_class($exception));
-            Flash::error($exception instanceof \\RuntimeException
+            Flash::error($exception instanceof \RuntimeException
                 ? $exception->getMessage()
                 : 'Não foi possível concluir a restauração. Verifique os logs do servidor.');
         }
