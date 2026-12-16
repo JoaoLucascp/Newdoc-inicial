@@ -108,6 +108,7 @@ function testMigrationsAndCompanies(PDO $pdo, string $now): array
         '014_system_backup_path.sql',
         '015_system_backup_runs.sql',
         '016_audit_logs_immutable.sql',
+        '017_system_backup_restore_source.sql',
     ];
 
     expect(
