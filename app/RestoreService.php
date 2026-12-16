@@ -191,17 +191,18 @@ final class RestoreService
                 throw new RuntimeException('Não foi possível preparar os documentos restaurados.');
             }
             $sourceDocuments = $snapshot . '.documents';
-            if ($validated['documents'] > 0 && (!is_dir($sourceDocuments) || is_link($sourceDocuments))) {
-                throw new RuntimeException('O backup não contém a pasta de documentos associada.');
+            if (is_link($sourceDocuments)
+                || ($validated['documents'] > 0 && !is_dir($sourceDocuments))
+                || (file_exists($sourceDocuments) && !is_dir($sourceDocuments))) {
+                throw new RuntimeException('A pasta .documents associada ao backup é inválida ou está ausente.');
             }
-            if (is_dir($sourceDocuments)) {
-                foreach (glob($sourceDocuments . DIRECTORY_SEPARATOR . '*.enc') ?: [] as $sourceFile) {
-                    $targetFile = $stagedDocuments . DIRECTORY_SEPARATOR . basename($sourceFile);
-                    if (is_link($sourceFile) || !is_file($sourceFile) || !copy($sourceFile, $targetFile)) {
-                        throw new RuntimeException('Não foi possível preparar um documento criptografado.');
-                    }
-                    @chmod($targetFile, 0600);
+            foreach ($validated['document_files'] as $storedFilename) {
+                $sourceFile = $sourceDocuments . DIRECTORY_SEPARATOR . $storedFilename;
+                $targetFile = $stagedDocuments . DIRECTORY_SEPARATOR . $storedFilename;
+                if (is_link($sourceFile) || !is_file($sourceFile) || !copy($sourceFile, $targetFile)) {
+                    throw new RuntimeException('Não foi possível preparar um documento criptografado.');
                 }
+                @chmod($targetFile, 0600);
             }
 
             $activePdo ??= Database::connection();
@@ -317,7 +318,7 @@ final class RestoreService
         }
     }
 
-    /** @return array{documents:int} */
+    /** @return array{documents:int,document_files:list<string>} */
     private static function validateSnapshot(string $directory, string $filename): array
     {
         $path = $directory . DIRECTORY_SEPARATOR . $filename;
@@ -354,9 +355,12 @@ final class RestoreService
         $pdo = null;
 
         $documentsDirectory = $path . '.documents';
-        if ($documents !== [] && (!is_dir($documentsDirectory) || is_link($documentsDirectory) || !is_readable($documentsDirectory))) {
+        if (is_link($documentsDirectory)
+            || ($documents !== [] && (!is_dir($documentsDirectory) || !is_readable($documentsDirectory)))
+            || (file_exists($documentsDirectory) && !is_dir($documentsDirectory))) {
             throw new RuntimeException('A pasta .documents associada ao snapshot não foi encontrada ou não pode ser lida.');
         }
+        $documentFiles = [];
         foreach ($documents as $document) {
             $stored = (string) $document['stored_filename'];
             if (preg_match('/\\A[a-f0-9]{48}\\.enc\\z/D', $stored) !== 1) {
@@ -375,9 +379,10 @@ final class RestoreService
                 || !hash_equals((string) $document['file_hash_sha256'], hash('sha256', $plain))) {
                 throw new RuntimeException('Um documento não passou na verificação criptográfica e de integridade.');
             }
+            $documentFiles[] = $stored;
             unset($plain, $encrypted);
         }
-        return ['documents' => count($documents)];
+        return ['documents' => count($documents), 'document_files' => $documentFiles];
     }
 
     private static function recordFailure(?PDO $activePdo, string $startedAt, float $startedClock, Throwable $exception): void
