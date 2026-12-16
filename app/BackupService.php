@@ -74,7 +74,7 @@ final class BackupService
             $temporaryDatabase = null;
 
             if ($includeDocuments) {
-                $configuredDocuments = Config::get('DOCUMENTS_PATH', 'storage/documents') ?? 'storage/documents';
+                $configuredDocuments = Config::get('NEWDOC_TEST_DOCUMENTS_PATH', 'storage/documents') ?? 'storage/documents';
                 $documentDriveAbsolute = strlen($configuredDocuments) >= 3
                     && ctype_alpha($configuredDocuments[0])
                     && $configuredDocuments[1] === ':'
