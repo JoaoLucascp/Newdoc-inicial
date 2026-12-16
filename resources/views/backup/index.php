@@ -93,7 +93,7 @@ $destinationInfo = 'Escolha uma pasta existente em disco local no servidor. O ba
     </div>
 </section>
 
-<section class="panel backup-restore-panel">
+<section class="panel backup-panel backup-restore-panel">
     <div class="panel-heading">
         <div><h2>Restauração de backup</h2><p>Valide e restaure um snapshot do NewDOC com os documentos criptografados associados.</p></div>
         <div class="backup-heading-actions">
