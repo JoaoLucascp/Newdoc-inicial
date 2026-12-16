@@ -45,7 +45,7 @@ final class RestoreLock
         if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
             throw new RuntimeException('Não foi possível preparar o controle de acesso à restauração.');
         }
-        if (is_link($directory) || is_link($path)) {
+        if (is_link($path)) {
             throw new RuntimeException('O arquivo de controle da restauração não passou na validação de segurança.');
         }
 
