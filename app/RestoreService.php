@@ -15,6 +15,17 @@ final class RestoreService
         'users', 'companies', 'documents', 'audit_logs', 'newsic_instances',
         'newbot_instances', 'newvoz_lines', 'system_backup_settings', 'system_backup_runs',
     ];
+    private const REQUIRED_COLUMNS = [
+        'users' => ['id', 'email', 'role', 'password_hash'],
+        'companies' => ['id', 'name'],
+        'documents' => ['id', 'stored_filename', 'file_hash_sha256', 'file_size_bytes'],
+        'audit_logs' => ['id', 'action', 'table_name'],
+        'newsic_instances' => ['id', 'company_id'],
+        'newbot_instances' => ['id', 'company_id'],
+        'newvoz_lines' => ['id', 'company_id'],
+        'system_backup_settings' => ['id'],
+        'system_backup_runs' => ['id', 'status', 'filename'],
+    ];
 
     public static function validateSourceDirectory(string $candidate): string
     {
@@ -35,7 +46,7 @@ final class RestoreService
             $drive = strtoupper(substr($candidate, 0, 2));
             $output = [];
             $exitCode = 1;
-            $command = 'powershell.exe -NoProfile -NonInteractive -Command "(Get-CimInstance Win32_LogicalDisk | Where-Object DeviceID -eq "' . $drive . '").DriveType"';
+            $command = 'powershell.exe -NoProfile -NonInteractive -Command "(Get-CimInstance Win32_LogicalDisk | Where-Object DeviceID -eq ' . "'" . $drive . "'" . ').DriveType"';
             @exec($command, $output, $exitCode);
             if ($exitCode !== 0 || trim(implode('', $output)) !== '3') {
                 throw new RuntimeException('A pasta de origem deve estar em disco local fixo. Unidades de rede ou removíveis não são permitidas.');
@@ -313,10 +324,12 @@ final class RestoreService
                 throw new RuntimeException('O snapshot não possui a estrutura mínima exigida pelo NewDOC.');
             }
         }
-        $columns = $pdo->query('PRAGMA table_info(documents)')->fetchAll(PDO::FETCH_COLUMN, 1);
-        foreach (['id', 'stored_filename', 'file_hash_sha256', 'file_size_bytes'] as $column) {
-            if (!in_array($column, $columns, true)) {
-                throw new RuntimeException('A tabela de documentos do snapshot é incompatível.');
+        foreach (self::REQUIRED_COLUMNS as $table => $requiredColumns) {
+            $columns = $pdo->query('PRAGMA table_info(' . $table . ')')->fetchAll(PDO::FETCH_COLUMN, 1);
+            foreach ($requiredColumns as $column) {
+                if (!in_array($column, $columns, true)) {
+                    throw new RuntimeException('A estrutura de tabelas do snapshot é incompatível com o NewDOC.');
+                }
             }
         }
         $documents = $pdo->query('SELECT stored_filename, file_hash_sha256, file_size_bytes FROM documents')->fetchAll();
