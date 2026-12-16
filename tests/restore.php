@@ -71,6 +71,8 @@ try {
         ]);
     }
     $adminId = (int) $pdo->query("SELECT id FROM users WHERE role = 'admin'")->fetchColumn();
+    $technicianId = (int) $pdo->query("SELECT id FROM users WHERE role = 'technician'")->fetchColumn();
+    $viewerId = (int) $pdo->query("SELECT id FROM users WHERE role = 'viewer'")->fetchColumn();
 
     $pdo->prepare(
         'INSERT INTO companies (name, contract_status, created_at, updated_at)
@@ -122,8 +124,8 @@ try {
     $assert($badRestoreCsrf->status === 419, 'CSRF inválido bloqueia a execução da restauração');
     $_SERVER['REQUEST_URI'] = '/configuracoes/backup/restaurar/listar';
 
-    foreach (['technician', 'viewer'] as $role) {
-        $_SESSION = ['_csrf' => $csrf, 'user' => ['id' => $adminId, 'role' => $role]];
+    foreach (['technician' => $technicianId, 'viewer' => $viewerId] as $role => $roleId) {
+        $_SESSION = ['_csrf' => $csrf, 'user' => ['id' => $roleId, 'role' => $role]];
         $_POST = ['_csrf' => $csrf, 'restore_path' => $backupDirectory];
         $deniedList = (new Application($pdo))->handle();
         $assert($deniedList->status === 403, 'perfil ' . $role . ' não pode listar backups para restauração');
