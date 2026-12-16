@@ -20,7 +20,7 @@ use Throwable;
 
 final class BackupController
 {
-    public function __construct(private readonly PDO $pdo)
+    public function __construct(private ?PDO $pdo)
     {
     }
 
@@ -48,6 +48,9 @@ final class BackupController
             'backups' => $this->recentBackups(),
             'backupDirectory' => $backupDirectory,
             'backupDirectoryDefault' => Config::get('BACKUP_PATH', 'storage/backups') ?? 'storage/backups',
+            'restoreDirectory' => $backupDirectory,
+            'restoreBackups' => [],
+            'restoreError' => null,
         ]);
     }
 
@@ -64,6 +67,83 @@ final class BackupController
         } catch (Throwable $exception) {
             error_log('[NewDOC][backup] ' . get_class($exception));
             Flash::error('Não foi possível concluir o backup. Verifique os logs do servidor.');
+        }
+
+        return Response::redirect('/configuracoes/backup');
+    }
+
+    public function listRestores(): Response
+    {
+        if (!Auth::isAdmin()) {
+            return $this->forbidden();
+        }
+
+        $candidate = is_string($_POST['restore_path'] ?? null) ? $_POST['restore_path'] : '';
+        $backups = [];
+        $error = null;
+        try {
+            $candidate = RestoreService::validateSourceDirectory($candidate);
+            $backups = RestoreService::listValidBackups($candidate);
+            if ($backups === []) {
+                $error = 'Nenhum backup íntegro e compatível foi encontrado nessa pasta.';
+            }
+        } catch (Throwable $exception) {
+            $error = $exception instanceof \\RuntimeException
+                ? $exception->getMessage()
+                : 'Não foi possível listar os backups dessa pasta.';
+        }
+
+        $schedule = $this->schedule();
+        try {
+            $backupDirectory = BackupService::directory();
+        } catch (Throwable) {
+            $backupDirectory = '';
+        }
+
+        return View::render('backup/index', [
+            'backupSchedule' => $schedule,
+            'backupDays' => $schedule['days'] ? explode(',', (string) $schedule['days']) : [],
+            'backups' => $this->recentBackups(),
+            'backupDirectory' => $backupDirectory,
+            'backupDirectoryDefault' => Config::get('BACKUP_PATH', 'storage/backups') ?? 'storage/backups',
+            'restoreDirectory' => $candidate,
+            'restoreBackups' => $backups,
+            'restoreError' => $error,
+        ]);
+    }
+
+    public function restore(): Response
+    {
+        if (!$this->isAdminPost()) {
+            return $this->forbidden();
+        }
+        if (($_POST['restore_confirmation'] ?? '') !== 'RESTAURAR') {
+            Flash::error('Digite RESTAURAR para confirmar a operação.');
+            return Response::redirect('/configuracoes/backup');
+        }
+
+        $directory = is_string($_POST['restore_path'] ?? null) ? $_POST['restore_path'] : '';
+        $filename = is_string($_POST['restore_filename'] ?? null) ? $_POST['restore_filename'] : '';
+        $activePdo = $this->pdo;
+        try {
+            $this->pdo = null;
+            $result = RestoreService::restore(
+                $directory,
+                $filename,
+                $activePdo,
+                function () use (&$activePdo): void {
+                    $activePdo = null;
+                    Database::resetConnection();
+                }
+            );
+            Flash::success(
+                'Restauração concluída. Backup de segurança criado: ' . $result['pre_restore_backup']
+            );
+        } catch (Throwable $exception) {
+            error_log('[NewDOC][restore] ' . get_class($exception));
+            Flash::error($exception instanceof \\RuntimeException
+                ? $exception->getMessage()
+                : 'Não foi possível concluir a restauração. Verifique os logs do servidor.');
         }
 
         return Response::redirect('/configuracoes/backup');
