@@ -224,6 +224,15 @@ try {
     $failureDb = null;
     Database::resetConnection();
 
+    $beforeRestorePdo = Database::connection();
+    $assert(
+        strtolower((string) $beforeRestorePdo->query('PRAGMA journal_mode')->fetchColumn()) === 'wal',
+        'banco ativo usa WAL antes da restauração'
+    );
+    $beforeRestorePdo = null;
+    Database::resetConnection();
+    gc_collect_cycles();
+
     $result = RestoreService::restore($backupDirectory, $filename);
     $assert($result['filename'] === $filename && $result['documents'] === 1, 'serviço conclui restauração e informa os documentos verificados');
     $assert(is_file($backupDirectory . DIRECTORY_SEPARATOR . $result['pre_restore_backup']), 'backup de segurança pré-restauração foi criado');
@@ -237,6 +246,10 @@ try {
     $preRestorePdo = null;
 
     $restored = Database::connection();
+    $assert(
+        strtolower((string) $restored->query('PRAGMA journal_mode')->fetchColumn()) === 'wal',
+        'banco restaurado reabre em WAL após a troca'
+    );
     $companyNames = $restored->query('SELECT name FROM companies ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
     $assert($companyNames === ['Empresa do snapshot'], 'banco ativo foi substituído pelo snapshot selecionado');
     $restoredDocument = $restored->query('SELECT stored_filename, file_hash_sha256 FROM documents')->fetch();
