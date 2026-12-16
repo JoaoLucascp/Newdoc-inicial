@@ -29,14 +29,14 @@ final class RestoreService
         }
 
         if (DIRECTORY_SEPARATOR === chr(92)) {
-            if (preg_match('/\\A[A-Za-z]:[\\\\\\/] /x', $candidate) !== 1
-                && preg_match('/\\A[A-Za-z]:[\\\\\\/]/', $candidate) !== 1) {
+            if (preg_match('/\\A[A-Za-z]:[\\\\\\/]/', $candidate) !== 1) {
                 throw new RuntimeException('Use um caminho absoluto em uma unidade local do servidor.');
             }
             $drive = strtoupper(substr($candidate, 0, 2));
             $output = [];
             $exitCode = 1;
-            @exec('powershell.exe -NoProfile -NonInteractive -Command "(Get-CimInstance Win32_LogicalDisk | Where-Object DeviceID -eq '' . $drive . '').DriveType"', $output, $exitCode);
+            $command = 'powershell.exe -NoProfile -NonInteractive -Command "(Get-CimInstance Win32_LogicalDisk | Where-Object DeviceID -eq "' . $drive . '").DriveType"';
+            @exec($command, $output, $exitCode);
             if ($exitCode !== 0 || trim(implode('', $output)) !== '3') {
                 throw new RuntimeException('A pasta de origem deve estar em disco local fixo. Unidades de rede ou removíveis não são permitidas.');
             }
@@ -54,11 +54,14 @@ final class RestoreService
 
         $root = realpath(NEWDOC_ROOT);
         $public = realpath(NEWDOC_ROOT . DIRECTORY_SEPARATOR . 'public');
+        $app = realpath(NEWDOC_ROOT . DIRECTORY_SEPARATOR . 'app');
+        $vendor = realpath(NEWDOC_ROOT . DIRECTORY_SEPARATOR . 'vendor');
+        $migrations = realpath(NEWDOC_ROOT . DIRECTORY_SEPARATOR . 'database');
         $documents = realpath(NEWDOC_ROOT . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'documents');
         $database = realpath(Database::path());
         $databaseDirectory = $database !== false ? dirname($database) : realpath(dirname(Database::path()));
         $normalized = self::normalize($real);
-        foreach ([$root, $public, $documents, $databaseDirectory] as $blocked) {
+        foreach ([$root, $public, $app, $vendor, $migrations, $documents, $databaseDirectory] as $blocked) {
             if ($blocked !== false && $normalized === self::normalize($blocked)) {
                 throw new RuntimeException('A pasta selecionada é uma pasta interna protegida do NewDOC.');
             }
@@ -170,10 +173,10 @@ final class RestoreService
             }
             if ($disconnect !== null) {
                 $disconnect();
-            } else {
-                $activePdo = null;
-                Database::resetConnection();
             }
+            // Solta também a referência local do serviço; em Windows, renomear SQLite aberto falha.
+            $activePdo = null;
+            Database::resetConnection();
             $connectionClosed = true;
             gc_collect_cycles();
 
