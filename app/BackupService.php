@@ -15,7 +15,7 @@ final class BackupService
      *
      * @return array{filename:string,path:string,documents_path:?string}
      */
-    public static function create(bool $includeDocuments = true, string $sourceMode = 'manual'): array
+    public static function create(bool $includeDocuments = true, string $sourceMode = 'manual', ?string $preserveFilename = null): array
     {
         $startedAt = date('Y-m-d H:i:s');
         $startedClock = microtime(true);
@@ -109,7 +109,7 @@ final class BackupService
             BackupRunHistory::record('success', $sourceMode, $startedAt, (int) round((microtime(true) - $startedClock) * 1000), $filename, $sizeBytes);
             // Retenção ocorre somente após o banco e os documentos terem sido finalizados.
             try {
-                BackupRetention::prune($backupDirectory, $filename);
+                BackupRetention::prune($backupDirectory, $filename, $preserveFilename);
             } catch (Throwable $retentionException) {
                 error_log('[NewDOC][backup-retention] Falha na limpeza automática: ' . get_class($retentionException));
             }
