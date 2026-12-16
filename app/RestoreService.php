@@ -219,10 +219,9 @@ final class RestoreService
             }
 
             $activePdo ??= Database::connection();
-            try {
-                $activePdo->exec('PRAGMA wal_checkpoint(TRUNCATE)');
-            } catch (Throwable) {
-                // A conexão pode não estar em WAL; a troca ainda exige desconexão completa.
+            $checkpoint = $activePdo->query('PRAGMA wal_checkpoint(TRUNCATE)')->fetch(PDO::FETCH_NUM);
+            if (is_array($checkpoint) && isset($checkpoint[0]) && (int) $checkpoint[0] !== 0) {
+                throw new RuntimeException('O SQLite ainda possui conexões ou transações ativas; a restauração foi interrompida sem substituir o banco.');
             }
             if ($disconnect !== null) {
                 $disconnect();
