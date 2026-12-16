@@ -277,6 +277,9 @@ final class RestoreService
             }
             Database::resetConnection();
             try {
+                if (!is_file($databasePath)) {
+                    throw new RuntimeException('O banco ativo não foi recuperado após a falha.');
+                }
                 $failurePdo = Database::connection();
                 Audit::record($failurePdo, 'alteracao', 'system_backups', null, 'restore_failure');
                 BackupRunHistory::record(
