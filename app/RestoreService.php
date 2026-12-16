@@ -240,7 +240,7 @@ final class RestoreService
             Audit::record($restoredPdo, 'alteracao', 'system_backups', null, 'restore_success', null, false, null, $filename);
             BackupRunHistory::record(
                 'success',
-                'cli',
+                'restore',
                 $startedAt,
                 (int) round((microtime(true) - $startedClock) * 1000),
                 $filename,
@@ -287,7 +287,7 @@ final class RestoreService
                 Audit::record($failurePdo, 'alteracao', 'system_backups', null, 'restore_failure');
                 BackupRunHistory::record(
                     'failure',
-                    'cli',
+                    'restore',
                     $startedAt,
                     (int) round((microtime(true) - $startedClock) * 1000),
                     null,
@@ -375,7 +375,7 @@ final class RestoreService
             Audit::record($pdo, 'alteracao', 'system_backups', null, 'restore_failure');
             BackupRunHistory::record(
                 'failure',
-                'cli',
+                'restore',
                 $startedAt,
                 (int) round((microtime(true) - $startedClock) * 1000),
                 null,
