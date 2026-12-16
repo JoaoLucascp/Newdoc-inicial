@@ -25,6 +25,7 @@ final class View
         }
 
         $flashSuccess = Flash::pullSuccess();
+        $flashError = Flash::pullError();
         ob_start();
         require dirname(__DIR__) . '/resources/views/layout.php';
 

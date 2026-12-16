@@ -93,6 +93,7 @@ $icons = [
             </div>
         </header>
         <section class="page-content">
+            <?php if (($flashError ?? null) !== null): ?><div class="alert alert-error" role="alert"><?= h($flashError) ?></div><?php endif; ?>
             <?php if ($flashSuccess !== null): ?><div class="alert alert-success" role="status"><?= h($flashSuccess) ?></div><?php endif; ?>
             <?= $content ?>
         </section>

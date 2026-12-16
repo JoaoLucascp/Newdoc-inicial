@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NewDoc;
 
 use NewDoc\Controllers\AuditController;
+use NewDoc\Controllers\BackupController;
 use NewDoc\Controllers\AuthController;
 use NewDoc\Controllers\CompanyController;
 use NewDoc\Controllers\CredentialController;
@@ -86,7 +87,25 @@ final class Application
             return (new DashboardController($this->pdo))->index();
         }
         if ($path === '/configuracoes' && $method === 'GET') {
-            return View::render('settings');
+            return (new BackupController($this->pdo))->settings();
+        }
+        if ($path === '/configuracoes/backup' && $method === 'GET') {
+            return (new BackupController($this->pdo))->index();
+        }
+        if ($path === '/configuracoes/backup/agora' && $method === 'POST') {
+            return (new BackupController($this->pdo))->create();
+        }
+        if ($path === '/configuracoes/backup/pasta' && $method === 'POST') {
+            return (new BackupController($this->pdo))->saveDirectory();
+        }
+        if ($path === '/configuracoes/backup/programacao' && $method === 'POST') {
+            return (new BackupController($this->pdo))->saveSchedule();
+        }
+        if (preg_match('#^/configuracoes/backup/baixar/(newdoc-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\.sqlite)$#', $path, $matches) === 1 && $method === 'GET') {
+            return (new BackupController($this->pdo))->download($matches[1]);
+        }
+        if (preg_match('#^/configuracoes/backup/excluir/(newdoc-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\.sqlite)$#', $path, $matches) === 1 && $method === 'POST') {
+            return (new BackupController($this->pdo))->delete($matches[1]);
         }
         if ($path === '/configuracoes/dispositivos' && $method === 'GET') {
             return Auth::isAdmin()

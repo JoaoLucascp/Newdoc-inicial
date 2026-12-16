@@ -42,7 +42,9 @@ final class Auth
         return self::can($module, 'add') || self::can($module, 'edit') || self::can($module, 'delete');
     }
 
-    /** Verificação ampla: o usuário pode gravar em algum módulo. A checagem por módulo/ação fica no RouteGuard. */
+    /** Verificação ampla: o usuário pode gravar em algum módulo. 
+     * A checagem por módulo/ação fica no RouteGuard. 
+     */
     public static function canManage(): bool
     {
         foreach (array_keys(Permissions::MODULES) as $module) {
@@ -70,7 +72,9 @@ final class Auth
         return View::render('errors/403', [], 403);
     }
 
-    /** Desabilita os controles editáveis de um trecho de HTML. A checagem real continua no servidor. */
+    /** Desabilita os controles editáveis de um trecho de HTML. 
+     * A checagem real continua no servidor. 
+     */
     public static function disableControls(string $html): string
     {
         return (string) preg_replace_callback(

@@ -295,3 +295,38 @@ const writeSidebarPreference = (key, value) => {
         }
     });
 })();
+
+
+(() => {
+    const dialog = document.querySelector('[data-backup-dialog]');
+    const openButton = document.querySelector('[data-backup-modal-open]');
+    if (dialog && openButton) {
+        const closeButtons = dialog.querySelectorAll('[data-backup-modal-close]');
+        const open = () => {
+            if (typeof dialog.showModal === 'function') dialog.showModal();
+            else dialog.setAttribute('open', '');
+        };
+        const close = () => {
+            if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+            else dialog.removeAttribute('open');
+            openButton.focus();
+        };
+        openButton.addEventListener('click', open);
+        closeButtons.forEach((button) => button.addEventListener('click', close));
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog && typeof dialog.close === 'function') close();
+        });
+        dialog.addEventListener('cancel', () => openButton.focus());
+    }
+    document.querySelectorAll('[data-confirm-backup-delete]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            const filename = form.action.split('/').pop() || 'backup selecionado';
+            if (!window.confirm('Excluir permanentemente o backup ' + filename + ' e os documentos criptografados associados? Esta ação não pode ser desfeita.')) {
+                event.preventDefault();
+            }
+        });
+    });
+    document.querySelectorAll('[data-copy-select]').forEach((field) => {
+        field.addEventListener('click', () => field.select());
+    });
+})();

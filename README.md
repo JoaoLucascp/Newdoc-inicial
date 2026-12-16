@@ -61,8 +61,21 @@ php bin/backup.php --database-only
 
 O backup não inclui `.env`, credenciais em texto puro ou `CREDENTIALS_KEY`. A chave deve ser preservada separadamente em cofre seguro: sem ela, os documentos e credenciais criptografados não podem ser recuperados. Não armazene a chave junto do backup.
 
-Mantenha o diretório de backup fora do versionamento (já ignorado pelo Git), restrinja o acesso por permissões NTFS ao usuário do serviço e administradores, use criptografia de disco/volume e mantenha cópias externas criptografadas seguindo a política 3-2-1. Agende a execução diária no Agendador de Tarefas do Windows e teste periodicamente a restauração em ambiente separado.
+Mantenha o diretório de backup fora do versionamento (já ignorado pelo Git), restrinja o acesso por permissões NTFS ao usuário do serviço e administradores, use criptografia de disco/volume e mantenha cópias externas criptografadas seguindo a política 3-2-1. Teste periodicamente a restauração em ambiente separado.
 
+### Painel administrativo e agendamento
+
+Em **Configurações > Backup** (somente perfil `admin`), o administrador acessa uma página dedicada para configurar uma pasta existente em disco local fixo do servidor, executar backups manuais, baixar e excluir cópias com confirmação. Caminhos UNC e unidades de rede/removíveis são recusados; a pasta de destino não pode ser o diretório do banco SQLite nem um diretório que o contenha. O banco de dados permanece no caminho definido por `DB_PATH`. A pasta selecionada é persistida na migration `014_system_backup_path.sql` e usada tanto pela interface quanto pelo comando CLI.
+
+A lista mostra os 50 arquivos SQLite mais recentes. Após cada backup concluído e validado, a retenção automática mantém os 30 backups válidos mais recentes; a limpeza não segue links simbólicos e preserva itens desconhecidos ou estruturas associadas que não possam ser verificadas. Exclusões automáticas são registradas na Auditoria. Cada execução também é persistida em `system_backup_runs`, com origem, resultado, horário, duração, tamanho e mensagem técnica sanitizada em caso de falha. Download e exclusão, assim como criação manual e alteração de configurações, são registrados na Auditoria. A exclusão remove o arquivo SQLite e a pasta irmã `.documents` gerada para os documentos criptografados associados; não remove arquivos desconhecidos nem segue links simbólicos.
+
+A programação diária ou semanal é configurada em um modal. Ao salvar, o backend chama diretamente `schtasks.exe` para criar/atualizar ou desativar a tarefa **NewDOC Backup**, sem exigir que o administrador copie comandos para o terminal. O backend verifica o código de saída e consulta a definição XML da tarefa para confirmar o estado habilitado/desabilitado antes de informar sucesso. Falhas de permissão ou do serviço Windows são apresentadas na interface e registradas sem dados sensíveis na Auditoria.
+
+A tarefa chama o PHP CLI e o script `bin/backup.php --scheduled`. Se a instalação web usar `php-cgi.exe`, o NewDOC tenta localizar `php.exe` na mesma pasta; se o PHP CLI estiver em outro local, configure `PHP_CLI_BINARY` no ambiente. O script CLI carrega a configuração do NewDOC, conecta ao SQLite e executa o backup sem depender de navegador aberto.
+
+O registro é feito sem informar `/RU` ou `/RL`: o Agendador usa o contexto de segurança da identidade que registra a tarefa, no modo de logon interativo (`InteractiveToken`). Na instalação típica, essa identidade é a conta que executa o serviço web; em servidor de desenvolvimento, pode ser o usuário que iniciou o PHP. A tarefa depende de essa mesma conta manter uma sessão do Windows iniciada. Bloquear a tela não equivale a encerrar a sessão, mas fazer logoff ou reiniciar o Windows sem login automático pode impedir a execução até que a sessão seja iniciada novamente.
+
+**Pré-requisitos de produção:** a identidade do serviço web precisa ter permissão para criar/alterar a tarefa no Agendador e acesso de leitura ao projeto, ao arquivo `.env`, ao banco SQLite e aos documentos criptografados, além de gravação no diretório de backup configurado. Não é necessário conceder `SYSTEM`/`HIGHEST` nem armazenar senha adicional para o modelo atual. Restrinja o acesso ao `.env` e à chave `CREDENTIALS_KEY`.
 ## Usuário de teste
 
 | E-mail              | Senha             | Perfil                                                    |
