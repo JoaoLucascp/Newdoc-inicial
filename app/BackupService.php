@@ -75,8 +75,11 @@ final class BackupService
 
             if ($includeDocuments) {
                 $configuredDocuments = Config::get('DOCUMENTS_PATH', 'storage/documents') ?? 'storage/documents';
-                $documentSource = str_starts_with($configuredDocuments, DIRECTORY_SEPARATOR)
-                    || preg_match('/^[A-Za-z]:[\\\\\\/]/', $configuredDocuments) === 1
+                $documentDriveAbsolute = strlen($configuredDocuments) >= 3
+                    && ctype_alpha($configuredDocuments[0])
+                    && $configuredDocuments[1] === ':'
+                    && in_array($configuredDocuments[2], ['\\', '/'], true);
+                $documentSource = str_starts_with($configuredDocuments, DIRECTORY_SEPARATOR) || $documentDriveAbsolute
                     ? $configuredDocuments
                     : NEWDOC_ROOT . DIRECTORY_SEPARATOR . str_replace(['/', chr(92)], DIRECTORY_SEPARATOR, $configuredDocuments);
                 if (is_dir($documentSource)) {
