@@ -395,6 +395,7 @@ try {
         'newbot_create_page.php',
         'backup.php',
         'backup_ui.php',
+        'restore.php',
         'audit_search.php',
         'settings_page.php',
         'user_management.php',
