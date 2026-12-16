@@ -164,6 +164,18 @@ try {
     );
     putenv('CREDENTIALS_KEY=' . $key);
 
+    $failureDb = Database::connection();
+    $failureAuditBeforeRestore = (int) $failureDb->query(
+        "SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backups' AND field_name = 'restore_failure'"
+    )->fetchColumn();
+    $failureHistoryBeforeRestore = (int) $failureDb->query(
+        "SELECT COUNT(*) FROM system_backup_runs WHERE status = 'failure'"
+    )->fetchColumn();
+    $assert($failureAuditBeforeRestore >= 1, 'falhas de validação são registradas na auditoria antes da troca');
+    $assert($failureHistoryBeforeRestore >= 1, 'falhas de validação são registradas no histórico antes da troca');
+    $failureDb = null;
+    Database::resetConnection();
+
     $result = RestoreService::restore($backupDirectory, $filename);
     $assert($result['filename'] === $filename && $result['documents'] === 1, 'serviço conclui restauração e informa os documentos verificados');
     $assert(is_file($backupDirectory . DIRECTORY_SEPARATOR . $result['pre_restore_backup']), 'backup de segurança pré-restauração foi criado');
@@ -182,14 +194,10 @@ try {
     $successAudit = (int) $restored->query(
         "SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backups' AND field_name = 'restore_success'"
     )->fetchColumn();
-    $failureAudit = (int) $restored->query(
-        "SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backups' AND field_name = 'restore_failure'"
-    )->fetchColumn();
     $historySuccess = (int) $restored->query(
         "SELECT COUNT(*) FROM system_backup_runs WHERE status = 'success'"
     )->fetchColumn();
     $assert($successAudit >= 1, 'sucesso da restauração é registrado na auditoria');
-    $assert($failureAudit >= 1, 'falhas de snapshot/chave são registradas na auditoria');
     $assert($historySuccess >= 1, 'histórico de operações registra o backup/restauração');
 
     echo "OK: restauração admin-only, CSRF, path traversal/UNC, rejeição de snapshot corrompido e chave incompatível, backup pré-restauração, SQLite, documentos criptografados e auditoria.\n";
