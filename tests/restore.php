@@ -209,7 +209,7 @@ try {
         "SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backups' AND field_name = 'restore_failure'"
     )->fetchColumn();
     $failureHistoryBeforeRestore = (int) $failureDb->query(
-        "SELECT COUNT(*) FROM system_backup_runs WHERE status = 'failure'"
+        "SELECT COUNT(*) FROM system_backup_runs WHERE status = 'failure' AND source_mode = 'restore'"
     )->fetchColumn();
     $assert($failureAuditBeforeRestore >= 1, 'falhas de validação são registradas na auditoria antes da troca');
     $assert($failureHistoryBeforeRestore >= 1, 'falhas de validação são registradas no histórico antes da troca');
@@ -244,10 +244,10 @@ try {
         "SELECT COUNT(*) FROM audit_logs WHERE table_name = 'system_backups' AND field_name = 'restore_success'"
     )->fetchColumn();
     $historySuccess = (int) $restored->query(
-        "SELECT COUNT(*) FROM system_backup_runs WHERE status = 'success'"
+        "SELECT COUNT(*) FROM system_backup_runs WHERE status = 'success' AND source_mode = 'restore'"
     )->fetchColumn();
     $assert($successAudit >= 1, 'sucesso da restauração é registrado na auditoria');
-    $assert($historySuccess >= 1, 'histórico de operações registra o backup/restauração');
+    $assert($historySuccess >= 1, 'histórico identifica explicitamente a operação de restauração');
     $restored = null;
     Database::resetConnection();
 
