@@ -260,6 +260,7 @@ final class RestoreService
             if ($connectionClosed) {
                 Database::resetConnection();
                 $activePdo = null;
+                $restoredPdo = null;
                 gc_collect_cycles();
             }
             if ($newDocumentsInstalled && is_dir($documentsPath)) {
