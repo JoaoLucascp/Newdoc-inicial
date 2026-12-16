@@ -13,7 +13,7 @@ final class RestoreService
     private const SNAPSHOT_PATTERN = '/\\Anewdoc-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\\.sqlite\\z/D';
     private const REQUIRED_TABLES = [
         'users', 'companies', 'documents', 'audit_logs', 'newsic_instances',
-        'newbot_instances', 'newvoz_lines', 'system_backup_settings', 'system_backup_runs',
+        'newbot_instances', 'newvoz_lines', 'system_backup_settings', 'system_backup_runs', 'schema_migrations',
     ];
     private const REQUIRED_COLUMNS = [
         'users' => ['id', 'email', 'role', 'password_hash'],
@@ -25,6 +25,7 @@ final class RestoreService
         'newvoz_lines' => ['id', 'company_id'],
         'system_backup_settings' => ['id'],
         'system_backup_runs' => ['id', 'status', 'filename'],
+        'schema_migrations' => ['version', 'applied_at'],
     ];
 
     public static function validateSourceDirectory(string $candidate): string
@@ -236,6 +237,7 @@ final class RestoreService
 
             Database::resetConnection();
             $restoredPdo = Database::connection();
+            MigrationRunner::migrate($restoredPdo);
             self::assertDatabaseHealthy($restoredPdo);
             Audit::record($restoredPdo, 'alteracao', 'system_backups', null, 'restore_success', null, false, null, $filename);
             BackupRunHistory::record(
