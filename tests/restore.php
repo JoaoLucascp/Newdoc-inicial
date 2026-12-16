@@ -7,6 +7,7 @@ require_once $root . '/bootstrap.php';
 
 use NewDoc\Application;
 use NewDoc\BackupService;
+use NewDoc\BackupScheduler;
 use NewDoc\CredentialCipher;
 use NewDoc\Database;
 use NewDoc\MigrationRunner;
