@@ -102,10 +102,10 @@ $destinationInfo = 'Escolha uma pasta existente em disco local no servidor. O ba
         </div>
     </div>
     <form method="post" action="/configuracoes/backup/restaurar/listar" class="form-grid backup-restore-form">
-        <input type="hidden" name="_csrf" value="<?= h(\\NewDoc\\Csrf::token()) ?>">
+        <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
         <label class="form-field field-wide">
             <span class="field-label">Pasta de origem no servidor</span>
-            <input class="form-input" type="text" name="restore_path" value="<?= h($restoreDirectory ?? $backupDirectory) ?>" maxlength="240" required autocomplete="off" spellcheck="false" placeholder="D:\\NewDOC\\Backups">
+            <input class="form-input" type="text" name="restore_path" value="<?= h($restoreDirectory ?? $backupDirectory) ?>" maxlength="240" required autocomplete="off" spellcheck="false" placeholder="D:\NewDOC\Backups">
         </label>
         <div class="form-actions field-wide">
             <button class="button button-secondary" type="submit">Listar backups</button>
@@ -142,7 +142,7 @@ $destinationInfo = 'Escolha uma pasta existente em disco local no servidor. O ba
     <p>O banco de dados e os documentos atuais serão substituídos. Um backup de segurança será criado automaticamente antes da operação.</p>
     <p><strong>Backup selecionado:</strong> <span data-restore-filename-label></span></p>
     <form method="post" action="/configuracoes/backup/restaurar" class="form-grid" data-restore-form>
-        <input type="hidden" name="_csrf" value="<?= h(\\NewDoc\\Csrf::token()) ?>">
+        <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
         <input type="hidden" name="restore_path" value="<?= h($restoreDirectory ?? '') ?>">
         <input type="hidden" name="restore_filename" value="">
         <label class="form-field field-wide">
