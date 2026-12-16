@@ -113,9 +113,32 @@ try {
     foreach (['technician', 'viewer'] as $role) {
         $_SESSION = ['_csrf' => $csrf, 'user' => ['id' => $adminId, 'role' => $role]];
         $_POST = ['_csrf' => $csrf, 'restore_path' => $backupDirectory];
-        $denied = (new Application($pdo))->handle();
-        $assert($denied->status === 403, 'perfil ' . $role . ' não pode listar nem restaurar backups');
+        $deniedList = (new Application($pdo))->handle();
+        $assert($deniedList->status === 403, 'perfil ' . $role . ' não pode listar backups para restauração');
+
+        $_SERVER['REQUEST_URI'] = '/configuracoes/backup/restaurar';
+        $_POST = [
+            '_csrf' => $csrf,
+            'restore_path' => $backupDirectory,
+            'restore_filename' => 'newdoc-20261216-010101-deadbeef.sqlite',
+            'restore_confirmation' => 'RESTAURAR',
+        ];
+        $deniedRestore = (new Application($pdo))->handle();
+        $assert($deniedRestore->status === 403, 'perfil ' . $role . ' não pode executar restauração');
+        $_SERVER['REQUEST_URI'] = '/configuracoes/backup/restaurar/listar';
     }
+
+    $_SESSION = ['_csrf' => $csrf, 'user' => ['id' => $adminId, 'role' => 'admin']];
+    $_SERVER['REQUEST_URI'] = '/configuracoes/backup/restaurar';
+    $_POST = [
+        '_csrf' => $csrf,
+        'restore_path' => $backupDirectory,
+        'restore_filename' => 'newdoc-20261216-010101-deadbeef.sqlite',
+        'restore_confirmation' => 'RESTAURAR-ERRADO',
+    ];
+    $badConfirmation = (new Application($pdo))->handle();
+    $assert($badConfirmation->status === 303, 'admin precisa digitar exatamente RESTAURAR');
+    $_SERVER['REQUEST_URI'] = '/configuracoes/backup/restaurar/listar';
 
     $_SESSION = ['_csrf' => $csrf, 'user' => ['id' => $adminId, 'role' => 'admin']];
     $_SERVER['REQUEST_METHOD'] = 'GET';
@@ -142,6 +165,10 @@ try {
     $expectFailure(
         static fn () => RestoreService::validateSourceDirectory($backupDirectory . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . 'database'),
         'path traversal é rejeitado'
+    );
+    $expectFailure(
+        static fn () => RestoreService::validateSourceDirectory($workspace . DIRECTORY_SEPARATOR . 'pasta-inexistente'),
+        'pasta inexistente é rejeitada'
     );
     $expectFailure(
         static fn () => RestoreService::validateSourceDirectory('\\\\servidor\\compartilhamento'),
