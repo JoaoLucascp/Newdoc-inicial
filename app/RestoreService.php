@@ -317,11 +317,13 @@ final class RestoreService
             if ($newDatabaseInstalled && is_file($databasePath)) {
                 @unlink($databasePath);
             }
-            // Remova sidecars eventualmente criados pelo banco restaurado antes de
-            // recolocar os sidecars preservados do banco anterior.
-            foreach ([$databasePath . '-wal', $databasePath . '-shm'] as $sidecar) {
-                if (is_file($sidecar) || is_link($sidecar)) {
-                    @unlink($sidecar);
+            // Só remova sidecars se o banco novo chegou a ser instalado.
+            // Antes disso, os arquivos pertencem ao banco original e não podem ser tocados.
+            if ($newDatabaseInstalled) {
+                foreach ([$databasePath . '-wal', $databasePath . '-shm'] as $sidecar) {
+                    if (is_file($sidecar) || is_link($sidecar)) {
+                        @unlink($sidecar);
+                    }
                 }
             }
             if ($databaseMoved && is_file($rollbackDatabase) && !file_exists($databasePath)) {
