@@ -163,6 +163,10 @@ try {
 
     echo "OK: backup SQLite com timestamp, snapshot consistente, integrity_check, foreign_key_check, permissões locais e sem expor chave.\n";
 } finally {
+    // A exceção capturada no teste de rollback guarda, no stack trace, o PDO da
+    // conexão singleton (zend.exception_ignore_args=0); sem descartá-la o Windows
+    // mantém o SQLite aberto e impede a remoção do arquivo temporário.
+    unset($exception);
     // Libera a conexão singleton do teste antes de remover o SQLite no Windows.
     NewDoc\Database::resetConnection();
     foreach ($previous as $name => $value) {
