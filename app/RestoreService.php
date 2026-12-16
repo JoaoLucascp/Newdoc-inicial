@@ -61,10 +61,16 @@ final class RestoreService
         $database = realpath(Database::path());
         $databaseDirectory = $database !== false ? dirname($database) : realpath(dirname(Database::path()));
         $normalized = self::normalize($real);
-        foreach ([$root, $public, $app, $vendor, $migrations, $documents, $databaseDirectory] as $blocked) {
-            if ($blocked !== false && $normalized === self::normalize($blocked)) {
-                throw new RuntimeException('A pasta selecionada é uma pasta interna protegida do NewDOC.');
+        foreach ([$public, $app, $vendor, $migrations, $documents, $databaseDirectory] as $blocked) {
+            if ($blocked !== false) {
+                $blockedPath = self::normalize($blocked);
+                if ($normalized === $blockedPath || str_starts_with($normalized, $blockedPath . DIRECTORY_SEPARATOR)) {
+                    throw new RuntimeException('A pasta selecionada é uma pasta interna protegida do NewDOC.');
+                }
             }
+        }
+        if ($root !== false && $normalized === self::normalize($root)) {
+            throw new RuntimeException('A raiz do NewDOC não pode ser usada como pasta de origem.');
         }
         if ($root !== false && $normalized === self::normalize($root . DIRECTORY_SEPARATOR . 'storage')) {
             throw new RuntimeException('Selecione a pasta específica de backups, não a pasta storage.');
