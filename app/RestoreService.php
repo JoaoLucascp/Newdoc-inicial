@@ -73,7 +73,7 @@ final class RestoreService
         $database = realpath(Database::path());
         $databaseDirectory = $database !== false ? dirname($database) : realpath(dirname(Database::path()));
         $normalized = self::normalize($real);
-        foreach ([$public, $app, $vendor, $migrations, $documents, $databaseDirectory] as $blocked) {
+        foreach ([$public, $app, $vendor, $migrations, $documents] as $blocked) {
             if ($blocked !== false) {
                 $blockedPath = self::normalize($blocked);
                 if ($normalized === $blockedPath
@@ -81,6 +81,13 @@ final class RestoreService
                     || str_starts_with($blockedPath, $normalized . DIRECTORY_SEPARATOR)) {
                     throw new RuntimeException('A pasta selecionada é uma pasta interna protegida do NewDOC ou contém diretórios internos.');
                 }
+            }
+        }
+        if ($databaseDirectory !== false) {
+            $databaseDirectoryPath = self::normalize($databaseDirectory);
+            if ($normalized === $databaseDirectoryPath
+                || str_starts_with($databaseDirectoryPath, $normalized . DIRECTORY_SEPARATOR)) {
+                throw new RuntimeException('A pasta de origem deve ser separada do diretório do banco de dados.');
             }
         }
         if ($root !== false && $normalized === self::normalize($root)) {
