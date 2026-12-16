@@ -410,7 +410,7 @@ final class RestoreService
 
     private static function documentsPath(): string
     {
-        $configured = Config::get('DOCUMENTS_PATH', 'storage/documents') ?? 'storage/documents';
+        $configured = Config::get('NEWDOC_TEST_DOCUMENTS_PATH', 'storage/documents') ?? 'storage/documents';
         $driveAbsolute = strlen($configured) >= 3
             && ctype_alpha($configured[0])
             && $configured[1] === ':'
