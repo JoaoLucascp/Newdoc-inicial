@@ -239,6 +239,8 @@ try {
     )->fetchColumn();
     $assert($successAudit >= 1, 'sucesso da restauração é registrado na auditoria');
     $assert($historySuccess >= 1, 'histórico de operações registra o backup/restauração');
+    $restored = null;
+    Database::resetConnection();
 
     echo "OK: restauração admin-only, CSRF, path traversal/UNC, rejeição de snapshot corrompido e chave incompatível, backup pré-restauração, SQLite, documentos criptografados e auditoria.\n";
 } finally {
