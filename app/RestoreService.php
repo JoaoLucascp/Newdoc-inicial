@@ -115,7 +115,8 @@ final class RestoreService
                 $items[] = [
                     'filename' => $filename,
                     'path' => $path,
-                    'created_at' => \DateTimeImmutable::createFromFormat('!Ymd-His', substr($filename, 7, 15))?->format('d/m/Y H:i:s') ?? 'Data indisponível',
+                $createdAt = \DateTimeImmutable::createFromFormat('!Ymd-His', substr($filename, 7, 15));
+                    'created_at' => $createdAt instanceof \DateTimeImmutable ? $createdAt->format('d/m/Y H:i:s') : 'Data indisponível',
                     'size' => (int) filesize($path),
                     'documents' => $details['documents'],
                 ];
@@ -454,7 +455,11 @@ final class RestoreService
 
     private static function normalize(string $path): string
     {
-        return rtrim(strtolower(str_replace(['/', chr(92)], DIRECTORY_SEPARATOR, $path)), DIRECTORY_SEPARATOR);
+        $normalized = str_replace(['/', chr(92)], DIRECTORY_SEPARATOR, $path);
+        if (DIRECTORY_SEPARATOR === chr(92)) {
+            $normalized = strtolower($normalized);
+        }
+        return rtrim($normalized, DIRECTORY_SEPARATOR);
     }
 
     private static function removeTree(string $directory): void
