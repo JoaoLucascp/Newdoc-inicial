@@ -108,7 +108,18 @@ try {
     $_SERVER['REQUEST_URI'] = '/configuracoes/backup/restaurar/listar';
     $_POST = ['_csrf' => 'csrf-invalido', 'restore_path' => $backupDirectory];
     $badCsrf = (new Application($pdo))->handle();
-    $assert($badCsrf->status === 419, 'CSRF inválido bloqueia a listagem/ação de restauração');
+    $assert($badCsrf->status === 419, 'CSRF inválido bloqueia a listagem de backups');
+
+    $_SERVER['REQUEST_URI'] = '/configuracoes/backup/restaurar';
+    $_POST = [
+        '_csrf' => 'csrf-invalido',
+        'restore_path' => $backupDirectory,
+        'restore_filename' => 'newdoc-20261216-010101-deadbeef.sqlite',
+        'restore_confirmation' => 'RESTAURAR',
+    ];
+    $badRestoreCsrf = (new Application($pdo))->handle();
+    $assert($badRestoreCsrf->status === 419, 'CSRF inválido bloqueia a execução da restauração');
+    $_SERVER['REQUEST_URI'] = '/configuracoes/backup/restaurar/listar';
 
     foreach (['technician', 'viewer'] as $role) {
         $_SESSION = ['_csrf' => $csrf, 'user' => ['id' => $adminId, 'role' => $role]];
