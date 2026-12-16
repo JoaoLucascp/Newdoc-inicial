@@ -74,7 +74,11 @@ final class BackupService
             $temporaryDatabase = null;
 
             if ($includeDocuments) {
-                $documentSource = NEWDOC_ROOT . '/storage/documents';
+                $configuredDocuments = Config::get('DOCUMENTS_PATH', 'storage/documents') ?? 'storage/documents';
+                $documentSource = str_starts_with($configuredDocuments, DIRECTORY_SEPARATOR)
+                    || preg_match('/^[A-Za-z]:[\\\\\\/]/', $configuredDocuments) === 1
+                    ? $configuredDocuments
+                    : NEWDOC_ROOT . DIRECTORY_SEPARATOR . str_replace(['/', chr(92)], DIRECTORY_SEPARATOR, $configuredDocuments);
                 if (is_dir($documentSource)) {
                     $documentDestination = $destination . '.documents';
                     $temporaryDocuments = $documentDestination . '.partial';
