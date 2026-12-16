@@ -57,7 +57,7 @@ final class RestoreService
         $app = realpath(NEWDOC_ROOT . DIRECTORY_SEPARATOR . 'app');
         $vendor = realpath(NEWDOC_ROOT . DIRECTORY_SEPARATOR . 'vendor');
         $migrations = realpath(NEWDOC_ROOT . DIRECTORY_SEPARATOR . 'database');
-        $documents = realpath(NEWDOC_ROOT . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'documents');
+        $documents = realpath(self::documentsPath());
         $database = realpath(Database::path());
         $databaseDirectory = $database !== false ? dirname($database) : realpath(dirname(Database::path()));
         $normalized = self::normalize($real);
@@ -128,7 +128,7 @@ final class RestoreService
 
         $databasePath = Database::path();
         $databaseDirectory = dirname($databasePath);
-        $documentsPath = NEWDOC_ROOT . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'documents';
+        $documentsPath = self::documentsPath();
         if (!is_dir($databaseDirectory) || !is_writable($databaseDirectory)) {
             $exception = new RuntimeException('O diretório do banco ativo não está disponível para restauração.');
             self::recordFailure($activePdo, $startedAt, $startedClock, $exception);
@@ -369,6 +369,16 @@ final class RestoreService
             || $pdo->query('PRAGMA foreign_key_check')->fetch() !== false) {
             throw new RuntimeException('A validação do banco após a restauração falhou.');
         }
+    }
+
+    private static function documentsPath(): string
+    {
+        $configured = Config::get('DOCUMENTS_PATH', 'storage/documents') ?? 'storage/documents';
+        $absolute = str_starts_with($configured, DIRECTORY_SEPARATOR)
+            || preg_match('/\\A[A-Za-z]:[\\\\\\/]/', $configured) === 1;
+        return $absolute
+            ? $configured
+            : NEWDOC_ROOT . DIRECTORY_SEPARATOR . str_replace(['/', chr(92)], DIRECTORY_SEPARATOR, $configured);
     }
 
     private static function hasSymlinkComponent(string $path): bool
