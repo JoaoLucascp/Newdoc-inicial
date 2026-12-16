@@ -147,6 +147,9 @@ final class RestoreService
         $startedAt = date('Y-m-d H:i:s');
         $startedClock = microtime(true);
         try {
+            if ($activePdo !== null && $disconnect === null) {
+                throw new RuntimeException('A restauração web exige um callback para liberar todas as referências PDO ativas.');
+            }
             $directory = self::validateSourceDirectory($sourceDirectory);
             if (preg_match(self::SNAPSHOT_PATTERN, $filename) !== 1) {
                 throw new RuntimeException('Selecione um arquivo de backup válido.');
