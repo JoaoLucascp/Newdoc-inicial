@@ -132,7 +132,7 @@ final class RestoreService
      * @param callable|null $disconnect encerra referências PDO mantidas pela camada HTTP.
      * @return array{filename:string,pre_restore_backup:string,documents:int}
      */
-    public static function restore(string $sourceDirectory, string $filename, ?PDO $activePdo = null, ?callable $disconnect = null): array
+    public static function restore(string $sourceDirectory, string $filename, ?PDO &$activePdo = null, ?callable $disconnect = null): array
     {
         $lock = RestoreLock::acquireExclusive();
         try {
@@ -142,7 +142,7 @@ final class RestoreService
         }
     }
 
-    private static function restoreLocked(string $sourceDirectory, string $filename, ?PDO $activePdo = null, ?callable $disconnect = null): array
+    private static function restoreLocked(string $sourceDirectory, string $filename, ?PDO &$activePdo = null, ?callable $disconnect = null): array
     {
         $startedAt = date('Y-m-d H:i:s');
         $startedClock = microtime(true);
