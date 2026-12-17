@@ -227,18 +227,32 @@ final class RestoreService
                 throw new RuntimeException('O SQLite ainda possui conexões ou transações ativas; a restauração foi interrompida sem substituir o banco.');
             }
 
-            $journalModeStatement = $activePdo->query('PRAGMA journal_mode=DELETE');
-            $journalMode = strtolower((string) $journalModeStatement->fetchColumn());
-            $journalModeStatement = null;
-            if ($journalMode !== 'delete') {
-                throw new RuntimeException('Não foi possível encerrar o modo WAL do SQLite; a restauração foi interrompida sem substituir o banco.');
-            }
-
+            // Libera primeiro todas as referências externas e internas à conexão WAL.
+            // Alterar journal_mode enquanto qualquer PDO/statement antigo permanece vivo
+            // pode retornar "database is locked", especialmente no Windows.
             if ($disconnect !== null) {
                 $disconnect();
             }
             $activePdo = null;
             Database::resetConnection();
+            gc_collect_cycles();
+
+            // A troca para DELETE é feita em uma conexão isolada, somente depois de
+            // encerrar a conexão que estava usando WAL. O resultado é obrigatório.
+            $journalPdo = new PDO('sqlite:' . $databasePath, null, null, [
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::SQLITE_ATTR_OPEN_FLAGS => PDO::SQLITE_OPEN_READWRITE,
+            ]);
+            $journalPdo->exec('PRAGMA busy_timeout = 5000');
+            $journalModeStatement = $journalPdo->query('PRAGMA journal_mode=DELETE');
+            $journalMode = strtolower((string) $journalModeStatement->fetchColumn());
+            $journalModeStatement = null;
+            if ($journalMode !== 'delete') {
+                $journalPdo = null;
+                throw new RuntimeException('Não foi possível encerrar o modo WAL do SQLite; a restauração foi interrompida sem substituir o banco.');
+            }
+            $journalPdo = null;
             $connectionClosed = true;
             gc_collect_cycles();
 
