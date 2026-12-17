@@ -161,10 +161,12 @@ try {
     $_SERVER['REQUEST_URI'] = '/configuracoes/backup';
     $_POST = [];
     $page = (new Application($pdo))->handle();
-    $assert($page->status === 200 && str_contains($page->body, 'Restauração de backup')
+    $assert($page->status === 200
+        && !str_contains($page->body, '<h2>Restauração de backup</h2>')
+        && !str_contains($page->body, 'backup-restore-panel')
         && str_contains($page->body, 'data-restore-dialog')
         && str_contains($page->body, 'name="restore_confirmation"')
-        && str_contains($page->body, 'CREDENTIALS_KEY'), 'tela admin exibe card, tooltip e confirmação explícita');
+        && str_contains($page->body, 'CREDENTIALS_KEY'), 'tela admin não exibe card separado e mantém modal, tooltip e confirmação explícita');
     BackupScheduler::setExecutorForTests(null);
 
     $snapshot = BackupService::create(true, 'cli');
