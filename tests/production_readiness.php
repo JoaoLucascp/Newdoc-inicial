@@ -46,7 +46,7 @@ const PR_POPULATE_MAX_SECONDS = 30.0;
 const PR_WORKLOAD_P95_MAX_MS = 500.0;
 const PR_OPERATION_MAX_MS = 3000.0;
 const PR_PROCESS_TIMEOUT_SECONDS = 120;
-const PR_BACKUP_RESTORE_MAX_SECONDS = 90.0;
+const PR_BACKUP_RESTORE_MAX_SECONDS = 180.0;
 
 function prAssert(bool $condition, string $message): void
 {
@@ -298,6 +298,18 @@ function prFingerprints(PDO $pdo, array $excludedTables = []): array
     }
 
     return $result;
+}
+
+/** @return list<string> hashes ordenados das linhas de uma tabela. */
+function prRowHashes(PDO $pdo, string $table): array
+{
+    $hashes = [];
+    foreach ($pdo->query('SELECT * FROM "' . str_replace('"', '""', $table) . '"') as $row) {
+        $hashes[] = hash('sha256', serialize($row));
+    }
+    sort($hashes, SORT_STRING);
+
+    return $hashes;
 }
 
 function prOpenSqlite(string $path): PDO
@@ -946,6 +958,7 @@ function prCheckBackupAndRestore(string $root, string $workspace, string $key): 
     $beforeBackup = prOpenSqlite($sourcePath);
     $sourceFingerprints = prFingerprints($beforeBackup, ['system_backup_runs']);
     $sourceSchema = $beforeBackup->query("SELECT type, name, tbl_name, COALESCE(sql, '') FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name")->fetchAll(PDO::FETCH_NUM);
+    $sourceAuditHashes = prRowHashes($beforeBackup, 'audit_logs');
     $beforeBackup = null;
     prAssert(($sourceFingerprints['documents'] ?? '') !== '' && str_starts_with($sourceFingerprints['documents'], count($expected['documents']) . ':'), 'a base de origem não contém os documentos de teste.');
 
@@ -990,28 +1003,151 @@ function prCheckBackupAndRestore(string $root, string $workspace, string $key): 
     }
     prAssert(count(glob($backupDocuments . DIRECTORY_SEPARATOR . '*.enc') ?: []) === count($expected['documents']), 'o backup tem quantidade diferente de documentos.');
 
-    // Restauração em instância limpa e separada (procedimento: copiar .sqlite e .enc).
-    $restoredDatabaseDirectory = $restoreRoot . DIRECTORY_SEPARATOR . 'database';
-    $restoredDocumentsDirectory = $restoreRoot . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'documents';
-    prAssert(mkdir($restoredDatabaseDirectory, 0700, true) && mkdir($restoredDocumentsDirectory, 0700, true), 'não foi possível criar a instância restaurada.');
-    $restoredPath = $restoredDatabaseDirectory . DIRECTORY_SEPARATOR . 'newdoc.sqlite';
-    prAssert(copy($backupFile, $restoredPath), 'não foi possível restaurar o banco.');
-    foreach (glob($backupDocuments . DIRECTORY_SEPARATOR . '*.enc') ?: [] as $encryptedFile) {
-        prAssert(copy($encryptedFile, $restoredDocumentsDirectory . DIRECTORY_SEPARATOR . basename($encryptedFile)), 'não foi possível restaurar um documento.');
+    // Instância limpa e separada: cópia isolada do projeto, banco recém-migrado e uma pasta de documentos
+    // com dados antigos, que a restauração real precisa substituir e preservar no backup pré-restauração.
+    $cleanDatabaseDirectory = $restoreRoot . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'database';
+    $cleanDocumentsDirectory = $restoreRoot . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'documents';
+    $cleanBackupDirectory = $restoreRoot . DIRECTORY_SEPARATOR . 'backups';
+    foreach ([$restoreRoot . DIRECTORY_SEPARATOR . 'bin', $cleanDatabaseDirectory, $cleanDocumentsDirectory, $cleanBackupDirectory] as $directory) {
+        prAssert(mkdir($directory, 0700, true), 'não foi possível criar a instância limpa (' . basename($directory) . ').');
     }
+    prCopyTree($root . DIRECTORY_SEPARATOR . 'app', $restoreRoot . DIRECTORY_SEPARATOR . 'app');
+    prCopyTree($root . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'migrations', $restoreRoot . DIRECTORY_SEPARATOR . 'database' . DIRECTORY_SEPARATOR . 'migrations');
+    prAssert(copy($root . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'restore.php', $restoreRoot . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'restore.php'), 'não foi possível copiar bin/restore.php.');
+    prAssert(copy($root . DIRECTORY_SEPARATOR . 'bootstrap.php', $restoreRoot . DIRECTORY_SEPARATOR . 'bootstrap.php'), 'não foi possível copiar bootstrap.php para a instância limpa.');
 
+    $cleanDatabase = $cleanDatabaseDirectory . DIRECTORY_SEPARATOR . 'newdoc.sqlite';
+    $staleName = bin2hex(random_bytes(24)) . '.enc';
+    $staleContent = CredentialCipher::encrypt('Documento anterior que a restauração deve substituir.');
+    prAssert(
+        file_put_contents($cleanDocumentsDirectory . DIRECTORY_SEPARATOR . $staleName, $staleContent) === strlen($staleContent),
+        'não foi possível gravar o documento anterior da instância limpa.'
+    );
+    $staleCompany = 'Empresa anterior (deve ser substituída)';
+    putenv('DB_PATH=' . $cleanDatabase);
+    putenv('BACKUP_PATH=' . $cleanBackupDirectory);
+    Database::resetConnection();
+    $clean = Database::connection();
+    MigrationRunner::migrate($clean);
+    $cleanNow = date('Y-m-d H:i:s');
+    $clean->prepare('INSERT INTO companies (name, contract_status, created_at, updated_at) VALUES (:name, :status, :created, :updated)')
+        ->execute(['name' => $staleCompany, 'status' => 'ativo', 'created' => $cleanNow, 'updated' => $cleanNow]);
+    $clean = null;
+    Database::resetConnection();
+
+    $runRestore = static function (string $label, string $sourceDirectory, string $filename, string $restoreKey) use ($restoreRoot, $cleanDatabase, $cleanBackupDirectory, $jobsDirectory, $key): array {
+        putenv('DB_PATH=' . $cleanDatabase);
+        putenv('BACKUP_PATH=' . $cleanBackupDirectory);
+        putenv('CREDENTIALS_KEY=' . $restoreKey);
+        try {
+            return prRunProcesses(
+                [['label' => $label, 'cwd' => $restoreRoot, 'command' => [PHP_BINARY, $restoreRoot . DIRECTORY_SEPARATOR . 'bin' . DIRECTORY_SEPARATOR . 'restore.php', $sourceDirectory, $filename]]],
+                $jobsDirectory,
+                PR_PROCESS_TIMEOUT_SECONDS
+            )[0];
+        } finally {
+            putenv('CREDENTIALS_KEY=' . $key);
+        }
+    };
+    $assertCleanInstanceIntact = static function (string $context) use ($cleanDatabase, $cleanDocumentsDirectory, $cleanBackupDirectory, $staleName, $staleCompany): void {
+        $connection = prOpenSqlite($cleanDatabase);
+        $integrity = $connection->query('PRAGMA integrity_check')->fetchColumn();
+        $companies = $connection->query('SELECT name FROM companies')->fetchAll(PDO::FETCH_COLUMN);
+        $connection = null;
+        prAssert($integrity === 'ok', $context . ': a instância limpa ficou corrompida.');
+        prAssert($companies === [$staleCompany], $context . ': a instância limpa foi alterada por uma restauração recusada.');
+        prAssert(
+            array_map('basename', glob($cleanDocumentsDirectory . DIRECTORY_SEPARATOR . '*') ?: []) === [$staleName],
+            $context . ': os documentos da instância limpa foram alterados por uma restauração recusada.'
+        );
+        prAssert(glob($cleanBackupDirectory . DIRECTORY_SEPARATOR . 'newdoc-*') === [], $context . ': uma restauração recusada não deveria gerar backup pré-restauração.');
+    };
+
+    // (a) Chave errada: a restauração real precisa recusar e deixar a instância limpa intacta.
+    $wrongKey = base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES));
+    $attempt = $runRestore('restauração com chave errada', $backupDirectory, basename($backupFile), $wrongKey);
+    prAssert($attempt['exit'] !== 0, 'a restauração com CREDENTIALS_KEY incorreta deveria ser recusada.');
+    prAssert(
+        !str_contains($attempt['stdout'] . $attempt['stderr'], $wrongKey) && !str_contains($attempt['stdout'] . $attempt['stderr'], $key),
+        'a saída da restauração recusada expõe uma chave.'
+    );
+    $assertCleanInstanceIntact('chave errada');
+
+    // (b) Backup adulterado: um byte alterado num documento criptografado deve ser detectado antes de qualquer troca.
+    $tamperDirectory = $base . DIRECTORY_SEPARATOR . 'backup-adulterado';
+    prAssert(mkdir($tamperDirectory, 0700, true), 'não foi possível criar a pasta do backup adulterado.');
+    $tamperedFile = $tamperDirectory . DIRECTORY_SEPARATOR . basename($backupFile);
+    prAssert(copy($backupFile, $tamperedFile), 'não foi possível copiar o backup para adulteração.');
+    prCopyTree($backupDocuments, $tamperedFile . '.documents');
+    $victim = $tamperedFile . '.documents' . DIRECTORY_SEPARATOR . (string) array_key_first($expected['documents']);
+    $victimBytes = (string) file_get_contents($victim);
+    $position = intdiv(strlen($victimBytes), 2);
+    $victimBytes[$position] = $victimBytes[$position] === 'A' ? 'B' : 'A';
+    prAssert(file_put_contents($victim, $victimBytes) === strlen($victimBytes), 'não foi possível adulterar o documento de teste.');
+    $tampered = $runRestore('restauração de backup adulterado', $tamperDirectory, basename($tamperedFile), $key);
+    prAssert($tampered['exit'] !== 0, 'um backup com documento adulterado deveria ser recusado.');
+    $assertCleanInstanceIntact('backup adulterado');
+
+    // (c) Restauração real, com a chave correta, pelo comando bin/restore.php (RestoreService).
+    $restore = $runRestore('restauração', $backupDirectory, basename($backupFile), $key);
+    prAssert($restore['exit'] === 0, 'a restauração real falhou: ' . trim($restore['stderr'] . ' ' . $restore['stdout']));
+    prAssert(str_contains($restore['stdout'], 'Restauração concluída: ' . basename($backupFile)), 'a restauração não confirmou o arquivo restaurado.');
+    prAssert(
+        str_contains($restore['stdout'], 'Documentos criptografados restaurados e verificados: ' . count($expected['documents'])),
+        'a restauração não confirmou a quantidade de documentos verificados.'
+    );
+    prAssert(!str_contains($restore['stdout'] . $restore['stderr'], $key), 'a saída da restauração expõe a CREDENTIALS_KEY.');
+    prAssert(preg_match('/pré-restauração: (newdoc-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\.sqlite)/u', $restore['stdout'], $preRestoreMatch) === 1, 'a restauração não informou o backup pré-restauração.');
+
+    // O estado anterior da instância precisa estar preservado no backup de segurança (rollback manual possível).
+    $preRestoreFile = $cleanBackupDirectory . DIRECTORY_SEPARATOR . $preRestoreMatch[1];
+    prAssert(is_file($preRestoreFile), 'o backup pré-restauração não foi criado.');
+    $preRestoreConnection = prOpenSqlite($preRestoreFile);
+    $preRestoreCompanies = $preRestoreConnection->query('SELECT name FROM companies')->fetchAll(PDO::FETCH_COLUMN);
+    $preRestoreConnection = null;
+    prAssert($preRestoreCompanies === [$staleCompany], 'o backup pré-restauração não preservou os dados anteriores da instância.');
+    prAssert(is_file($preRestoreFile . '.documents' . DIRECTORY_SEPARATOR . $staleName), 'o backup pré-restauração não preservou os documentos anteriores.');
+
+    $restoredPath = $cleanDatabase;
+    $restoredDocumentsDirectory = $cleanDocumentsDirectory;
     $restored = prOpenSqlite($restoredPath);
     prAssert($restored->query('PRAGMA integrity_check')->fetchColumn() === 'ok', 'integrity_check falhou na instância restaurada.');
     prAssert($restored->query('PRAGMA foreign_key_check')->fetch() === false, 'foreign_key_check falhou na instância restaurada.');
     $restoredSchema = $restored->query("SELECT type, name, tbl_name, COALESCE(sql, '') FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name")->fetchAll(PDO::FETCH_NUM);
     prAssert($restoredSchema === $sourceSchema, 'o esquema restaurado difere do original.');
-    $restoredFingerprints = prFingerprints($restored, ['system_backup_runs']);
-    foreach ($sourceFingerprints as $table => $fingerprint) {
+    // A restauração real acrescenta auditoria e histórico próprios; o restante precisa ser idêntico à origem.
+    $restoredFingerprints = prFingerprints($restored, ['system_backup_runs', 'audit_logs']);
+    $comparableSource = $sourceFingerprints;
+    unset($comparableSource['audit_logs']);
+    foreach ($comparableSource as $table => $fingerprint) {
         prAssert(($restoredFingerprints[$table] ?? null) === $fingerprint, 'a tabela "' . $table . '" restaurada não confere 100% com a origem.');
     }
-    prAssert(array_keys($restoredFingerprints) === array_keys($sourceFingerprints), 'o conjunto de tabelas restauradas difere do original.');
+    prAssert(array_keys($restoredFingerprints) === array_keys($comparableSource), 'o conjunto de tabelas restauradas difere do original.');
+    $restoredAuditHashes = prRowHashes($restored, 'audit_logs');
+    prAssert(array_diff($sourceAuditHashes, $restoredAuditHashes) === [], 'a auditoria da origem não foi preservada integralmente.');
+    prAssert(count($restoredAuditHashes) === count($sourceAuditHashes) + 1, 'a restauração deveria acrescentar exatamente um registro de auditoria.');
+    prAssert((int) $restored->query("SELECT COUNT(*) FROM audit_logs WHERE field_name = 'restore_success'")->fetchColumn() === 1, 'a restauração não auditou o sucesso.');
+    $lastRun = $restored->query('SELECT status, source_mode, filename FROM system_backup_runs ORDER BY id DESC LIMIT 1')->fetch();
+    prAssert(
+        is_array($lastRun) && $lastRun['status'] === 'success' && $lastRun['source_mode'] === 'restore' && $lastRun['filename'] === basename($backupFile),
+        'o histórico não registrou a restauração bem-sucedida.'
+    );
+    $staleLeft = $restored->prepare('SELECT COUNT(*) FROM companies WHERE name = :name');
+    $staleLeft->execute(['name' => $staleCompany]);
+    prAssert((int) $staleLeft->fetchColumn() === 0, 'dados anteriores da instância sobreviveram à restauração.');
+    $staleLeft = null;
 
-    // Conteúdo descriptografado idêntico: documentos e credenciais.
+    // Documentos restaurados: exatamente os do backup, sem sobras, e com conteúdo descriptografado idêntico.
+    $restoredFiles = array_map('basename', glob($restoredDocumentsDirectory . DIRECTORY_SEPARATOR . '*') ?: []);
+    $expectedFiles = array_keys($expected['documents']);
+    sort($restoredFiles);
+    sort($expectedFiles);
+    prAssert($restoredFiles === $expectedFiles, 'os documentos restaurados não são exatamente os do backup (sobrou arquivo antigo ou faltou algum).');
+    foreach ([$cleanDatabaseDirectory, dirname($cleanDocumentsDirectory)] as $directory) {
+        foreach (scandir($directory) ?: [] as $entry) {
+            prAssert(!str_contains($entry, '.restore-'), 'sobrou arquivo temporário da restauração: ' . $entry);
+        }
+    }
     $documentRows = $restored->query('SELECT stored_filename, file_hash_sha256, file_size_bytes FROM documents')->fetchAll();
     prAssert(count($documentRows) === count($expected['documents']), 'quantidade de documentos restaurados diferente da esperada.');
     foreach ($documentRows as $row) {
@@ -1061,7 +1197,7 @@ function prCheckBackupAndRestore(string $root, string $workspace, string $key): 
     prAssert($seconds < PR_BACKUP_RESTORE_MAX_SECONDS, sprintf('backup + restauração levou %.1f s (limite %.0f s).', $seconds, PR_BACKUP_RESTORE_MAX_SECONDS));
 
     return sprintf(
-        'OK: backup e restauração — %d documentos criptografados (1 B a 1,5 MB) e %d credenciais restaurados com conteúdo 100%% idêntico, hash SHA-256 conferido, esquema e %d tabelas iguais à origem, chave ausente do backup, restauração inutilizável com chave errada e instância restaurada aceitando gravações (%.1f s).',
+        'OK: backup e restauração reais (bin/backup.php e bin/restore.php) — %d documentos criptografados (1 B a 1,5 MB) e %d credenciais restaurados com conteúdo 100%% idêntico, hash SHA-256 conferido, esquema e %d tabelas iguais à origem, dados anteriores substituídos e preservados no backup pré-restauração, chave ausente do backup, restauração recusada com chave errada ou documento adulterado sem alterar a instância e instância restaurada aceitando gravações (%.1f s).',
         count($expected['documents']),
         count($expected['secrets']),
         count($sourceFingerprints),
