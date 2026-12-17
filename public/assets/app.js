@@ -334,47 +334,50 @@ const writeSidebarPreference = (key, value) => {
 
 (() => {
     const dialog = document.querySelector('[data-restore-dialog]');
-    const openButton = document.querySelector('[data-restore-open]');
-    const selector = document.querySelector('[data-restore-select]');
-    if (!dialog || !openButton || !selector) return;
+    const openButtons = document.querySelectorAll('[data-restore-open]');
+    if (!dialog || openButtons.length === 0) return;
 
     const form = dialog.querySelector('[data-restore-form]');
     const closeButtons = dialog.querySelectorAll('[data-restore-close]');
     const filenameInput = form?.querySelector('input[name="restore_filename"]');
     const filenameLabel = dialog.querySelector('[data-restore-filename-label]');
     const directoryInput = form?.querySelector('input[name="restore_path"]');
+    const confirmationInput = form?.querySelector('input[name="restore_confirmation"]');
+    let activeOpenButton = null;
 
-    openButton.addEventListener('click', () => {
-        const filename = selector.value;
-        if (!filename || !form || !filenameInput || !directoryInput) {
-            selector.reportValidity();
-            return;
-        }
-        filenameInput.value = filename;
-        directoryInput.value = openButton.dataset.restoreDirectory || '';
-        if (filenameLabel) filenameLabel.textContent = filename;
-        form.querySelector('input[name="restore_confirmation"]')?.focus();
-        if (typeof dialog.showModal === 'function') dialog.showModal();
-        else dialog.setAttribute('open', '');
+    openButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            const filename = button.dataset.restoreFilename || '';
+            const directory = button.dataset.restoreDirectory || '';
+            if (!filename || !directory || !form || !filenameInput || !directoryInput || !confirmationInput) return;
+
+            activeOpenButton = button;
+            filenameInput.value = filename;
+            directoryInput.value = directory;
+            confirmationInput.value = '';
+            if (filenameLabel) filenameLabel.textContent = filename;
+            if (typeof dialog.showModal === 'function') dialog.showModal();
+            else dialog.setAttribute('open', '');
+            confirmationInput.focus();
+        });
     });
 
     const close = () => {
         if (typeof dialog.close === 'function' && dialog.open) dialog.close();
         else dialog.removeAttribute('open');
-        openButton.focus();
+        activeOpenButton?.focus();
     };
     closeButtons.forEach((button) => button.addEventListener('click', close));
     dialog.addEventListener('click', (event) => {
         if (event.target === dialog && typeof dialog.close === 'function') close();
     });
-    dialog.addEventListener('cancel', () => openButton.focus());
+    dialog.addEventListener('cancel', () => activeOpenButton?.focus());
     form?.addEventListener('submit', (event) => {
-        const confirmation = form.querySelector('input[name="restore_confirmation"]');
-        if (confirmation?.value !== 'RESTAURAR') {
+        if (confirmationInput?.value !== 'RESTAURAR') {
             event.preventDefault();
-            confirmation?.setCustomValidity('Digite exatamente RESTAURAR para continuar.');
-            confirmation?.reportValidity();
-            confirmation?.addEventListener('input', () => confirmation.setCustomValidity(''), { once: true });
+            confirmationInput?.setCustomValidity('Digite exatamente RESTAURAR para continuar.');
+            confirmationInput?.reportValidity();
+            confirmationInput?.addEventListener('input', () => confirmationInput.setCustomValidity(''), { once: true });
         }
     });
 })();
