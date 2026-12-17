@@ -77,6 +77,14 @@ $destinationInfo = 'Escolha uma pasta existente em disco local no servidor. O ba
                             <a class="icon-button" href="/configuracoes/backup/baixar/<?= rawurlencode($backup['filename']) ?>" aria-label="Baixar backup <?= h($backup['filename']) ?>" title="Baixar backup">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 17v3h14v-3"/></svg>
                             </a>
+                            <button class="icon-button" type="button"
+                                data-restore-open
+                                data-restore-filename="<?= h($backup['filename']) ?>"
+                                data-restore-directory="<?= h($backupDirectory ?? '') ?>"
+                                aria-label="Restaurar backup <?= h($backup['filename']) ?>"
+                                title="Restaurar backup">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
+                            </button>
                             <form method="post" action="/configuracoes/backup/excluir/<?= rawurlencode($backup['filename']) ?>" data-confirm-backup-delete>
                                 <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
                                 <input type="hidden" name="confirm_delete" value="1">
@@ -93,45 +101,6 @@ $destinationInfo = 'Escolha uma pasta existente em disco local no servidor. O ba
     </div>
 </section>
 
-<section class="panel backup-panel backup-restore-panel">
-    <div class="panel-heading">
-        <div><h2>Restauração de backup</h2><p>Valide e restaure um snapshot do NewDOC com os documentos criptografados associados.</p></div>
-        <div class="backup-heading-actions">
-            <button class="backup-info" type="button" aria-label="Informações importantes sobre a restauração" aria-describedby="backup-restore-help" data-tooltip="A restauração valida integridade, chaves estrangeiras, estrutura e documentos antes de alterar o ambiente. Os documentos precisam ser compatíveis com a CREDENTIALS_KEY atualmente configurada. Antes da troca, o NewDOC cria automaticamente um backup de segurança do banco e dos documentos atuais. Preserve a CREDENTIALS_KEY separadamente: ela não é incluída nos backups."><span aria-hidden="true">!</span></button>
-            <span class="sr-only" id="backup-restore-help">Os documentos precisam ser compatíveis com a CREDENTIALS_KEY atual. Antes da troca, é criado um backup de segurança do banco e dos documentos atuais. A chave não é incluída nos backups.</span>
-        </div>
-    </div>
-    <form method="post" action="/configuracoes/backup/restaurar/listar" class="form-grid backup-restore-form">
-        <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
-        <label class="form-field field-wide">
-            <span class="field-label">Pasta de origem no servidor</span>
-            <input class="form-input" type="text" name="restore_path" value="<?= h($restoreDirectory ?? $backupDirectory) ?>" maxlength="240" required autocomplete="off" spellcheck="false" placeholder="D:\NewDOC\Backups">
-        </label>
-        <div class="form-actions field-wide">
-            <button class="button button-secondary" type="submit">Listar backups</button>
-        </div>
-    </form>
-    <?php if (!empty($restoreError)): ?>
-        <div class="alert alert-error" role="alert"><?= h($restoreError) ?></div>
-    <?php endif; ?>
-    <?php if (($restoreBackups ?? []) !== []): ?>
-        <div class="form-grid backup-restore-select">
-            <label class="form-field field-wide">
-                <span class="field-label">Backup validado</span>
-                <select class="form-input" data-restore-select required>
-                    <option value="">Selecione um backup íntegro</option>
-                    <?php foreach ($restoreBackups as $restoreBackup): ?>
-                        <option value="<?= h($restoreBackup['filename']) ?>"><?= h($restoreBackup['filename']) ?> · <?= h($restoreBackup['created_at']) ?> · <?= h(number_format($restoreBackup['size'] / 1048576, 2, ',', '.')) ?> MB · <?= (int) $restoreBackup['documents'] ?> documento(s)</option>
-                    <?php endforeach; ?>
-                </select>
-            </label>
-            <div class="form-actions field-wide">
-                <button class="button button-danger" type="button" data-restore-open data-restore-directory="<?= h($restoreDirectory ?? '') ?>">Restaurar</button>
-            </div>
-        </div>
-    <?php endif; ?>
-</section>
-
 <dialog class="backup-config-dialog" data-restore-dialog aria-labelledby="restore-dialog-title">
     <div class="backup-dialog-header">
         <div><span class="eyebrow">OPERAÇÃO CRÍTICA</span><h2 id="restore-dialog-title">Confirmar restauração</h2></div>
@@ -143,7 +112,7 @@ $destinationInfo = 'Escolha uma pasta existente em disco local no servidor. O ba
     <p><strong>Backup selecionado:</strong> <span data-restore-filename-label></span></p>
     <form method="post" action="/configuracoes/backup/restaurar" class="form-grid" data-restore-form>
         <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
-        <input type="hidden" name="restore_path" value="<?= h($restoreDirectory ?? '') ?>">
+        <input type="hidden" name="restore_path" value="<?= h($backupDirectory ?? '') ?>">
         <input type="hidden" name="restore_filename" value="">
         <label class="form-field field-wide">
             <span class="field-label">Digite RESTAURAR para confirmar</span>
