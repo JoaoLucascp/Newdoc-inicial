@@ -178,8 +178,11 @@ try {
          VALUES (:name, :status, :created, :updated)'
     )->execute(['name' => 'Empresa que deve desaparecer', 'status' => 'ativo', 'created' => $now, 'updated' => $now]);
     $assert((int) $pdo->query('SELECT COUNT(*) FROM companies')->fetchColumn() === 2, 'banco ativo foi alterado após o snapshot');
+    // PDOStatement mantém uma referência à conexão SQLite mesmo após $pdo = null.
+    $userInsert = null;
     $pdo = null;
     Database::resetConnection();
+    gc_collect_cycles();
 
     $expectFailure(
         static fn () => RestoreService::validateSourceDirectory($backupDirectory . DIRECTORY_SEPARATOR . '..' . DIRECTORY_SEPARATOR . 'database'),
@@ -233,7 +236,18 @@ try {
     Database::resetConnection();
     gc_collect_cycles();
 
-    $result = RestoreService::restore($backupDirectory, $filename);
+    // Exercita também o contrato usado pelo fluxo HTTP: o callback libera a referência
+    // externa antes de o serviço abrir uma conexão isolada para sair do modo WAL.
+    $restorePdo = Database::connection();
+    $result = RestoreService::restore(
+        $backupDirectory,
+        $filename,
+        $restorePdo,
+        static function () use (&$restorePdo): void {
+            $restorePdo = null;
+            Database::resetConnection();
+        }
+    );
     $assert($result['filename'] === $filename && $result['documents'] === 1, 'serviço conclui restauração e informa os documentos verificados');
     $assert(is_file($backupDirectory . DIRECTORY_SEPARATOR . $result['pre_restore_backup']), 'backup de segurança pré-restauração foi criado');
     $assert(is_dir($backupDirectory . DIRECTORY_SEPARATOR . $result['pre_restore_backup'] . '.documents'), 'backup pré-restauração também preserva documentos criptografados');
