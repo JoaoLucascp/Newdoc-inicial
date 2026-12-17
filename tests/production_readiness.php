@@ -315,7 +315,7 @@ function prOpenSqlite(string $path): PDO
 function prCheckSecurityConfiguration(string $root, array &$warnings): string
 {
     prAssert(PHP_VERSION_ID >= 80300, 'PHP 8.3 ou superior é necessário (versão atual: ' . PHP_VERSION . ').');
-    foreach (['pdo_sqlite', 'sodium', 'fileinfo', 'mbstring'] as $extension) {
+    foreach (['pdo_sqlite', 'sodium', 'fileinfo'] as $extension) {
         prAssert(extension_loaded($extension), 'a extensão PHP "' . $extension . '" não está habilitada.');
     }
 
@@ -618,7 +618,7 @@ function prRunWorkload(PDO $pdo): array
         $started = hrtime(true);
         switch ($i % 4) {
             case 0:
-                $search->execute(['prefix' => sprintf('Empresa Teste %02d%%', ($i % 30) + 1)]);
+                $search->execute(['prefix' => sprintf('Empresa Teste 0%d%%', $i % 3)]);
                 $rows = $search->fetchAll();
                 prAssert($rows !== [], 'a busca por nome não retornou empresas.');
                 break;

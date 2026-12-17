@@ -417,6 +417,7 @@ try {
         'devices.php',
         'helper_launch.php',
         'helper_popup.php',
+        'production_readiness.php',
     ];
 
     foreach ($suites as $suite) {
