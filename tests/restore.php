@@ -7,6 +7,7 @@ require_once $root . '/bootstrap.php';
 
 use NewDoc\Application;
 use NewDoc\BackupService;
+use NewDoc\BackupRetention;
 use NewDoc\BackupScheduler;
 use NewDoc\CredentialCipher;
 use NewDoc\Database;
@@ -286,7 +287,85 @@ try {
     $restored = null;
     Database::resetConnection();
 
-    echo "OK: restauração admin-only, CSRF, path traversal/UNC, rejeição de snapshot corrompido e chave incompatível, backup pré-restauração, SQLite, documentos criptografados e auditoria.\n";
+    // Retenção com mais de 30 backups: o snapshot escolhido para restauração é o mais antigo e não pode ser apagado.
+    $retentionPdo = Database::connection();
+    $retentionPdo->prepare(
+        'INSERT INTO companies (name, contract_status, created_at, updated_at)
+         VALUES (:name, :status, :created, :updated)'
+    )->execute(['name' => 'Empresa do backup antigo', 'status' => 'ativo', 'created' => $now, 'updated' => $now]);
+    $retentionPdo = null;
+    $oldSnapshot = BackupService::create(true, 'cli');
+    $oldestName = 'newdoc-20190101-000000-0badc0de.sqlite';
+    $oldestPath = $backupDirectory . DIRECTORY_SEPARATOR . $oldestName;
+    $assert(
+        $oldSnapshot['documents_path'] !== null
+        && rename($oldSnapshot['path'], $oldestPath)
+        && rename($oldSnapshot['documents_path'], $oldestPath . '.documents'),
+        'snapshot antigo preparado para o teste de retenção'
+    );
+
+    // Modelo mínimo de SQLite íntegro: a retenção só considera backups que passam no integrity_check.
+    $tinyPath = $backupDirectory . DIRECTORY_SEPARATOR . 'modelo-minimo.tmp';
+    $tiny = new PDO('sqlite:' . $tinyPath, null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+    $tiny->exec('CREATE TABLE modelo (x INTEGER)');
+    $tiny = null;
+    $newestControlName = 'newdoc-20290101-000000-0000ffff.sqlite';
+    $extraNames = [];
+    for ($i = 1; $i <= 31; $i++) {
+        $extraName = sprintf('newdoc-202001%02d-000000-%08x', $i, $i) . '.sqlite';
+        $assert(copy($tinyPath, $backupDirectory . DIRECTORY_SEPARATOR . $extraName), 'backups intermediários criados para o teste de retenção');
+        $extraNames[] = $extraName;
+    }
+
+    // Controle: o mesmo cenário, em pastas separadas, com e sem o parâmetro de preservação.
+    $retentionControl = static function (string $name, ?string $preserve) use ($backupDirectory, $tinyPath, $oldestName, $extraNames, $newestControlName, $assert): bool {
+        $directory = $backupDirectory . DIRECTORY_SEPARATOR . $name;
+        $assert(mkdir($directory, 0700, true), 'pasta de controle de retenção criada');
+        foreach (array_merge([$oldestName], $extraNames, [$newestControlName]) as $backupName) {
+            $assert(copy($tinyPath, $directory . DIRECTORY_SEPARATOR . $backupName), 'backups de controle criados');
+        }
+        BackupRetention::prune($directory, $newestControlName, $preserve);
+        $kept = is_file($directory . DIRECTORY_SEPARATOR . $oldestName);
+        foreach (glob($directory . DIRECTORY_SEPARATOR . '*') ?: [] as $item) {
+            @unlink($item);
+        }
+        @rmdir($directory);
+        return $kept;
+    };
+    $assert($retentionControl('controle-sem-preservar', null) === false, 'controle: sem preservação, a retenção apaga o backup mais antigo (o teste é sensível ao defeito)');
+    $assert($retentionControl('controle-com-preservar', $oldestName) === true, 'a retenção preserva o snapshot informado mesmo fora dos 30 mais recentes');
+
+    // Fluxo real: restaurar o snapshot mais antigo com 35 backups válidos na pasta.
+    $retentionPdo = Database::connection();
+    $retentionPdo->prepare(
+        'INSERT INTO companies (name, contract_status, created_at, updated_at)
+         VALUES (:name, :status, :created, :updated)'
+    )->execute(['name' => 'Empresa posterior ao backup antigo', 'status' => 'ativo', 'created' => $now, 'updated' => $now]);
+    $retentionResult = RestoreService::restore(
+        $backupDirectory,
+        $oldestName,
+        $retentionPdo,
+        static function () use (&$retentionPdo): void {
+            $retentionPdo = null;
+            Database::resetConnection();
+        }
+    );
+    $assert($retentionResult['filename'] === $oldestName, 'restauração do snapshot mais antigo concluída');
+    $assert(is_file($oldestPath) && is_dir($oldestPath . '.documents'), 'a retenção preservou o snapshot restaurado e seus documentos');
+    $remainingBackups = array_values(array_diff(
+        array_map('basename', glob($backupDirectory . DIRECTORY_SEPARATOR . 'newdoc-*.sqlite') ?: []),
+        [$corruptFilename]
+    ));
+    $assert(count($remainingBackups) === 31, 'restam os 30 backups mais recentes e o snapshot preservado (encontrados: ' . count($remainingBackups) . ')');
+    $assert(!is_file($backupDirectory . DIRECTORY_SEPARATOR . $extraNames[3]) && is_file($backupDirectory . DIRECTORY_SEPARATOR . $extraNames[4]), 'a retenção continua apagando apenas os backups excedentes mais antigos');
+    $afterRetentionRestore = Database::connection();
+    $retentionCompanies = $afterRetentionRestore->query('SELECT name FROM companies ORDER BY id')->fetchAll(PDO::FETCH_COLUMN);
+    $afterRetentionRestore = null;
+    Database::resetConnection();
+    gc_collect_cycles();
+    $assert($retentionCompanies === ['Empresa do snapshot', 'Empresa do backup antigo'], 'o banco ativo voltou ao estado do snapshot antigo restaurado');
+
+    echo "OK: restauração admin-only, CSRF, path traversal/UNC, rejeição de snapshot corrompido e chave incompatível, backup pré-restauração, SQLite, documentos criptografados, auditoria e preservação pela retenção do snapshot antigo restaurado entre mais de 30 backups.\n";
 } finally {
     BackupScheduler::setExecutorForTests(null);
     Database::resetConnection();
