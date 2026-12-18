@@ -112,6 +112,9 @@ try {
 
     $backupPage = $request('GET', '/configuracoes/backup');
     $assert($backupPage->status === 200 && str_contains($backupPage->body, 'data-backup-modal-open'), 'administrador abre página dedicada e modal');
+    $assert(!str_contains($backupPage->body, '<h2>Restauração de backup</h2>')
+        && !str_contains($backupPage->body, 'backup-restore-panel')
+        && !str_contains($backupPage->body, 'data-restore-select'), 'restauração não possui mais card ou seletor separado');
     $assert(str_contains($backupPage->body, 'name="backup_path"'), 'pasta de destino pode ser configurada');
     $assert(str_contains($backupPage->body, 'backup-combined-grid') && str_contains($backupPage->body, 'Backup manual') && str_contains($backupPage->body, 'Backup automático') && str_contains($backupPage->body, '>Salvar</button>'), 'destino, backup manual e automático compartilham um card em duas colunas');
     $assert(substr_count($backupPage->body, 'class="panel') >= 2 && strpos($backupPage->body, 'Backups disponíveis') > strpos($backupPage->body, 'Definição do backup'), 'card de backups permanece abaixo do card unificado');
@@ -158,6 +161,20 @@ try {
     $listed = $request('GET', '/configuracoes/backup');
     $assert(str_contains($listed->body, $filename), 'backup recente aparece na listagem');
     $assert(str_contains($listed->body, 'aria-label="Baixar backup') && str_contains($listed->body, 'aria-label="Excluir backup'), 'ações da lista têm ícones acessíveis');
+    $canonicalBackupDirectory = (string) realpath($backupDirectory);
+    $assert(str_contains($listed->body, 'data-restore-filename="' . $filename . '"')
+        && str_contains($listed->body, 'data-restore-directory="' . htmlspecialchars($canonicalBackupDirectory, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"')
+        && str_contains($listed->body, 'aria-label="Restaurar backup ' . $filename . '"')
+        && str_contains($listed->body, 'title="Restaurar backup"'), 'ícone de restauração acessível está vinculado ao arquivo e à pasta configurada');
+    $assert(preg_match('/<button class="icon-button" type="button"\\s+data-restore-open.*?>\\s*<svg\\b.*?<\\/svg>\\s*<\\/button>/s', $listed->body) === 1,
+        'botão de restauração contém somente o ícone, sem texto visível');
+    $assert(!str_contains($listed->body, '<h2>Restauração de backup</h2>')
+        && !str_contains($listed->body, 'backup-restore-panel')
+        && !str_contains($listed->body, 'data-restore-select'), 'card e seletor separados foram removidos da página');
+    $assert(str_contains($listed->body, 'name="restore_path" value="' . htmlspecialchars($canonicalBackupDirectory, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '"')
+        && str_contains($listed->body, 'name="restore_filename"')
+        && str_contains($listed->body, 'name="restore_confirmation"')
+        && str_contains($listed->body, 'Digite RESTAURAR para confirmar'), 'modal envia arquivo, diretório configurado e confirmação explícita');
     $assert(!str_contains($listed->body, '>Baixar</a>') && !str_contains($listed->body, '>Excluir</button>'), 'ações não exibem rótulos textuais');
     $download = $request('GET', '/configuracoes/backup/baixar/' . $filename);
     $assert($download->status === 200 && $download->body === file_get_contents($backupFiles[0]), 'download entrega exatamente o arquivo SQLite');

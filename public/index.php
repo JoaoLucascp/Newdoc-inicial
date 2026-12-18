@@ -7,7 +7,16 @@ require dirname(__DIR__) . '/bootstrap.php';
 ini_set('display_errors', '0');
 error_reporting(E_ALL);
 
+$application = null;
+$restoreLock = null;
 try {
+    $method = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+    $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/';
+    $isRestorePost = $method === 'POST' && $requestPath === '/configuracoes/backup/restaurar';
+    if (!$isRestorePost) {
+        // Requisições normais mantêm lock compartilhado até liberar o PDO.
+        $restoreLock = NewDoc\RestoreLock::acquireShared();
+    }
     NewDoc\Session::start();
     $application = new NewDoc\Application(NewDoc\Database::connection());
     $response = $application->handle();
@@ -28,6 +37,11 @@ try {
         . '<a class="button button-primary" href="/">Voltar ao início</a></main></body></html>',
         500
     );
+} finally {
+    // Fecha o PDO antes de liberar o lock compartilhado, evitando conexões antigas durante a troca do SQLite.
+    $application = null;
+    NewDoc\Database::resetConnection();
+    NewDoc\RestoreLock::release($restoreLock);
 }
 
 http_response_code($response->status);

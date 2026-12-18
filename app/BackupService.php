@@ -15,7 +15,7 @@ final class BackupService
      *
      * @return array{filename:string,path:string,documents_path:?string}
      */
-    public static function create(bool $includeDocuments = true, string $sourceMode = 'manual'): array
+    public static function create(bool $includeDocuments = true, string $sourceMode = 'manual', ?string $preserveFilename = null): array
     {
         $startedAt = date('Y-m-d H:i:s');
         $startedClock = microtime(true);
@@ -74,7 +74,14 @@ final class BackupService
             $temporaryDatabase = null;
 
             if ($includeDocuments) {
-                $documentSource = NEWDOC_ROOT . '/storage/documents';
+                $configuredDocuments = Config::get('NEWDOC_TEST_DOCUMENTS_PATH', 'storage/documents') ?? 'storage/documents';
+                $documentDriveAbsolute = strlen($configuredDocuments) >= 3
+                    && ctype_alpha($configuredDocuments[0])
+                    && $configuredDocuments[1] === ':'
+                    && in_array($configuredDocuments[2], ['\\', '/'], true);
+                $documentSource = str_starts_with($configuredDocuments, DIRECTORY_SEPARATOR) || $documentDriveAbsolute
+                    ? $configuredDocuments
+                    : NEWDOC_ROOT . DIRECTORY_SEPARATOR . str_replace(['/', chr(92)], DIRECTORY_SEPARATOR, $configuredDocuments);
                 if (is_dir($documentSource)) {
                     $documentDestination = $destination . '.documents';
                     $temporaryDocuments = $documentDestination . '.partial';
@@ -102,7 +109,7 @@ final class BackupService
             BackupRunHistory::record('success', $sourceMode, $startedAt, (int) round((microtime(true) - $startedClock) * 1000), $filename, $sizeBytes);
             // Retenção ocorre somente após o banco e os documentos terem sido finalizados.
             try {
-                BackupRetention::prune($backupDirectory, $filename);
+                BackupRetention::prune($backupDirectory, $filename, $preserveFilename);
             } catch (Throwable $retentionException) {
                 error_log('[NewDOC][backup-retention] Falha na limpeza automática: ' . get_class($retentionException));
             }

@@ -108,6 +108,7 @@ function testMigrationsAndCompanies(PDO $pdo, string $now): array
         '014_system_backup_path.sql',
         '015_system_backup_runs.sql',
         '016_audit_logs_immutable.sql',
+        '017_system_backup_restore_source.sql',
     ];
 
     expect(
@@ -395,6 +396,7 @@ try {
         'newbot_create_page.php',
         'backup.php',
         'backup_ui.php',
+        'restore.php',
         'audit_search.php',
         'settings_page.php',
         'user_management.php',
@@ -415,6 +417,7 @@ try {
         'devices.php',
         'helper_launch.php',
         'helper_popup.php',
+        'production_readiness.php',
     ];
 
     foreach ($suites as $suite) {

@@ -330,3 +330,54 @@ const writeSidebarPreference = (key, value) => {
         field.addEventListener('click', () => field.select());
     });
 })();
+
+
+(() => {
+    const dialog = document.querySelector('[data-restore-dialog]');
+    const openButtons = document.querySelectorAll('[data-restore-open]');
+    if (!dialog || openButtons.length === 0) return;
+
+    const form = dialog.querySelector('[data-restore-form]');
+    const closeButtons = dialog.querySelectorAll('[data-restore-close]');
+    const filenameInput = form?.querySelector('input[name="restore_filename"]');
+    const filenameLabel = dialog.querySelector('[data-restore-filename-label]');
+    const directoryInput = form?.querySelector('input[name="restore_path"]');
+    const confirmationInput = form?.querySelector('input[name="restore_confirmation"]');
+    let activeOpenButton = null;
+
+    openButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            const filename = button.dataset.restoreFilename || '';
+            const directory = button.dataset.restoreDirectory || '';
+            if (!filename || !directory || !form || !filenameInput || !directoryInput || !confirmationInput) return;
+
+            activeOpenButton = button;
+            filenameInput.value = filename;
+            directoryInput.value = directory;
+            confirmationInput.value = '';
+            if (filenameLabel) filenameLabel.textContent = filename;
+            if (typeof dialog.showModal === 'function') dialog.showModal();
+            else dialog.setAttribute('open', '');
+            confirmationInput.focus();
+        });
+    });
+
+    const close = () => {
+        if (typeof dialog.close === 'function' && dialog.open) dialog.close();
+        else dialog.removeAttribute('open');
+        activeOpenButton?.focus();
+    };
+    closeButtons.forEach((button) => button.addEventListener('click', close));
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog && typeof dialog.close === 'function') close();
+    });
+    dialog.addEventListener('cancel', () => activeOpenButton?.focus());
+    form?.addEventListener('submit', (event) => {
+        if (confirmationInput?.value !== 'RESTAURAR') {
+            event.preventDefault();
+            confirmationInput?.setCustomValidity('Digite exatamente RESTAURAR para continuar.');
+            confirmationInput?.reportValidity();
+            confirmationInput?.addEventListener('input', () => confirmationInput.setCustomValidity(''), { once: true });
+        }
+    });
+})();

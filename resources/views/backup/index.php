@@ -77,6 +77,14 @@ $destinationInfo = 'Escolha uma pasta existente em disco local no servidor. O ba
                             <a class="icon-button" href="/configuracoes/backup/baixar/<?= rawurlencode($backup['filename']) ?>" aria-label="Baixar backup <?= h($backup['filename']) ?>" title="Baixar backup">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M5 17v3h14v-3"/></svg>
                             </a>
+                            <button class="icon-button" type="button"
+                                data-restore-open
+                                data-restore-filename="<?= h($backup['filename']) ?>"
+                                data-restore-directory="<?= h($backupDirectory ?? '') ?>"
+                                aria-label="Restaurar backup <?= h($backup['filename']) ?>"
+                                title="Restaurar backup">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 1-2.34-5.66M20 4v5h-5"/></svg>
+                            </button>
                             <form method="post" action="/configuracoes/backup/excluir/<?= rawurlencode($backup['filename']) ?>" data-confirm-backup-delete>
                                 <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
                                 <input type="hidden" name="confirm_delete" value="1">
@@ -92,6 +100,30 @@ $destinationInfo = 'Escolha uma pasta existente em disco local no servidor. O ba
         </table>
     </div>
 </section>
+
+<dialog class="backup-config-dialog" data-restore-dialog aria-labelledby="restore-dialog-title">
+    <div class="backup-dialog-header">
+        <div><span class="eyebrow">OPERAÇÃO CRÍTICA</span><h2 id="restore-dialog-title">Confirmar restauração</h2></div>
+        <button class="icon-button" type="button" data-restore-close aria-label="Fechar" title="Fechar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+    </div>
+    <p>O banco de dados e os documentos atuais serão substituídos. Um backup de segurança será criado automaticamente antes da operação.</p>
+    <p><strong>Backup selecionado:</strong> <span data-restore-filename-label></span></p>
+    <form method="post" action="/configuracoes/backup/restaurar" class="form-grid" data-restore-form>
+        <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
+        <input type="hidden" name="restore_path" value="<?= h($backupDirectory ?? '') ?>">
+        <input type="hidden" name="restore_filename" value="">
+        <label class="form-field field-wide">
+            <span class="field-label">Digite RESTAURAR para confirmar</span>
+            <input class="form-input" type="text" name="restore_confirmation" required pattern="RESTAURAR" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="form-actions field-wide">
+            <button class="button button-secondary" type="button" data-restore-close>Cancelar</button>
+            <button class="button button-danger" type="submit">Confirmar restauração</button>
+        </div>
+    </form>
+</dialog>
 
 <dialog class="backup-config-dialog" data-backup-dialog aria-labelledby="backup-dialog-title">
     <div class="backup-dialog-header">

@@ -13,7 +13,7 @@ final class BackupRetention
     private const KEEP = 30;
     private const PATTERN = '/^newdoc-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\\.sqlite$/';
 
-    public static function prune(string $directory, string $newFilename): void
+    public static function prune(string $directory, string $newFilename, ?string $preserveFilename = null): void
     {
         $realDirectory = realpath($directory);
         if ($realDirectory === false || is_link($directory)) {
@@ -33,6 +33,9 @@ final class BackupRetention
         usort($valid, static fn (array $a, array $b): int => strcmp($b['filename'], $a['filename']));
         $keepNames = array_fill_keys(array_column(array_slice($valid, 0, self::KEEP), 'filename'), true);
         $keepNames[$newFilename] = true;
+        if ($preserveFilename !== null && preg_match(self::PATTERN, $preserveFilename) === 1) {
+            $keepNames[$preserveFilename] = true;
+        }
 
         foreach ($valid as $backup) {
             if (isset($keepNames[$backup['filename']])) {

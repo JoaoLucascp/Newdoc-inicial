@@ -22,7 +22,7 @@ use PDO;
 
 final class Application
 {
-    public function __construct(private readonly PDO $pdo)
+    public function __construct(private ?PDO $pdo)
     {
     }
 
@@ -94,6 +94,14 @@ final class Application
         }
         if ($path === '/configuracoes/backup/agora' && $method === 'POST') {
             return (new BackupController($this->pdo))->create();
+        }
+        if ($path === '/configuracoes/backup/restaurar/listar' && $method === 'POST') {
+            return (new BackupController($this->pdo))->listRestores();
+        }
+        if ($path === '/configuracoes/backup/restaurar' && $method === 'POST') {
+            $controller = new BackupController($this->pdo);
+            $this->pdo = null;
+            return $controller->restore();
         }
         if ($path === '/configuracoes/backup/pasta' && $method === 'POST') {
             return (new BackupController($this->pdo))->saveDirectory();
