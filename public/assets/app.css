@@ -566,3 +566,148 @@ a.table-primary-link:hover { color: var(--blue); }
     .backup-operation { align-items: flex-start; flex-direction: column; }
     .backup-operation .backup-heading-actions { width: 100%; justify-content: flex-end; }
 }
+
+
+/* Newvoz: formulários modais e dados SIP */
+.newvoz-heading-actions { display: flex; align-items: center; gap: 9px; }
+.newvoz-dialog {
+    width: min(920px, calc(100% - 28px)); max-height: min(92vh, 900px); overflow: auto;
+    padding: 22px; border: 1px solid var(--line); border-radius: 14px;
+    color: var(--ink); background: var(--surface); box-shadow: 0 24px 80px rgba(16,31,60,.28);
+}
+.newvoz-dialog::backdrop { background: rgba(10,20,38,.58); backdrop-filter: blur(2px); }
+.newvoz-dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.newvoz-dialog-heading h2 { margin: 4px 0 0; color: var(--ink); font-size: 21px; }
+.newvoz-dialog-form { padding: 0; }
+.newvoz-form-section { padding: 15px 0 4px; border-top: 1px solid var(--line); }
+.newvoz-form-section h3 { margin: 0 0 12px; color: var(--ink); font-size: 13px; letter-spacing: .25px; }
+.newvoz-fields { padding: 0; gap: 14px; }
+.newvoz-row-actions { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.newvoz-row-actions form { margin: 0; }
+@media (max-width: 760px) {
+    .newvoz-dialog { padding: 16px; }
+    .newvoz-fields { grid-template-columns: 1fr; }
+    .newvoz-heading-actions { align-items: flex-start; }
+    .newvoz-row-actions { flex-wrap: wrap; }
+}
+
+/* Tema escuro: cores semânticas compartilhadas pelos módulos. */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --ink: #e6edf7;
+    --ink-soft: #c0ccdc;
+    --muted: #9aa9bd;
+    --line: #344256;
+    --surface: #1b2738;
+    --canvas: #111a28;
+    --shadow: 0 6px 18px rgba(0,0,0,.24), 0 2px 6px rgba(0,0,0,.18);
+    --shadow-hover: 0 10px 24px rgba(0,0,0,.32), 0 4px 10px rgba(0,0,0,.22);
+    --shadow-soft: 0 3px 10px rgba(0,0,0,.2), 0 1px 3px rgba(0,0,0,.15);
+}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .main-area { color: var(--ink); background: var(--canvas); }
+:root[data-theme="dark"] .topbar { border-color: var(--line); background: rgba(27,39,56,.96); }
+:root[data-theme="dark"] .topbar-title,
+:root[data-theme="dark"] .user-info strong,
+:root[data-theme="dark"] .page-heading h1,
+:root[data-theme="dark"] .section-heading h2,
+:root[data-theme="dark"] .panel-heading h2,
+:root[data-theme="dark"] .metric-value,
+:root[data-theme="dark"] .settings-choice strong,
+:root[data-theme="dark"] .newvoz-form-section h3,
+:root[data-theme="dark"] .newvoz-dialog-heading h2 { color: #e6edf7; }
+:root[data-theme="dark"] .eyebrow,
+:root[data-theme="dark"] .page-subtitle,
+:root[data-theme="dark"] .panel-heading p,
+:root[data-theme="dark"] .section-heading p,
+:root[data-theme="dark"] .user-info small,
+:root[data-theme="dark"] .app-footer,
+:root[data-theme="dark"] .field-help,
+:root[data-theme="dark"] .metric-label,
+:root[data-theme="dark"] .metric-foot { color: #aab8ca; }
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .metric-card,
+:root[data-theme="dark"] .um-stat,
+:root[data-theme="dark"] .settings-choice,
+:root[data-theme="dark"] .hero-search,
+:root[data-theme="dark"] .backup-config-dialog,
+:root[data-theme="dark"] .newvoz-dialog { border-color: var(--line); color: var(--ink); background: var(--surface); }
+:root[data-theme="dark"] .panel-heading,
+:root[data-theme="dark"] .data-table th,
+:root[data-theme="dark"] .filter-bar,
+:root[data-theme="dark"] .pagination,
+:root[data-theme="dark"] .detail-meta,
+:root[data-theme="dark"] .future-module,
+:root[data-theme="dark"] .detail-list > div,
+:root[data-theme="dark"] .um-option + .um-option { border-color: var(--line); }
+:root[data-theme="dark"] .data-table th { color: #b7c4d5; background: #202e41; }
+:root[data-theme="dark"] .data-table td,
+:root[data-theme="dark"] .data-table td small,
+:root[data-theme="dark"] .data-table tbody tr,
+:root[data-theme="dark"] .detail-list dt,
+:root[data-theme="dark"] .detail-list dd,
+:root[data-theme="dark"] .um-perm-module,
+:root[data-theme="dark"] .um-option strong,
+:root[data-theme="dark"] .future-module strong,
+:root[data-theme="dark"] .future-module small,
+:root[data-theme="dark"] .empty-state strong,
+:root[data-theme="dark"] .empty-state p,
+:root[data-theme="dark"] .list-meta,
+:root[data-theme="dark"] .list-meta strong,
+:root[data-theme="dark"] .pagination,
+:root[data-theme="dark"] .audit-history-item strong,
+:root[data-theme="dark"] .audit-history-item span,
+:root[data-theme="dark"] .audit-history-item small { color: #c3cfde; }
+:root[data-theme="dark"] .data-table td { border-top-color: #344256; }
+:root[data-theme="dark"] .data-table tbody tr:hover,
+:root[data-theme="dark"] .settings-choice:hover,
+:root[data-theme="dark"] .settings-choice[aria-pressed="true"] { background: #26364b; }
+:root[data-theme="dark"] .form-input,
+:root[data-theme="dark"] .form-select,
+:root[data-theme="dark"] .filter-search,
+:root[data-theme="dark"] .filter-search input,
+:root[data-theme="dark"] .audit-filter input,
+:root[data-theme="dark"] .audit-filter select,
+:root[data-theme="dark"] .hero-search,
+:root[data-theme="dark"] .hero-search input { border-color: #43536a; color: #e6edf7; background: #121d2b; }
+:root[data-theme="dark"] .form-input::placeholder,
+:root[data-theme="dark"] .hero-search input::placeholder { color: #8293aa; }
+:root[data-theme="dark"] .form-field,
+:root[data-theme="dark"] .audit-filter { color: #c3cfde; }
+:root[data-theme="dark"] .button-secondary,
+:root[data-theme="dark"] .button-quiet,
+:root[data-theme="dark"] .backup-row-actions .icon-button { border-color: #43536a; color: #d1dbea; background: #26364b; }
+:root[data-theme="dark"] .button-secondary:hover,
+:root[data-theme="dark"] .button-quiet:hover { background: #31445d; }
+:root[data-theme="dark"] .type-tag,
+:root[data-theme="dark"] .action-tag,
+:root[data-theme="dark"] .status-muted,
+:root[data-theme="dark"] .status-historico,
+:root[data-theme="dark"] .role-viewer { border-color: #43536a; color: #c3cfde; background: #26364b; }
+:root[data-theme="dark"] .notice-info { border-color: #344d73; color: #c4d5f4; background: #1b2c45; }
+:root[data-theme="dark"] .notice-warning { border-color: #66512e; color: #f0d6a4; background: #332b1d; }
+:root[data-theme="dark"] .alert-error { border-color: #704047; color: #ffc3c8; background: #3a242a; }
+:root[data-theme="dark"] .alert-success { border-color: #285c4a; color: #a9e7cd; background: #1b382f; }
+:root[data-theme="dark"] .status-ativo,
+:root[data-theme="dark"] .status-validado { border-color: #285c4a; color: #8de0bd; background: #1b382f; }
+:root[data-theme="dark"] .status-inativo,
+:root[data-theme="dark"] .status-descartado { border-color: #704047; color: #ffc3c8; background: #3a242a; }
+:root[data-theme="dark"] .status-pendente,
+:root[data-theme="dark"] .status-manutencao { border-color: #66512e; color: #f0d6a4; background: #332b1d; }
+:root[data-theme="dark"] .status-em_analise { border-color: #344d73; color: #c4d5f4; background: #1b2c45; }
+:root[data-theme="dark"] .avatar,
+:root[data-theme="dark"] .um-avatar { border-color: #3c5275; color: #b8cbff; background: #263a5b; }
+:root[data-theme="dark"] .um-avatar.is-inactive { border-color: #43536a; color: #b0bdce; background: #26364b; }
+:root[data-theme="dark"] .um-user-name,
+:root[data-theme="dark"] .um-stat strong { color: #e6edf7; }
+:root[data-theme="dark"] .um-user-email,
+:root[data-theme="dark"] .um-stat-label { color: #aab8ca; }
+:root[data-theme="dark"] .um-you { color: #c4d5ff; background: #263a5b; }
+:root[data-theme="dark"] .role-admin { border-color: #51477c; color: #d0c5ff; background: #302b4a; }
+:root[data-theme="dark"] .role-technician { border-color: #344d73; color: #c4d5f4; background: #1b2c45; }
+:root[data-theme="dark"] .backup-info { border-color: #52627a; color: #c3cfde; background: #26364b; }
+:root[data-theme="dark"] .backup-info::after { border-color: #52627a; color: #e6edf7; background: #0c1420; }
+:root[data-theme="dark"] .backup-config-dialog::backdrop,
+:root[data-theme="dark"] .newvoz-dialog::backdrop { background: rgba(0,0,0,.72); }
+:root[data-theme="dark"] .um-perm-na { color: #63738a; }
+:root[data-theme="dark"] .um-perm-note { border-color: var(--line); color: #aab8ca; }
