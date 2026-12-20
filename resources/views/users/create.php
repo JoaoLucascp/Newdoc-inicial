@@ -48,15 +48,13 @@ $roleClass = 'role-' . ($old['role'] ?? 'viewer');
                     <span class="field-help">O perfil aplica uma predefinição de permissões, que pode ser ajustada no próximo cartão.</span>
                 </div>
             </div>
+            <div class="user-security-divider"><h3>Senha inicial</h3><p>Defina uma senha temporária e confirme antes de criar a conta.</p></div>
+            <div class="form-grid">
+                <?php require __DIR__ . '/_password_fields.php'; ?>
+            </div>
         </section>
         <?php require __DIR__ . '/_permissions.php'; ?>
     </div>
-    <section class="panel form-section user-password-card">
-        <div class="panel-heading"><div><h2>Senha inicial</h2><p>Defina uma senha temporária e confirme antes de criar a conta.</p></div></div>
-        <div class="form-grid">
-            <?php require __DIR__ . '/_password_fields.php'; ?>
-        </div>
-    </section>
     <div class="form-actions user-editor-actions">
         <a class="button button-quiet" href="/usuarios">Cancelar</a>
         <button class="button button-primary" type="submit">Criar usuário</button>
