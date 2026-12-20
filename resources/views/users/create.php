@@ -2,7 +2,7 @@
 
 $title = 'Novo usuário';
 $active = 'settings';
-$roleLabels = \\NewDoc\\Controllers\\UserController::ROLE_LABELS;
+$roleLabels = \NewDoc\Controllers\\UserController::ROLE_LABELS;
 $passwordLabel = 'Senha temporária';
 $revealChecked = (int) $old['can_reveal_secrets'] === 1;
 $mustChangeChecked = (int) $old['must_change_password'] === 1;
@@ -25,7 +25,7 @@ $roleClass = 'role-' . ($old['role'] ?? 'viewer');
     </div>
 <?php endif; ?>
 <form class="form-layout user-editor-form" method="post" action="/usuarios" autocomplete="off" data-password-form>
-    <input type="hidden" name="_csrf" value="<?= h(\\NewDoc\\Csrf::token()) ?>">
+    <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
     <div class="user-editor-grid">
         <section class="panel form-section user-editor-card">
             <div class="panel-heading"><div><h2>Identificação e perfil</h2><p>Dados básicos e tipo de acesso.</p></div></div>
