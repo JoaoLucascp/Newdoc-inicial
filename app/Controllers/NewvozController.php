@@ -7,6 +7,7 @@ namespace NewDoc\Controllers;
 use DateTimeImmutable;
 use NewDoc\Audit;
 use NewDoc\Auth;
+use NewDoc\CredentialCipher;
 use NewDoc\Flash;
 use NewDoc\Response;
 use NewDoc\View;
@@ -40,7 +41,7 @@ final class NewvozController
         $pages = max(1, (int) ceil($total / self::PAGE_SIZE));
         $page = min(max(1, (int) ($_GET['page'] ?? 1)), $pages);
         $statement = $this->pdo->prepare(
-            'SELECT l.id, l.company_id, l.phone_number, l.extension, l.carrier, l.plan, l.minute_limit, l.due_date, l.status, l.updated_at, c.name AS company_name
+            'SELECT l.id, l.company_id, l.phone_number, l.extension, l.carrier, l.plan, l.minute_limit, l.due_date, l.status, l.channels, l.updated_at, c.name AS company_name
              FROM newvoz_lines l JOIN companies c ON c.id = l.company_id' . $where . '
              ORDER BY c.name COLLATE NOCASE, l.phone_number COLLATE NOCASE, l.id DESC
              LIMIT ' . self::PAGE_SIZE . ' OFFSET ' . (($page - 1) * self::PAGE_SIZE)
@@ -48,7 +49,7 @@ final class NewvozController
         $statement->execute($parameters);
 
         return View::render('newvoz/index', [
-            'lines' => $statement->fetchAll(),
+            'lines' => $lines,
             'query' => $query,
             'page' => $page,
             'pages' => $pages,
@@ -64,11 +65,16 @@ final class NewvozController
             return View::render('errors/404', [], 404);
         }
         $statement = $this->pdo->prepare(
-            "SELECT id, phone_number, extension, carrier, plan, minute_limit, due_date, status, notes, updated_at
-             FROM newvoz_lines WHERE company_id = :company_id
+            "SELECT * FROM newvoz_lines WHERE company_id = :company_id
              ORDER BY CASE status WHEN 'ativo' THEN 0 WHEN 'inativo' THEN 1 ELSE 2 END, phone_number COLLATE NOCASE, id DESC"
         );
         $statement->execute(['company_id' => $companyId]);
+        $lines = $statement->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($lines as &$line) {
+            $line['has_sip_password'] = !empty($line['sip_password_encrypted']);
+            unset($line['sip_password_encrypted']);
+        }
+        unset($line);
         Audit::record($this->pdo, 'consulta', 'newvoz_lines', null, null, $companyId);
 
         return View::render('newvoz/company', [
@@ -113,6 +119,9 @@ final class NewvozController
             ]);
             $id = (int) $this->pdo->lastInsertId();
             Audit::record($this->pdo, 'criacao', 'newvoz_lines', $id, 'record', $companyId);
+            if ($data['sip_password_encrypted'] !== null) {
+                Audit::record($this->pdo, 'criacao', 'newvoz_lines', $id, 'sip_password', $companyId, true);
+            }
             $this->pdo->commit();
         } catch (\Throwable $exception) {
             if ($this->pdo->inTransaction()) {
@@ -134,7 +143,7 @@ final class NewvozController
         if ($existing === null) {
             return View::render('errors/404', [], 404);
         }
-        [$data, $errors] = $this->validatedInput();
+        [$data, $errors] = $this->validatedInput($existing);
         if ($errors !== []) {
             Flash::error('Corrija os campos destacados e tente novamente.');
             return Response::redirect('/empresas/' . $existing['company_id'] . '/newvoz');
@@ -145,6 +154,10 @@ final class NewvozController
             $statement = $this->pdo->prepare(
                 'UPDATE newvoz_lines SET phone_number = :phone_number, extension = :extension, carrier = :carrier, plan = :plan,
                  minute_limit = :minute_limit, due_date = :due_date, status = :status, notes = :notes,
+                 channels = :channels, portability_scheduled_at = :portability_scheduled_at,
+                 trunk_number = :trunk_number, sip_server = :sip_server, sip_port = :sip_port,
+                 sip_login = :sip_login, sip_password_encrypted = :sip_password_encrypted,
+                 primary_codec = :primary_codec, secondary_codec = :secondary_codec, ported_numbers = :ported_numbers,
                  updated_at = :updated_at, updated_by = :updated_by WHERE id = :id'
             );
             $statement->execute($data + [
@@ -154,7 +167,8 @@ final class NewvozController
             ]);
             foreach ($data as $field => $value) {
                 if (($existing[$field] ?? null) !== $value) {
-                    Audit::record($this->pdo, 'alteracao', 'newvoz_lines', $id, $field, (int) $existing['company_id']);
+                    $sensitive = $field === 'sip_password_encrypted';
+                    Audit::record($this->pdo, 'alteracao', 'newvoz_lines', $id, $sensitive ? 'sip_password' : $field, (int) $existing['company_id'], $sensitive);
                 }
             }
             $this->pdo->commit();
@@ -215,7 +229,7 @@ final class NewvozController
     }
 
     /** @return array{0: array<string, mixed>, 1: array<string, string>} */
-    private function validatedInput(): array
+    private function validatedInput(?array $existing = null): array
     {
         $errors = [];
         $data = [];
@@ -226,7 +240,9 @@ final class NewvozController
         }
         $data['phone_number'] = $phone;
 
-        foreach (['extension' => 40, 'carrier' => 120, 'plan' => 160, 'notes' => 2000] as $field => $max) {
+        foreach (['extension' => 40, 'carrier' => 120, 'plan' => 160, 'notes' => 2000,
+            'trunk_number' => 40, 'sip_server' => 255, 'sip_login' => 160,
+            'primary_codec' => 80, 'secondary_codec' => 80, 'ported_numbers' => 10000] as $field => $max) {
             $raw = $_POST[$field] ?? '';
             if (!is_string($raw)) {
                 $errors[$field] = 'Informe um valor válido.';
@@ -246,16 +262,43 @@ final class NewvozController
         }
         $data['minute_limit'] = $minuteLimit === false ? null : $minuteLimit;
 
+        $channelsInput = $_POST['channels'] ?? '';
+        $channels = $channelsInput === '' ? null : filter_var($channelsInput, FILTER_VALIDATE_INT);
+        if ($channelsInput !== '' && ($channels === false || $channels < 0 || $channels > PHP_INT_MAX)) {
+            $errors['channels'] = 'Informe um número inteiro não negativo dentro do limite do sistema.';
+        }
+        $data['channels'] = $channels === false ? null : $channels;
+
+        $portInput = $_POST['sip_port'] ?? '';
+        $port = $portInput === '' ? null : filter_var($portInput, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 65535]]);
+        if ($portInput !== '' && $port === false) {
+            $errors['sip_port'] = 'Informe uma porta entre 1 e 65.535.';
+        }
+        $data['sip_port'] = $port === false ? null : $port;
+
         $dueInput = $_POST['due_date'] ?? '';
         $dueDate = null;
         if ($dueInput !== '') {
-            $dueDate = DateTimeImmutable::createFromFormat('!Y-m-d', $dueInput);
+            $dueDate = is_string($dueInput) ? DateTimeImmutable::createFromFormat('!Y-m-d', $dueInput) : false;
             if ($dueDate === false) {
                 $errors['due_date'] = 'Informe uma data válida no formato AAAA-MM-DD.';
                 $dueDate = null;
             }
         }
         $data['due_date'] = $dueDate === null ? null : $dueDate->format('Y-m-d');
+
+        $portabilityInput = $_POST['portability_scheduled_at'] ?? '';
+        $portability = null;
+        if ($portabilityInput !== '') {
+            $portability = is_string($portabilityInput)
+                ? DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $portabilityInput)
+                : false;
+            if ($portability === false) {
+                $errors['portability_scheduled_at'] = 'Informe uma data e hora válidas.';
+                $portability = null;
+            }
+        }
+        $data['portability_scheduled_at'] = $portability?->format('Y-m-d H:i:s');
 
         $statusInput = $_POST['status'] ?? 'ativo';
         $status = is_string($statusInput) ? $statusInput : '';
@@ -264,6 +307,30 @@ final class NewvozController
             $status = 'ativo';
         }
         $data['status'] = $status;
+
+        $rawPassword = $_POST['sip_password'] ?? '';
+        if (!is_string($rawPassword)) {
+            $errors['sip_password'] = 'Informe uma senha SIP válida.';
+            $rawPassword = '';
+        }
+        $rawPassword = $rawPassword === '' ? '' : $rawPassword;
+        $storedPassword = $existing['sip_password_encrypted'] ?? null;
+        $data['sip_password_encrypted'] = $storedPassword;
+        if ($rawPassword !== '') {
+            if (strlen($rawPassword) > 4096) {
+                $errors['sip_password'] = 'A senha excede o limite permitido.';
+            } else {
+                try {
+                    CredentialCipher::assertAvailable();
+                    $data['sip_password_encrypted'] = CredentialCipher::encrypt($rawPassword);
+                } catch (\\RuntimeException) {
+                    $errors['sip_password'] = 'A criptografia não está configurada. Configure CREDENTIALS_KEY antes de salvar credenciais SIP.';
+                }
+            }
+        }
+        if ($rawPassword !== '' && function_exists('sodium_memzero')) {
+            sodium_memzero($rawPassword);
+        }
 
         return [$data, $errors];
     }
