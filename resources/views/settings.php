@@ -34,6 +34,20 @@ $active = 'settings';
 <?php endif; ?>
 <section class="panel">
     <div class="panel-heading">
+        <div><h2>Tema da interface</h2><p>Escolha a aparência usada em todas as páginas deste navegador.</p></div>
+    </div>
+    <div class="settings-choice-grid" role="group" aria-label="Tema da interface">
+        <button class="settings-choice" type="button" data-theme-choice="light" aria-pressed="false">
+            <strong>Claro</strong><span>Superfícies claras e contraste tradicional.</span>
+        </button>
+        <button class="settings-choice" type="button" data-theme-choice="dark" aria-pressed="false">
+            <strong>Escuro</strong><span>Superfícies escuras para ambientes com pouca luz.</span>
+        </button>
+    </div>
+</section>
+
+<section class="panel">
+    <div class="panel-heading">
         <div><h2>Barra lateral</h2><p>Escolha como deseja recolher e expandir o menu.</p></div>
     </div>
     <div class="settings-choice-grid" role="group" aria-label="Modo da barra lateral">
