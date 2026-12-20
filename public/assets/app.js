@@ -414,7 +414,10 @@ const writeSidebarPreference = (key, value) => {
     };
     const persistTheme = (theme) => {
         const selected = applyTheme(theme);
-        try { localStorage.setItem(key, selected); } catch (error) {
+        try {
+            localStorage.setItem(key, selected);
+            ['NewDOC-theme', 'newdoc_theme', 'newdocTheme', 'theme'].forEach((oldKey) => localStorage.removeItem(oldKey));
+        } catch (error) {
             console.warn('Não foi possível salvar o tema no armazenamento local.', error);
         }
         setCookie(selected);
