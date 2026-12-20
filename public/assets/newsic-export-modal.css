@@ -14,3 +14,13 @@ body.newsic-export-modal-open{overflow:hidden}
 .newsic-export-dialog .checkbox-label{align-items:flex-start;line-height:1.6}
 .newsic-export-dialog button:disabled{opacity:.6;cursor:wait}
 @media(max-width:600px){.newsic-export-dialog-heading{padding:16px}.newsic-export-dialog-heading h2{font-size:17px}.newsic-export-dialog-content{padding:16px}.newsic-export-dialog .form-actions{flex-wrap:wrap}}
+
+
+:root[data-theme="dark"] .newsic-export-dialog {
+    border-color: #3a4b62; color: #e6edf7; background: #1b2738;
+}
+:root[data-theme="dark"] .newsic-export-dialog-heading {
+    border-color: #3a4b62; background: #202e41;
+}
+:root[data-theme="dark"] .newsic-export-dialog-heading h2 { color: #e6edf7; }
+:root[data-theme="dark"] .newsic-export-dialog-status { color: #c3cfde; }
