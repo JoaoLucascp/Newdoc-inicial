@@ -79,7 +79,7 @@ final class NewvozController
 
         return View::render('newvoz/company', [
             'company' => $company,
-            'lines' => $statement->fetchAll(),
+            'lines' => $lines,
             'canView' => Auth::can('newvoz', 'view'),
             'canAdd' => Auth::can('newvoz', 'add'),
             'canEdit' => Auth::can('newvoz', 'edit'),
