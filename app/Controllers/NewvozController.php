@@ -292,7 +292,7 @@ final class NewvozController
         $portability = null;
         if ($portabilityInput !== '') {
             $portability = is_string($portabilityInput)
-                ? DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $portabilityInput)
+                ? DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $portabilityInput)
                 : false;
             $dateErrors = DateTimeImmutable::getLastErrors();
             if ($portability === false || (is_array($dateErrors) && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))) {
@@ -325,7 +325,7 @@ final class NewvozController
                 try {
                     CredentialCipher::assertAvailable();
                     $data['sip_password_encrypted'] = CredentialCipher::encrypt($rawPassword);
-                } catch (\\RuntimeException) {
+                } catch (\RuntimeException) {
                     $errors['sip_password'] = 'A criptografia não está configurada. Configure CREDENTIALS_KEY antes de salvar credenciais SIP.';
                 }
             }
