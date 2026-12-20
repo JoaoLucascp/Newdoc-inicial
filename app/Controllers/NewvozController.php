@@ -280,7 +280,8 @@ final class NewvozController
         $dueDate = null;
         if ($dueInput !== '') {
             $dueDate = is_string($dueInput) ? DateTimeImmutable::createFromFormat('!Y-m-d', $dueInput) : false;
-            if ($dueDate === false) {
+            $dateErrors = DateTimeImmutable::getLastErrors();
+            if ($dueDate === false || (is_array($dateErrors) && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))) {
                 $errors['due_date'] = 'Informe uma data válida no formato AAAA-MM-DD.';
                 $dueDate = null;
             }
@@ -293,7 +294,8 @@ final class NewvozController
             $portability = is_string($portabilityInput)
                 ? DateTimeImmutable::createFromFormat('!Y-m-d\\TH:i', $portabilityInput)
                 : false;
-            if ($portability === false) {
+            $dateErrors = DateTimeImmutable::getLastErrors();
+            if ($portability === false || (is_array($dateErrors) && ($dateErrors['warning_count'] > 0 || $dateErrors['error_count'] > 0))) {
                 $errors['portability_scheduled_at'] = 'Informe uma data e hora válidas.';
                 $portability = null;
             }
