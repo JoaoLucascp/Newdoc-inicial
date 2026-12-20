@@ -404,7 +404,7 @@ const writeSidebarPreference = (key, value) => {
             if (toggle instanceof HTMLInputElement) toggle.checked = theme === 'dark';
         });
         document.querySelectorAll('[data-theme-icon]').forEach((icon) => {
-            icon.hidden = icon.dataset.themeIcon !== (theme === 'dark' ? 'sun' : 'moon');
+            icon.hidden = icon.dataset.themeIcon !== (theme === 'dark' ? 'moon' : 'sun');
         });
     };
     const applyTheme = (theme) => {
