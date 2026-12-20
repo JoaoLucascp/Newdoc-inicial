@@ -38,10 +38,10 @@ $active = 'settings';
     </div>
     <div class="settings-choice-grid" role="group" aria-label="Tema da interface">
         <button class="settings-choice" type="button" data-theme-choice="light" aria-pressed="false">
-            <strong>Claro</strong><span>Superfícies claras e contraste tradicional.</span>
+            <strong><svg data-theme-icon="sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg> Claro</strong><span>Superfícies claras e contraste tradicional.</span>
         </button>
         <button class="settings-choice" type="button" data-theme-choice="dark" aria-pressed="false">
-            <strong>Escuro</strong><span>Superfícies escuras para ambientes com pouca luz.</span>
+            <strong><svg data-theme-icon="moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 8.5 8.5 0 1 0 20.5 14.5Z"/></svg> Escuro</strong><span>Superfícies escuras para ambientes com pouca luz.</span>
         </button>
     </div>
 </section>
