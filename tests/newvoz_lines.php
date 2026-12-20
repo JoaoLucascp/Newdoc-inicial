@@ -122,6 +122,7 @@ try {
     Audit::record($pdo, 'criacao', 'newvoz_lines', $lineId, 'record', $companyId);
     Audit::record($pdo, 'alteracao', 'newvoz_lines', $lineId, 'phone_number', $companyId);
     Audit::record($pdo, 'exclusao', 'newvoz_lines', $lineId, 'record', $companyId);
+    Audit::record($pdo, 'alteracao', 'newvoz_lines', $lineId, 'sip_password', $companyId, true);
 
     $auditRead = $pdo->prepare(
         "SELECT action, table_name, record_id, field_name, old_value, new_value, sensitive_field
@@ -129,13 +130,15 @@ try {
     );
     $auditRead->execute();
     $auditRows = $auditRead->fetchAll(PDO::FETCH_ASSOC);
-    expect(count($auditRows) === 3, 'Devem existir 3 registros de auditoria para newvoz_lines.');
+    expect(count($auditRows) === 4, 'Devem existir 4 registros de auditoria para newvoz_lines.');
     expect($auditRows[0]['action'] === 'criacao', 'O primeiro registro deve ser criacao.');
     expect($auditRows[1]['action'] === 'alteracao' && $auditRows[1]['field_name'] === 'phone_number', 'O segundo registro deve ser alteracao de phone_number.');
     expect($auditRows[2]['action'] === 'exclusao', 'O terceiro registro deve ser exclusao.');
-    foreach ($auditRows as $row) {
-        expect((int) $row['sensitive_field'] === 0, 'Campos de Newvoz não são sensíveis.');
+    foreach (array_slice($auditRows, 0, 3) as $row) {
+        expect((int) $row['sensitive_field'] === 0, 'Campos comuns de Newvoz não são sensíveis.');
     }
+    expect($auditRows[3]['field_name'] === 'sip_password' && (int) $auditRows[3]['sensitive_field'] === 1, 'A senha SIP deve ser auditada sem valores e marcada como sensível.');
+    expect($auditRows[3]['old_value'] === null && $auditRows[3]['new_value'] === null, 'A auditoria SIP não pode armazenar valores da senha.');
 
     $delete = $pdo->prepare('DELETE FROM newvoz_lines WHERE id = :id');
     $delete->execute(['id' => $lineId]);
