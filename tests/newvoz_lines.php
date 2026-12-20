@@ -29,6 +29,7 @@ try {
     $pdo = Database::connection();
     $migrations = NewDoc\MigrationRunner::migrate($pdo);
     expect(in_array('009_newvoz_lines.sql', $migrations, true), 'A migration 009_newvoz_lines.sql deveria ser aplicada.');
+    expect(in_array('018_newvoz_sip_fields.sql', $migrations, true), 'A migration 018_newvoz_sip_fields.sql deveria ser aplicada.');
 
     $now = date('Y-m-d H:i:s');
     $companyInsert = $pdo->prepare(
@@ -56,6 +57,25 @@ try {
     ]);
     $lineId = (int) $pdo->lastInsertId();
     expect($lineId > 0, 'A linha Newvoz deveria ser criada.');
+    $extraFields = $pdo->prepare('SELECT channels, sip_password_encrypted FROM newvoz_lines WHERE id = :id');
+    $extraFields->execute(['id' => $lineId]);
+    $extraValues = $extraFields->fetch(PDO::FETCH_ASSOC);
+    expect($extraValues['channels'] === null, 'O campo Canais deve iniciar vazio, sem valor padrão.');
+    expect($extraValues['sip_password_encrypted'] === null, 'A senha SIP deve iniciar vazia.');
+    $largeChannels = $pdo->prepare('UPDATE newvoz_lines SET channels = :channels WHERE id = :id');
+    $largeChannels->execute(['channels' => PHP_INT_MAX, 'id' => $lineId]);
+    $largeChannelsRead = $pdo->prepare('SELECT channels FROM newvoz_lines WHERE id = :id');
+    $largeChannelsRead->execute(['id' => $lineId]);
+    expect((int) $largeChannelsRead->fetchColumn() === PHP_INT_MAX, 'Canais deve aceitar o maior inteiro suportado pelo PHP e SQLite.');
+    $sipSecret = 'Senha SIP de teste @2026';
+    $encryptedSip = \\NewDoc\\CredentialCipher::encrypt($sipSecret);
+    $saveSip = $pdo->prepare('UPDATE newvoz_lines SET sip_password_encrypted = :secret WHERE id = :id');
+    $saveSip->execute(['secret' => $encryptedSip, 'id' => $lineId]);
+    $readSip = $pdo->prepare('SELECT sip_password_encrypted FROM newvoz_lines WHERE id = :id');
+    $readSip->execute(['id' => $lineId]);
+    $storedSip = $readSip->fetchColumn();
+    expect(is_string($storedSip) && $storedSip !== $sipSecret, 'A senha SIP nunca pode ser armazenada em texto puro.');
+    expect(\\NewDoc\\CredentialCipher::decrypt($storedSip) === $sipSecret, 'A senha SIP deve ser recuperável pela chave criptográfica.');
 
     $emptyPhoneRejected = false;
     try {
@@ -123,6 +143,11 @@ try {
     $count->execute(['id' => $lineId]);
     expect((int) $count->fetchColumn() === 0, 'A linha deveria ser excluída.');
 
+    $view = file_get_contents(dirname(__DIR__) . '/resources/views/newvoz/company.php');
+    expect(is_string($view) && str_contains($view, 'data-newvoz-dialog="create"'), 'A criação Newvoz deve usar modal na própria página.');
+    expect(str_contains($view, 'data-newvoz-open="edit-'), 'A edição Newvoz deve abrir modal por linha.');
+    expect(str_contains($view, 'data-tooltip="Somente o número telefônico é obrigatório.'), 'A regra de obrigatoriedade deve estar no tooltip informativo.');
+    expect(str_contains($view, 'name="channels" type="number"') && !str_contains($view, 'name="number_of_channels"'), 'Deve existir apenas o campo Canais.');
     $pdo = null;
     Database::resetConnection();
     fwrite(STDOUT, "OK: migration 009, CRUD Newvoz, validação, permissões granulares e auditoria sem valores sensíveis.\n");
