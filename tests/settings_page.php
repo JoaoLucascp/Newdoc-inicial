@@ -63,6 +63,9 @@ try {
     $_POST = ['_csrf' => 'csrf-invalido', 'theme' => 'light'];
     $invalidCsrf = $app->handle();
     $assert($invalidCsrf->status === 419 && str_contains($invalidCsrf->body, 'csrf_invalid'), 'endpoint rejeita CSRF inválido com JSON');
+    $_POST = ['_csrf' => $csrf, 'theme' => 'blue'];
+    $invalidTheme = $app->handle();
+    $assert($invalidTheme->status === 422 && str_contains($invalidTheme->body, 'invalid_theme'), 'endpoint rejeita tema fora da lista permitida');
     $_SERVER['REQUEST_METHOD'] = 'GET';
     $_SERVER['REQUEST_URI'] = '/configuracoes';
     $_POST = [];
