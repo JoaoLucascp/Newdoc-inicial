@@ -711,3 +711,44 @@ a.table-primary-link:hover { color: var(--blue); }
 :root[data-theme="dark"] .newvoz-dialog::backdrop { background: rgba(0,0,0,.72); }
 :root[data-theme="dark"] .um-perm-na { color: #63738a; }
 :root[data-theme="dark"] .um-perm-note { border-color: var(--line); color: #aab8ca; }
+
+
+/* Editor de usuários */
+.user-editor-banner {
+    display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding: 20px 22px;
+    border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow-soft);
+}
+.user-editor-avatar {
+    display: grid; width: 58px; height: 58px; flex: 0 0 58px; place-items: center;
+    border: 1px solid #dce6fc; border-radius: 16px; color: #315fd5; background: #edf2ff;
+    font-size: 22px; font-weight: 800;
+}
+.user-editor-heading { min-width: 0; }
+.user-editor-heading h1 { margin: 3px 0 3px; color: var(--ink); font: 800 22px/1.2 "Segoe UI", sans-serif; }
+.user-editor-heading p { margin: 0; color: var(--muted); font-size: 12px; }
+.user-editor-banner > .status-badge,
+.user-editor-banner-actions { margin-left: auto; }
+.user-editor-banner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.user-editor-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; gap: 16px; }
+.user-editor-card { min-width: 0; margin: 0; }
+.user-editor-card .form-grid { grid-template-columns: 1fr; }
+.user-editor-card .panel-heading { align-items: flex-start; }
+.user-security-divider { margin: 0 20px; padding-top: 15px; border-top: 1px solid var(--line); }
+.user-security-divider h3 { margin: 0; color: var(--ink); font-size: 12px; }
+.user-security-divider p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+.user-password-card { margin: 0; }
+.user-editor-actions { justify-content: flex-end; padding: 4px 0 16px; }
+@media (max-width: 900px) {
+    .user-editor-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+    .user-editor-banner { align-items: flex-start; flex-wrap: wrap; padding: 16px; }
+    .user-editor-banner > .status-badge,
+    .user-editor-banner-actions { margin-left: 0; }
+    .user-editor-banner-actions { width: 100%; justify-content: space-between; }
+}
+:root[data-theme="dark"] .user-editor-banner { border-color: var(--line); background: var(--surface); }
+:root[data-theme="dark"] .user-editor-avatar { border-color: #3c5275; color: #c4d5ff; background: #263a5b; }
+:root[data-theme="dark"] .user-security-divider { border-color: var(--line); }
+:root[data-theme="dark"] .user-security-divider h3 { color: var(--ink); }
+:root[data-theme="dark"] .user-security-divider p { color: var(--muted); }
