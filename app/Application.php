@@ -34,6 +34,12 @@ final class Application
         if (str_starts_with($path, '/api/helper/')) {
             return (new HelperApiController($this->pdo))->handle($method, $path);
         }
+        if ($method === 'POST' && $path === '/preferencias/tema' && !Csrf::verify($_POST['_csrf'] ?? null)) {
+            return new Response(419, json_encode(['ok' => false, 'error' => 'csrf_invalid'], JSON_THROW_ON_ERROR), [
+                'Content-Type' => 'application/json; charset=UTF-8',
+                'Cache-Control' => 'no-store',
+            ]);
+        }
         if ($method === 'POST' && !Csrf::verify($_POST['_csrf'] ?? null)) {
             return View::render('errors/419', [], 419);
         }
@@ -62,6 +68,23 @@ final class Application
         }
         if (Auth::mustChangePassword() && !in_array($path, ['/senha', '/logout'], true)) {
             return Response::redirect('/senha');
+        }
+        if ($path === '/preferencias/tema' && $method === 'POST') {
+            $theme = strtolower(trim((string) ($_POST['theme'] ?? '')));
+            if (!in_array($theme, ['light', 'dark'], true)) {
+                return new Response(422, json_encode(['ok' => false, 'error' => 'invalid_theme'], JSON_THROW_ON_ERROR), [
+                    'Content-Type' => 'application/json; charset=UTF-8',
+                    'Cache-Control' => 'no-store',
+                ]);
+            }
+            if (!isset($_SESSION['preferences']) || !is_array($_SESSION['preferences'])) {
+                $_SESSION['preferences'] = [];
+            }
+            $_SESSION['preferences']['theme'] = $theme;
+            return new Response(200, json_encode(['ok' => true, 'theme' => $theme], JSON_THROW_ON_ERROR), [
+                'Content-Type' => 'application/json; charset=UTF-8',
+                'Cache-Control' => 'no-store',
+            ]);
         }
         if ($path === '/senha' && in_array($method, ['GET', 'POST'], true)) {
             $account = new \NewDoc\Controllers\AccountController($this->pdo);
