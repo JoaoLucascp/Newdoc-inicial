@@ -46,14 +46,12 @@ $icons = [
             try { return match ? valid(decodeURIComponent(match[1])) : null; } catch (e) { return null; }
         };
         try {
-            var stored = valid(localStorage.getItem('newdoc-theme'));
-            if (!stored) {
-                ['NewDOC-theme', 'newdoc_theme', 'newdocTheme', 'theme'].some(function (key) {
-                    stored = valid(localStorage.getItem(key));
-                    return !!stored;
-                });
-            }
-            root.dataset.theme = stored || readCookie() || valid(root.dataset.theme) || 'light';
+            var candidates = [valid(localStorage.getItem('newdoc-theme'))];
+            ['NewDOC-theme', 'newdoc_theme', 'newdocTheme', 'theme'].forEach(function (key) {
+                candidates.push(valid(localStorage.getItem(key)));
+            });
+            candidates.push(readCookie(), valid(root.dataset.theme));
+            root.dataset.theme = candidates.indexOf('dark') !== -1 ? 'dark' : (candidates.find(Boolean) || 'light');
         } catch (e) {
             root.dataset.theme = readCookie() || valid(root.dataset.theme) || 'light';
         }
