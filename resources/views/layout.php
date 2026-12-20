@@ -28,7 +28,7 @@ $icons = [
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f7fb">
+    <meta name="theme-color" content="#f5f7fb">\n    <script>try{var t=localStorage.getItem("newdoc-theme");document.documentElement.dataset.theme=t==="dark"?"dark":"light";}catch(e){document.documentElement.dataset.theme="light";}</script>
     <title><?= h($title) ?> | NewDOC</title>
     <link rel="stylesheet" href="/assets/app.css?v=<?= h((string) $appCssVersion) ?>">
     <script src="/assets/app.js" defer></script>
