@@ -106,9 +106,9 @@ final class NewvozController
         try {
             $statement = $this->pdo->prepare(
                 'INSERT INTO newvoz_lines
-                    (company_id, phone_number, extension, carrier, plan, minute_limit, due_date, status, notes, created_at, updated_at, created_by, updated_by)
+                    (company_id, phone_number, extension, carrier, plan, minute_limit, due_date, status, notes, channels, portability_scheduled_at, trunk_number, sip_server, sip_port, sip_login, sip_password_encrypted, primary_codec, secondary_codec, ported_numbers, created_at, updated_at, created_by, updated_by)
                  VALUES
-                    (:company_id, :phone_number, :extension, :carrier, :plan, :minute_limit, :due_date, :status, :notes, :created_at, :updated_at, :created_by, :updated_by)'
+                 (:company_id, :phone_number, :extension, :carrier, :plan, :minute_limit, :due_date, :status, :notes, :channels, :portability_scheduled_at, :trunk_number, :sip_server, :sip_port, :sip_login, :sip_password_encrypted, :primary_codec, :secondary_codec, :ported_numbers, :created_at, :updated_at, :created_by, :updated_by)'
             );
             $statement->execute($data + [
                 'company_id' => $companyId,
