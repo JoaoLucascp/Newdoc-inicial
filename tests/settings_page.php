@@ -5,6 +5,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/bootstrap.php';
 
 use NewDoc\Application;
+use NewDoc\Csrf;
 use NewDoc\MigrationRunner;
 
 $assert = static function (bool $condition, string $label): void {
@@ -32,7 +33,7 @@ try {
     $assert(str_contains($response->body, '<html lang="pt-BR" data-theme="light">'), 'tema inicial padrão claro renderizado no HTML');
     $assert(str_contains($response->body, 'name="csrf-token"'), 'token CSRF disponibilizado ao JavaScript');
 
-    $csrf = NewDoc\\Csrf::token();
+    $csrf = Csrf::token();
     $_SERVER['REQUEST_METHOD'] = 'POST';
     $_SERVER['REQUEST_URI'] = '/preferencias/tema';
     $_POST = ['_csrf' => $csrf, 'theme' => 'dark'];
