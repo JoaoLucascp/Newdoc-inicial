@@ -2,7 +2,7 @@
 
 $title = 'Editar usuário';
 $active = 'settings';
-$roleLabels = \\NewDoc\\Controllers\\UserController::ROLE_LABELS;
+$roleLabels = \NewDoc\Controllers\\UserController::ROLE_LABELS;
 $revealChecked = (int) $user['can_reveal_secrets'] === 1;
 $mustChangeChecked = (int) $user['must_change_password'] === 1;
 $initial = strtoupper(substr(trim((string) ($user['name'] ?? 'U')) ?: 'U', 0, 1));
@@ -32,7 +32,7 @@ $roleClass = 'role-' . ($user['role'] ?? 'viewer');
     </div>
 <?php endif; ?>
 <form class="form-layout user-editor-form" method="post" action="/usuarios/<?= h($user['id']) ?>" autocomplete="off">
-    <input type="hidden" name="_csrf" value="<?= h(\\NewDoc\\Csrf::token()) ?>">
+    <input type="hidden" name="_csrf" value="<?= h(\NewDoc\Csrf::token()) ?>">
     <div class="user-editor-grid">
         <section class="panel form-section user-editor-card">
             <div class="panel-heading"><div><h2>Dados e perfil</h2><p>Identificação, tipo de acesso e situação.</p></div></div>
