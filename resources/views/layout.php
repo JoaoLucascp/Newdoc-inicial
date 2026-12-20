@@ -9,6 +9,9 @@ if (in_array($active, ['newsic', 'newbot', 'newvoz', 'documents'], true)) {
     $active = 'companies';
 }
 $user = Auth::user();
+$sessionTheme = strtolower(trim((string) ($_SESSION['preferences']['theme'] ?? '')));
+$cookieTheme = strtolower(trim((string) ($_COOKIE['newdoc-theme'] ?? '')));
+$resolvedTheme = in_array($sessionTheme, ['light', 'dark'], true) ? $sessionTheme : (in_array($cookieTheme, ['light', 'dark'], true) ? $cookieTheme : 'light');
 $appCssVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/app.css');
 $navItems = [
     ['label' => 'Visão geral', 'href' => '/', 'icon' => 'grid', 'key' => 'dashboard'],
@@ -24,11 +27,38 @@ $icons = [
 ];
 ?>
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="<?= h($resolvedTheme) ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f5f7fb">\n    <script>try{var t=localStorage.getItem("newdoc-theme");document.documentElement.dataset.theme=t==="dark"?"dark":"light";}catch(e){document.documentElement.dataset.theme="light";}</script>
+    <meta name="theme-color" content="#f5f7fb">
+    <meta name="csrf-token" content="<?= h(Csrf::token()) ?>">
+    <script>
+    (function () {
+        var root = document.documentElement;
+        var valid = function (value) {
+            if (typeof value !== 'string') return null;
+            value = value.trim().toLowerCase();
+            return value === 'dark' || value === 'light' ? value : null;
+        };
+        var readCookie = function () {
+            var match = document.cookie.match(/(?:^|;\\s*)newdoc-theme=([^;]*)/);
+            try { return match ? valid(decodeURIComponent(match[1])) : null; } catch (e) { return null; }
+        };
+        try {
+            var stored = valid(localStorage.getItem('newdoc-theme'));
+            if (!stored) {
+                ['NewDOC-theme', 'newdoc_theme', 'newdocTheme', 'theme'].some(function (key) {
+                    stored = valid(localStorage.getItem(key));
+                    return !!stored;
+                });
+            }
+            root.dataset.theme = stored || readCookie() || valid(root.dataset.theme) || 'light';
+        } catch (e) {
+            root.dataset.theme = readCookie() || valid(root.dataset.theme) || 'light';
+        }
+    })();
+    </script>
     <title><?= h($title) ?> | NewDOC</title>
     <link rel="stylesheet" href="/assets/app.css?v=<?= h((string) $appCssVersion) ?>">
     <script src="/assets/app.js" defer></script>
