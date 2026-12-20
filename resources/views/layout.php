@@ -53,7 +53,11 @@ $icons = [
             candidates.push(readCookie(), valid(root.dataset.theme));
             root.dataset.theme = candidates.indexOf('dark') !== -1 ? 'dark' : (candidates.find(Boolean) || 'light');
         } catch (e) {
-            root.dataset.theme = readCookie() || valid(root.dataset.theme) || 'light';
+            var cookieFallback = readCookie();
+            var htmlFallback = valid(root.dataset.theme);
+            root.dataset.theme = cookieFallback === 'dark' || htmlFallback === 'dark'
+                ? 'dark'
+                : (cookieFallback || htmlFallback || 'light');
         }
     })();
     </script>
