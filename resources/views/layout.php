@@ -42,7 +42,7 @@ $icons = [
             return value === 'dark' || value === 'light' ? value : null;
         };
         var readCookie = function () {
-            var match = document.cookie.match(/(?:^|;\\s*)newdoc-theme=([^;]*)/);
+            var match = document.cookie.match(/(?:^|;\s*)newdoc-theme=([^;]*)/);
             try { return match ? valid(decodeURIComponent(match[1])) : null; } catch (e) { return null; }
         };
         try {
