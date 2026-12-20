@@ -381,3 +381,58 @@ const writeSidebarPreference = (key, value) => {
         }
     });
 })();
+
+
+(() => {
+    const key = 'newdoc-theme';
+    const applyTheme = (theme) => {
+        const selected = theme === 'dark' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = selected;
+        document.querySelectorAll('[data-theme-choice]').forEach((button) => {
+            button.setAttribute('aria-pressed', String(button.dataset.themeChoice === selected));
+        });
+    };
+    document.querySelectorAll('[data-theme-choice]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const theme = button.dataset.themeChoice === 'dark' ? 'dark' : 'light';
+            try { localStorage.setItem(key, theme); } catch (error) {
+                console.warn('Não foi possível salvar o tema selecionado.', error);
+            }
+            applyTheme(theme);
+        });
+    });
+    applyTheme(document.documentElement.dataset.theme || 'light');
+})();
+
+(() => {
+    const dialogs = document.querySelectorAll('[data-newvoz-dialog]');
+    if (dialogs.length === 0 || typeof HTMLDialogElement === 'undefined') return;
+    const openers = document.querySelectorAll('[data-newvoz-open]');
+    let activeTrigger = null;
+    const closeDialog = (dialog) => {
+        if (dialog.open) dialog.close();
+        activeTrigger?.focus();
+        activeTrigger = null;
+    };
+    openers.forEach((button) => {
+        button.addEventListener('click', () => {
+            const dialog = Array.from(dialogs).find((item) => item.dataset.newvozDialog === button.dataset.newvozOpen);
+            if (!dialog || typeof dialog.showModal !== 'function') return;
+            activeTrigger = button;
+            dialog.showModal();
+            dialog.querySelector('input:not([type="hidden"]), select, textarea')?.focus();
+        });
+    });
+    dialogs.forEach((dialog) => {
+        dialog.querySelectorAll('[data-newvoz-close]').forEach((button) => {
+            button.addEventListener('click', () => closeDialog(dialog));
+        });
+        dialog.addEventListener('click', (event) => {
+            if (event.target === dialog) closeDialog(dialog);
+        });
+        dialog.addEventListener('close', () => {
+            if (activeTrigger && document.contains(activeTrigger)) activeTrigger.focus();
+            activeTrigger = null;
+        });
+    });
+})();
