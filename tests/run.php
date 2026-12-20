@@ -418,6 +418,7 @@ try {
         'helper_launch.php',
         'helper_popup.php',
         'production_readiness.php',
+        'login_preservation.php',
     ];
 
     foreach ($suites as $suite) {

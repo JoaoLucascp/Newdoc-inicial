@@ -42,11 +42,11 @@ final class NewbotController
             'label' => 'Administradores',
             'summary_field' => 'login',
             'fields' => [
-                'login' => ['label' => 'Login', 'type' => 'text', 'max' => 160],
+                'login' => ['label' => 'Login', 'type' => 'text', 'max' => 160, 'preserve' => true],
                 'name' => ['label' => 'Nome', 'type' => 'text', 'max' => 160],
                 'email' => ['label' => 'E-mail', 'type' => 'email', 'max' => 254],
                 'password' => ['label' => 'Senha', 'type' => 'secret', 'column' => 'password_encrypted'],
-                'supervisor_login' => ['label' => 'Login do supervisor', 'type' => 'text', 'max' => 160],
+                'supervisor_login' => ['label' => 'Login do supervisor', 'type' => 'text', 'max' => 160, 'preserve' => true],
                 'supervisor_email' => ['label' => 'E-mail do supervisor', 'type' => 'email', 'max' => 254],
                 'notes' => ['label' => 'Observações', 'type' => 'textarea', 'max' => 2000],
             ],
@@ -84,7 +84,7 @@ final class NewbotController
             'summary_field' => 'name',
             'fields' => [
                 'name' => ['label' => 'Nome da integração', 'type' => 'text', 'required' => true, 'max' => 160],
-                'username' => ['label' => 'Usuário ou login', 'type' => 'text', 'max' => 160],
+                'username' => ['label' => 'Usuário ou login', 'type' => 'text', 'max' => 160, 'preserve' => true],
                 'email' => ['label' => 'E-mail', 'type' => 'email', 'max' => 254],
                 'password' => ['label' => 'Senha', 'type' => 'secret', 'column' => 'password_encrypted'],
                 'link' => ['label' => 'Link', 'type' => 'text', 'max' => 500],
@@ -99,7 +99,7 @@ final class NewbotController
             'summary_field' => 'name',
             'fields' => [
                 'name' => ['label' => 'Nome', 'type' => 'text', 'max' => 160],
-                'username' => ['label' => 'Usuário', 'type' => 'text', 'max' => 160],
+                'username' => ['label' => 'Usuário', 'type' => 'text', 'max' => 160, 'preserve' => true],
                 'email' => ['label' => 'E-mail', 'type' => 'email', 'max' => 254],
                 'department' => ['label' => 'Setor', 'type' => 'text', 'max' => 160],
                 'attendant_type' => ['label' => 'Tipo', 'type' => 'text', 'max' => 120],
@@ -112,7 +112,7 @@ final class NewbotController
             'summary_field' => 'name',
             'fields' => [
                 'name' => ['label' => 'Nome', 'type' => 'text', 'max' => 160],
-                'login' => ['label' => 'Login', 'type' => 'text', 'max' => 160],
+                'login' => ['label' => 'Login', 'type' => 'text', 'max' => 160, 'preserve' => true],
                 'email' => ['label' => 'E-mail', 'type' => 'email', 'max' => 254],
                 'password' => ['label' => 'Senha', 'type' => 'secret', 'column' => 'password_encrypted'],
                 'notes' => ['label' => 'Observações', 'type' => 'textarea', 'max' => 2000],
@@ -610,7 +610,8 @@ final class NewbotController
                 $errors[$name] = 'Informe um valor válido.';
                 $raw = '';
             }
-            $value = trim($raw);
+            // Logins e usuários de sistemas de clientes são credenciais: guardados exatamente como digitados.
+            $value = !empty($field['preserve']) ? $raw : trim($raw);
             if ($type === 'select') {
                 $options = $field['options'];
                 if ($value === '' && !empty($field['required'])) {

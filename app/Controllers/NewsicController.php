@@ -699,8 +699,8 @@ final class NewsicController
         $secretInputs = [];
         $textFields = [
             'server_name' => ['max' => 160, 'min' => 2, 'required' => true],
-            'web_username' => ['max' => 160],
-            'ssh_username' => ['max' => 160],
+            'web_username' => ['max' => 160, 'preserve' => true],
+            'ssh_username' => ['max' => 160, 'preserve' => true],
             'freemyip_link' => ['max' => 500],
             'software_version' => ['max' => 120],
             'documentation_path' => ['max' => 500],
@@ -712,7 +712,8 @@ final class NewsicController
                 $raw = '';
                 $errors[$field] = 'Informe um valor válido.';
             }
-            $value = trim($raw);
+            // Logins de acesso aos servidores dos clientes são credenciais: guardados exatamente como digitados.
+            $value = ($configuration['preserve'] ?? false) ? $raw : trim($raw);
             if (($configuration['required'] ?? false) && $value === '') {
                 $errors[$field] = 'Este campo é obrigatório.';
             } elseif (strlen($value) < ($configuration['min'] ?? 0)) {

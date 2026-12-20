@@ -1,6 +1,8 @@
 'use strict';
 (function () {
     var LIMIT = 50;
+    // Logins e usuários são credenciais: enviados exatamente como digitados (sem trim).
+    var EXACT_FIELDS = ['login', 'supervisor_login', 'username'];
     var STATUS = { ativo: 'Ativo', inativo: 'Inativo', manutencao: 'Manutenção', pendente: 'Pendente' };
     var template = document.getElementById('nbc-actions');
     if (!template) return;
@@ -125,7 +127,7 @@
                 if (typeof value !== 'string') return;
                 var element = form.elements[key];
                 var secret = element && element.type === 'password';
-                values[key] = secret ? value : value.trim();
+                values[key] = (secret || EXACT_FIELDS.indexOf(key) !== -1) ? value : value.trim();
                 if (secret && values[key] === '' && previous[key]) values[key] = previous[key];
             });
             var row = editing && editing.section === section ? editing.row : null;
