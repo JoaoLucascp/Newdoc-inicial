@@ -68,14 +68,14 @@ try {
     $largeChannelsRead->execute(['id' => $lineId]);
     expect((int) $largeChannelsRead->fetchColumn() === PHP_INT_MAX, 'Canais deve aceitar o maior inteiro suportado pelo PHP e SQLite.');
     $sipSecret = 'Senha SIP de teste @2026';
-    $encryptedSip = \\NewDoc\\CredentialCipher::encrypt($sipSecret);
+    $encryptedSip = \NewDoc\CredentialCipher::encrypt($sipSecret);
     $saveSip = $pdo->prepare('UPDATE newvoz_lines SET sip_password_encrypted = :secret WHERE id = :id');
     $saveSip->execute(['secret' => $encryptedSip, 'id' => $lineId]);
     $readSip = $pdo->prepare('SELECT sip_password_encrypted FROM newvoz_lines WHERE id = :id');
     $readSip->execute(['id' => $lineId]);
     $storedSip = $readSip->fetchColumn();
     expect(is_string($storedSip) && $storedSip !== $sipSecret, 'A senha SIP nunca pode ser armazenada em texto puro.');
-    expect(\\NewDoc\\CredentialCipher::decrypt($storedSip) === $sipSecret, 'A senha SIP deve ser recuperável pela chave criptográfica.');
+    expect(\NewDoc\CredentialCipher::decrypt($storedSip) === $sipSecret, 'A senha SIP deve ser recuperável pela chave criptográfica.');
 
     $emptyPhoneRejected = false;
     try {
