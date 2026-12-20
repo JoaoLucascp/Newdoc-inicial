@@ -42,10 +42,8 @@ use NewDoc\Permissions;
             </tbody>
         </table>
     </div>
-    <p class="um-perm-note">Adicionar, editar ou excluir exige Visualizar, que é marcado automaticamente. Newvoz ainda não tem telas: a permissão fica salva para quando o módulo existir.</p>
-</section>
-<section class="panel form-section">
-    <div class="panel-heading"><div><h2>Segurança da conta</h2><p>Controles adicionais para este usuário.</p></div></div>
+    <p class="um-perm-note">Adicionar, editar ou excluir exige Visualizar, que é marcado automaticamente.</p>
+    <div class="user-security-divider"><h3>Segurança da conta</h3><p>Controles adicionais para este usuário.</p></div>
     <div class="um-options">
         <label class="um-option">
             <input type="checkbox" name="can_reveal_secrets" value="1" data-reveal-secrets <?= $revealChecked ? 'checked' : '' ?>>
