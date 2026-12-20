@@ -153,6 +153,10 @@ function runUserManagementSuite(): void
         && str_contains($form->body, 'name="perm[documents][delete]"') && !str_contains($form->body, 'name="perm[audit][edit]"'), 'matriz de permissões no formulário de criação');
     $assert(str_contains($form->body, 'Pode visualizar senhas e credenciais sensíveis') && str_contains($form->body, 'Exigir alteração de senha no próximo login'), 'opções extras no formulário');
     $assert(str_contains($form->body, 'src="/assets/users.js"'), 'script de predefinição carregado');
+    $assert(str_contains($form->body, 'user-editor-banner') && str_contains($form->body, 'user-editor-avatar')
+        && str_contains($form->body, 'role-viewer'), 'banner com avatar e badge do perfil na criação');
+    $assert(str_contains($form->body, 'user-editor-grid') && substr_count($form->body, 'class="panel form-section') === 2,
+        'formulário de criação organizado em dois cards responsivos');
     $assert(is_file(dirname(__DIR__) . '/public/assets/users.js') && str_contains((string) file_get_contents(dirname(__DIR__) . '/public/assets/users.js'), 'data-permission-matrix'), 'users.js contém a lógica da matriz');
 
     // 6. Criação com matriz e opções extras.
