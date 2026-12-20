@@ -27,6 +27,7 @@ try {
     $assert(str_contains($response->body, '<h1>Configurações</h1>'), 'página renderizada');
     $assert(str_contains($response->body, 'href="/configuracoes" aria-current="page"'), 'navegação marcada como ativa');
     $assert(str_contains($response->body, 'data-sidebar-mode="auto"') && str_contains($response->body, 'data-sidebar-mode="manual"'), 'opções de recolhimento presentes');
+    $assert(str_contains($response->body, 'data-theme-choice="light"') && str_contains($response->body, 'data-theme-choice="dark"'), 'seletor de tema claro e escuro presente');
     $assert(!str_contains($response->body, 'settings-chevron') && !str_contains($response->body, 'data-sidebar-settings-toggle')
         && !str_contains($response->body, 'id="sidebar-settings"'), 'submenu removido da barra lateral');
 
