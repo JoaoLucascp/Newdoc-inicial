@@ -15,6 +15,7 @@ $assert = static function (bool $condition, string $label): void {
 };
 $previousSession = $_SESSION ?? [];
 $previousServer = $_SERVER;
+$previousCookie = $_COOKIE;
 try {
     $pdo = new PDO('sqlite::memory:');
     MigrationRunner::migrate($pdo);
@@ -47,6 +48,16 @@ try {
     $darkPage = $app->handle();
     $assert(str_contains($darkPage->body, '<html lang="pt-BR" data-theme="dark">'), 'tema escuro da sessão renderizado antes do CSS');
 
+    $_COOKIE['newdoc-theme'] = 'light';
+    $sessionPriority = $app->handle();
+    $assert(str_contains($sessionPriority->body, '<html lang="pt-BR" data-theme="dark">'), 'preferência da sessão prevalece sobre cookie divergente');
+
+    unset($_SESSION['preferences']['theme']);
+    $_COOKIE['newdoc-theme'] = 'dark';
+    $cookieFallback = $app->handle();
+    $assert(str_contains($cookieFallback->body, '<html lang="pt-BR" data-theme="dark">'), 'cookie restaura tema escuro quando sessão não tem preferência');
+    unset($_COOKIE['newdoc-theme']);
+
     $_SERVER['REQUEST_METHOD'] = 'POST';
     $_SERVER['REQUEST_URI'] = '/preferencias/tema';
     $_POST = ['_csrf' => 'csrf-invalido', 'theme' => 'light'];
@@ -69,5 +80,6 @@ try {
 } finally {
     $_SESSION = $previousSession;
     $_SERVER = $previousServer;
+    $_COOKIE = $previousCookie;
     $_POST = [];
 }
