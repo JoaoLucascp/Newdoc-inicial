@@ -385,23 +385,64 @@ const writeSidebarPreference = (key, value) => {
 
 (() => {
     const key = 'newdoc-theme';
-    const applyTheme = (theme) => {
-        const selected = theme === 'dark' ? 'dark' : 'light';
-        document.documentElement.dataset.theme = selected;
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const normalize = (value) => {
+        if (typeof value !== 'string') return null;
+        const theme = value.trim().toLowerCase();
+        return theme === 'dark' || theme === 'light' ? theme : null;
+    };
+    const setCookie = (theme) => {
+        const secure = location.protocol === 'https:' ? '; Secure' : '';
+        document.cookie = key + '=' + encodeURIComponent(theme) + '; Path=/; Max-Age=31536000; SameSite=Lax' + secure;
+    };
+    const syncControls = (theme) => {
         document.querySelectorAll('[data-theme-choice]').forEach((button) => {
-            button.setAttribute('aria-pressed', String(button.dataset.themeChoice === selected));
+            button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme));
         });
+        document.querySelectorAll('[role="switch"][data-theme-switch]').forEach((toggle) => {
+            toggle.setAttribute('aria-checked', String(theme === 'dark'));
+        });
+        document.querySelectorAll('[data-theme-icon]').forEach((icon) => {
+            icon.hidden = icon.dataset.themeIcon !== (theme === 'dark' ? 'sun' : 'moon');
+        });
+    };
+    const applyTheme = (theme) => {
+        const selected = normalize(theme) || 'light';
+        document.documentElement.dataset.theme = selected;
+        syncControls(selected);
+        return selected;
+    };
+    const persistTheme = (theme) => {
+        const selected = applyTheme(theme);
+        try { localStorage.setItem(key, selected); } catch (error) {
+            console.warn('Não foi possível salvar o tema no armazenamento local.', error);
+        }
+        setCookie(selected);
+        if (!csrf) return;
+        fetch('/preferencias/tema', {
+            method: 'POST',
+            credentials: 'same-origin',
+            cache: 'no-store',
+            keepalive: true,
+            headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+            body: new URLSearchParams({ _csrf: csrf, theme: selected }).toString()
+        }).then((response) => {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+        }).then((data) => {
+            if (!data || data.ok !== true || data.theme !== selected) throw new Error('Resposta inválida');
+        }).catch((error) => console.warn('Não foi possível sincronizar a preferência de tema com o servidor.', error));
     };
     document.querySelectorAll('[data-theme-choice]').forEach((button) => {
         button.addEventListener('click', () => {
-            const theme = button.dataset.themeChoice === 'dark' ? 'dark' : 'light';
-            try { localStorage.setItem(key, theme); } catch (error) {
-                console.warn('Não foi possível salvar o tema selecionado.', error);
-            }
-            applyTheme(theme);
+            const theme = normalize(button.dataset.themeChoice);
+            if (theme) persistTheme(theme);
         });
     });
-    applyTheme(document.documentElement.dataset.theme || 'light');
+    document.querySelectorAll('[data-theme-switch]').forEach((toggle) => {
+        toggle.addEventListener('change', () => persistTheme(toggle.checked ? 'dark' : 'light'));
+    });
+    applyTheme(normalize(document.documentElement.dataset.theme) || 'light');
 })();
 
 (() => {
