@@ -2,7 +2,7 @@
 
 $title = 'Editar usuário';
 $active = 'settings';
-$roleLabels = \NewDoc\Controllers\\UserController::ROLE_LABELS;
+$roleLabels = \NewDoc\Controllers\UserController::ROLE_LABELS;
 $revealChecked = (int) $user['can_reveal_secrets'] === 1;
 $mustChangeChecked = (int) $user['must_change_password'] === 1;
 $initial = strtoupper(substr(trim((string) ($user['name'] ?? 'U')) ?: 'U', 0, 1));
