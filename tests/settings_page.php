@@ -28,6 +28,32 @@ try {
     $assert(str_contains($response->body, 'href="/configuracoes" aria-current="page"'), 'navegação marcada como ativa');
     $assert(str_contains($response->body, 'data-sidebar-mode="auto"') && str_contains($response->body, 'data-sidebar-mode="manual"'), 'opções de recolhimento presentes');
     $assert(str_contains($response->body, 'data-theme-choice="light"') && str_contains($response->body, 'data-theme-choice="dark"'), 'seletor de tema claro e escuro presente');
+
+    $assert(str_contains($response->body, '<html lang="pt-BR" data-theme="light">'), 'tema inicial padrão claro renderizado no HTML');
+    $assert(str_contains($response->body, 'name="csrf-token"'), 'token CSRF disponibilizado ao JavaScript');
+
+    $csrf = NewDoc\\Csrf::token();
+    $_SERVER['REQUEST_METHOD'] = 'POST';
+    $_SERVER['REQUEST_URI'] = '/preferencias/tema';
+    $_POST = ['_csrf' => $csrf, 'theme' => 'dark'];
+    $savedTheme = $app->handle();
+    $assert($savedTheme->status === 200 && json_decode($savedTheme->body, true) === ['ok' => true, 'theme' => 'dark'], 'endpoint salva tema e retorna JSON');
+    $assert(($_SESSION['preferences']['theme'] ?? null) === 'dark', 'tema escuro persistido na sessão');
+
+    $_SERVER['REQUEST_METHOD'] = 'GET';
+    $_SERVER['REQUEST_URI'] = '/configuracoes';
+    $_POST = [];
+    $darkPage = $app->handle();
+    $assert(str_contains($darkPage->body, '<html lang="pt-BR" data-theme="dark">'), 'tema escuro da sessão renderizado antes do CSS');
+
+    $_SERVER['REQUEST_METHOD'] = 'POST';
+    $_SERVER['REQUEST_URI'] = '/preferencias/tema';
+    $_POST = ['_csrf' => 'csrf-invalido', 'theme' => 'light'];
+    $invalidCsrf = $app->handle();
+    $assert($invalidCsrf->status === 419 && str_contains($invalidCsrf->body, 'csrf_invalid'), 'endpoint rejeita CSRF inválido com JSON');
+    $_SERVER['REQUEST_METHOD'] = 'GET';
+    $_SERVER['REQUEST_URI'] = '/configuracoes';
+    $_POST = [];
     $assert(!str_contains($response->body, 'settings-chevron') && !str_contains($response->body, 'data-sidebar-settings-toggle')
         && !str_contains($response->body, 'id="sidebar-settings"'), 'submenu removido da barra lateral');
 
@@ -42,4 +68,5 @@ try {
 } finally {
     $_SESSION = $previousSession;
     $_SERVER = $previousServer;
+    $_POST = [];
 }
