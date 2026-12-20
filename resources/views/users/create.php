@@ -2,7 +2,7 @@
 
 $title = 'Novo usuário';
 $active = 'settings';
-$roleLabels = \NewDoc\Controllers\\UserController::ROLE_LABELS;
+$roleLabels = \NewDoc\Controllers\UserController::ROLE_LABELS;
 $passwordLabel = 'Senha temporária';
 $revealChecked = (int) $old['can_reveal_secrets'] === 1;
 $mustChangeChecked = (int) $old['must_change_password'] === 1;
