@@ -399,8 +399,9 @@ const writeSidebarPreference = (key, value) => {
         document.querySelectorAll('[data-theme-choice]').forEach((button) => {
             button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme));
         });
-        document.querySelectorAll('[role="switch"][data-theme-switch]').forEach((toggle) => {
+        document.querySelectorAll('[data-theme-switch]').forEach((toggle) => {
             toggle.setAttribute('aria-checked', String(theme === 'dark'));
+            if (toggle instanceof HTMLInputElement) toggle.checked = theme === 'dark';
         });
         document.querySelectorAll('[data-theme-icon]').forEach((icon) => {
             icon.hidden = icon.dataset.themeIcon !== (theme === 'dark' ? 'sun' : 'moon');
@@ -443,7 +444,13 @@ const writeSidebarPreference = (key, value) => {
         });
     });
     document.querySelectorAll('[data-theme-switch]').forEach((toggle) => {
-        toggle.addEventListener('change', () => persistTheme(toggle.checked ? 'dark' : 'light'));
+        if (toggle instanceof HTMLInputElement) {
+            toggle.addEventListener('change', () => persistTheme(toggle.checked ? 'dark' : 'light'));
+        } else if (toggle.getAttribute('role') === 'switch') {
+            toggle.addEventListener('click', () => {
+                persistTheme(toggle.getAttribute('aria-checked') === 'true' ? 'light' : 'dark');
+            });
+        }
     });
     applyTheme(normalize(document.documentElement.dataset.theme) || 'light');
 })();
