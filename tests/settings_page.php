@@ -33,6 +33,7 @@ try {
 
     $assert(str_contains($response->body, '<html lang="pt-BR" data-theme="light">'), 'tema inicial padrão claro renderizado no HTML');
     $assert(str_contains($response->body, 'name="csrf-token"'), 'token CSRF disponibilizado ao JavaScript');
+    $assert(str_contains($response->body, '/assets/theme-init.js?v=') && !str_contains($response->body, '<script>'), 'inicialização do tema usa asset externo compatível com CSP estrita');
     $assert(str_contains($response->body, 'data-theme-icon="sun"') && str_contains($response->body, 'data-theme-icon="moon"'), 'ícones de sol e lua disponíveis para sincronização');
 
     $csrf = Csrf::token();
