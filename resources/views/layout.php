@@ -13,6 +13,7 @@ $sessionTheme = strtolower(trim((string) ($_SESSION['preferences']['theme'] ?? '
 $cookieTheme = strtolower(trim((string) ($_COOKIE['newdoc-theme'] ?? '')));
 $resolvedTheme = in_array($sessionTheme, ['light', 'dark'], true) ? $sessionTheme : (in_array($cookieTheme, ['light', 'dark'], true) ? $cookieTheme : 'light');
 $appCssVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/app.css');
+$themeJsVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/theme-init.js');
 $navItems = [
     ['label' => 'Visão geral', 'href' => '/', 'icon' => 'grid', 'key' => 'dashboard'],
     ['label' => 'Empresas', 'href' => '/empresas', 'icon' => 'building', 'key' => 'companies'],
@@ -33,34 +34,7 @@ $icons = [
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f5f7fb">
     <meta name="csrf-token" content="<?= h(Csrf::token()) ?>">
-    <script>
-    (function () {
-        var root = document.documentElement;
-        var valid = function (value) {
-            if (typeof value !== 'string') return null;
-            value = value.trim().toLowerCase();
-            return value === 'dark' || value === 'light' ? value : null;
-        };
-        var readCookie = function () {
-            var match = document.cookie.match(/(?:^|;\s*)newdoc-theme=([^;]*)/);
-            try { return match ? valid(decodeURIComponent(match[1])) : null; } catch (e) { return null; }
-        };
-        try {
-            var candidates = [valid(localStorage.getItem('newdoc-theme'))];
-            ['NewDOC-theme', 'newdoc_theme', 'newdocTheme', 'theme'].forEach(function (key) {
-                candidates.push(valid(localStorage.getItem(key)));
-            });
-            candidates.push(readCookie(), valid(root.dataset.theme));
-            root.dataset.theme = candidates.indexOf('dark') !== -1 ? 'dark' : (candidates.find(Boolean) || 'light');
-        } catch (e) {
-            var cookieFallback = readCookie();
-            var htmlFallback = valid(root.dataset.theme);
-            root.dataset.theme = cookieFallback === 'dark' || htmlFallback === 'dark'
-                ? 'dark'
-                : (cookieFallback || htmlFallback || 'light');
-        }
-    })();
-    </script>
+    <script src="/assets/theme-init.js?v=<?= h((string) $themeJsVersion) ?>"></script>
     <title><?= h($title) ?> | NewDOC</title>
     <link rel="stylesheet" href="/assets/app.css?v=<?= h((string) $appCssVersion) ?>">
     <script src="/assets/app.js" defer></script>
