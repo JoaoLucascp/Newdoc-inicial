@@ -88,7 +88,6 @@ $renderFields = static function (array $line, string $suffix = '') use ($statusL
 <dialog class="newvoz-dialog" data-newvoz-dialog="create" aria-labelledby="newvoz-create-title">
     <div class="newvoz-dialog-heading">
         <div><span class="eyebrow">CADASTRO NEWVOZ</span><h2 id="newvoz-create-title">Nova linha</h2></div>
-        <button class="button button-secondary" type="button" data-newvoz-close>Fechar</button>
     </div>
     <form class="form-grid newvoz-dialog-form" action="<?= h($base) ?>" method="post">
         <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
@@ -139,7 +138,6 @@ $renderFields = static function (array $line, string $suffix = '') use ($statusL
                 <dialog class="newvoz-dialog" data-newvoz-dialog="edit-<?= h($line['id']) ?>" aria-labelledby="newvoz-edit-title-<?= h($line['id']) ?>">
                     <div class="newvoz-dialog-heading">
                         <div><span class="eyebrow">ATUALIZAÇÃO NEWVOZ</span><h2 id="newvoz-edit-title-<?= h($line['id']) ?>">Editar linha <?= h($line['phone_number']) ?></h2></div>
-                        <button class="button button-secondary" type="button" data-newvoz-close>Fechar</button>
                     </div>
                     <form class="form-grid newvoz-dialog-form" action="/newvoz/<?= h($line['id']) ?>" method="post">
                         <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
