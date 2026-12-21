@@ -458,32 +458,120 @@ const writeSidebarPreference = (key, value) => {
 (() => {
     const dialogs = document.querySelectorAll('[data-newvoz-dialog]');
     if (dialogs.length === 0 || typeof HTMLDialogElement === 'undefined') return;
+
     const openers = document.querySelectorAll('[data-newvoz-open]');
     let activeTrigger = null;
-    const closeDialog = (dialog) => {
+    let activeDialog = null;
+    const initialSnapshots = new WeakMap();
+    const editSnapshots = new WeakMap();
+
+    const getForm = (dialog) => dialog.querySelector('form.newvoz-dialog-form');
+    const getControls = (form) => Array.from(form.elements).filter((control) => {
+        if (!(control instanceof HTMLElement) || !('name' in control)) return false;
+        if (control instanceof HTMLInputElement) {
+            return !['hidden', 'submit', 'button', 'reset', 'image'].includes(control.type);
+        }
+        return control instanceof HTMLSelectElement || control instanceof HTMLTextAreaElement;
+    });
+    const captureSnapshot = (form) => getControls(form).map((control) => {
+        if (control instanceof HTMLInputElement && ['checkbox', 'radio'].includes(control.type)) {
+            return { control, checked: control.checked };
+        }
+        if (control instanceof HTMLSelectElement && control.multiple) {
+            return { control, selected: Array.from(control.options, (option) => option.selected) };
+        }
+        return { control, value: control.value };
+    });
+    const normalize = (value) => String(value ?? '').trim();
+    const hasUnsavedChanges = (form, snapshot) => snapshot.some((entry) => {
+        const control = entry.control;
+        if ('checked' in entry) return control.checked !== entry.checked;
+        if ('selected' in entry) {
+            return entry.selected.some((selected, index) => control.options[index]?.selected !== selected);
+        }
+        return normalize(control.value) !== normalize(entry.value);
+    });
+    const restoreSnapshot = (snapshot) => snapshot.forEach((entry) => {
+        const control = entry.control;
+        if ('checked' in entry) control.checked = entry.checked;
+        else if ('selected' in entry) entry.selected.forEach((selected, index) => {
+            if (control.options[index]) control.options[index].selected = selected;
+        });
+        else control.value = entry.value;
+    });
+
+    const confirmation = document.createElement('dialog');
+    confirmation.className = 'newvoz-discard-dialog';
+    confirmation.setAttribute('aria-labelledby', 'newvoz-discard-title');
+    confirmation.innerHTML = `
+        <h2 id="newvoz-discard-title">Descartar alterações?</h2>
+        <p>Se fechar agora, todas as alterações feitas serão perdidas.</p>
+        <div class="newvoz-discard-actions">
+            <button class="button button-primary" type="button" data-newvoz-discard-confirm>Sim</button>
+            <button class="button button-quiet" type="button" data-newvoz-discard-cancel>Cancelar</button>
+        </div>`;
+    document.body.append(confirmation);
+
+    const closeDialog = (dialog, snapshot) => {
+        if (snapshot) restoreSnapshot(snapshot);
         if (dialog.open) dialog.close();
-        activeTrigger?.focus();
-        activeTrigger = null;
     };
+    const handleCloseAttempt = (dialog) => {
+        if (!dialog.open) return;
+        const form = getForm(dialog);
+        const snapshot = dialog.dataset.newvozDialog === 'create'
+            ? initialSnapshots.get(form)
+            : editSnapshots.get(dialog);
+        if (!form || !snapshot || !hasUnsavedChanges(form, snapshot)) {
+            closeDialog(dialog);
+            return;
+        }
+        if (confirmation.open) return;
+        confirmation.showModal();
+        confirmation.querySelector('[data-newvoz-discard-confirm]').onclick = () => {
+            confirmation.close();
+            closeDialog(dialog, snapshot);
+        };
+        confirmation.querySelector('[data-newvoz-discard-cancel]').onclick = () => confirmation.close();
+    };
+
+    confirmation.addEventListener('click', (event) => {
+        if (event.target === confirmation) confirmation.close();
+    });
     openers.forEach((button) => {
         button.addEventListener('click', () => {
             const dialog = Array.from(dialogs).find((item) => item.dataset.newvozDialog === button.dataset.newvozOpen);
             if (!dialog || typeof dialog.showModal !== 'function') return;
+            const form = getForm(dialog);
+            if (!form) return;
             activeTrigger = button;
+            activeDialog = dialog;
+            if (dialog.dataset.newvozDialog === 'create') {
+                if (!initialSnapshots.has(form)) initialSnapshots.set(form, captureSnapshot(form));
+            } else {
+                editSnapshots.set(dialog, captureSnapshot(form));
+            }
             dialog.showModal();
             dialog.querySelector('input:not([type="hidden"]), select, textarea')?.focus();
         });
     });
     dialogs.forEach((dialog) => {
         dialog.querySelectorAll('[data-newvoz-close]').forEach((button) => {
-            button.addEventListener('click', () => closeDialog(dialog));
+            button.addEventListener('click', () => handleCloseAttempt(dialog));
         });
         dialog.addEventListener('click', (event) => {
-            if (event.target === dialog) closeDialog(dialog);
+            if (event.target === dialog) handleCloseAttempt(dialog);
+        });
+        dialog.addEventListener('cancel', (event) => {
+            event.preventDefault();
+            handleCloseAttempt(dialog);
         });
         dialog.addEventListener('close', () => {
-            if (activeTrigger && document.contains(activeTrigger)) activeTrigger.focus();
-            activeTrigger = null;
+            if (activeDialog === dialog) {
+                if (activeTrigger && document.contains(activeTrigger)) activeTrigger.focus();
+                activeTrigger = null;
+                activeDialog = null;
+            }
         });
     });
-})();
+})();;
