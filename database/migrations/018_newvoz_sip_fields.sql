@@ -1,5 +1,3 @@
-ALTER TABLE newvoz_lines ADD COLUMN channels INTEGER
-    CHECK (channels IS NULL OR channels >= 0);
 ALTER TABLE newvoz_lines ADD COLUMN portability_scheduled_at TEXT;
 ALTER TABLE newvoz_lines ADD COLUMN trunk_number TEXT;
 ALTER TABLE newvoz_lines ADD COLUMN sip_server TEXT;
