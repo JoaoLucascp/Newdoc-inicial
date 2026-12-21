@@ -30,6 +30,7 @@ try {
     $migrations = NewDoc\MigrationRunner::migrate($pdo);
     expect(in_array('009_newvoz_lines.sql', $migrations, true), 'A migration 009_newvoz_lines.sql deveria ser aplicada.');
     expect(in_array('018_newvoz_sip_fields.sql', $migrations, true), 'A migration 018_newvoz_sip_fields.sql deveria ser aplicada.');
+    expect(in_array('019_newvoz_channels.sql', $migrations, true), 'A migration 019_newvoz_channels.sql deveria ser aplicada.');
 
     $now = date('Y-m-d H:i:s');
     $companyInsert = $pdo->prepare(
