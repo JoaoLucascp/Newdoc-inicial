@@ -96,7 +96,7 @@ final class Application
             if (in_array($required[0], ['newsic', 'newbot', 'newvoz'], true)) {
                 try {
                     Audit::record($this->pdo, 'acesso_negado', 'access_control', null, $required[0] . ':' . implode('|', $required[1]));
-                } catch (\\Throwable) {
+                } catch (\Throwable) {
                     // A resposta 403 não depende da auditoria.
                 }
             }
