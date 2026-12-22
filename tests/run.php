@@ -419,6 +419,7 @@ try {
         'devices.php',
         'helper_launch.php',
         'helper_popup.php',
+        'route_guard_policy.php',
         'production_readiness.php',
         'login_preservation.php',
         'company_import_dry_run.php',
