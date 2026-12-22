@@ -131,9 +131,11 @@ try {
     $assert(!str_contains($html, 'old_value') && !str_contains($html, 'new_value'), 'nomes internos dos campos de log não são renderizados');
     $assert(str_contains($html, 'Canal antigo') && str_contains($html, 'Canal novo'), 'valores de campos não sensíveis são exibidos');
 
-    $assert(RouteGuard::requirement('POST', '/auditoria/1/excluir') === ['audit', ['view']]
-        && RouteGuard::requirement('DELETE', '/auditoria/1') === ['audit', ['view']],
-        'rotas sob auditoria exigem permissão de visualização');
+    $assert(RouteGuard::requirement('GET', '/auditoria') === ['audit', ['view']],
+        'listagem da auditoria exige permissão de visualização');
+    $assert(RouteGuard::requirement('POST', '/auditoria/1/excluir') === null
+        && RouteGuard::requirement('DELETE', '/auditoria/1') === null,
+        'rotas de alteração inexistentes na auditoria não são mapeadas');
     $auditMethods = array_map(
         static fn (ReflectionMethod $method): string => $method->getName(),
         (new ReflectionClass(AuditController::class))->getMethods(ReflectionMethod::IS_PUBLIC)
