@@ -421,6 +421,7 @@ try {
         'helper_popup.php',
         'production_readiness.php',
         'login_preservation.php',
+        'company_import_dry_run.php',
     ];
 
     foreach ($suites as $suite) {

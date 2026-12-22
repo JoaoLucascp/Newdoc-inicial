@@ -80,6 +80,6 @@ final class RouteGuard
             return false;
         }
 
-        return true;
+        return true; // nenhuma regra casa, então não há restrição
     }
 }

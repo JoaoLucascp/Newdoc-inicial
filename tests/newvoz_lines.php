@@ -159,8 +159,46 @@ try {
     if (session_status() === PHP_SESSION_ACTIVE) {
         NewDoc\Session::destroy();
     }
-    unset($pdo, $companyInsert, $lineInsert, $auditRead, $delete, $count);
+    // Encerra os cursores antes de liberar as referências ao PDO.
+    // No Windows, statements ainda ativos podem manter SQLite/WAL/SHM bloqueados.
+    foreach ([
+        $companyInsert ?? null,
+        $lineInsert ?? null,
+        $extraFields ?? null,
+        $largeChannels ?? null,
+        $largeChannelsRead ?? null,
+        $saveSip ?? null,
+        $readSip ?? null,
+        $auditRead ?? null,
+        $delete ?? null,
+        $count ?? null,
+    ] as $statement) {
+        if ($statement instanceof PDOStatement) {
+            $statement->closeCursor();
+        }
+    }
+
+    unset(
+        $companyInsert,
+        $lineInsert,
+        $extraFields,
+        $largeChannels,
+        $largeChannelsRead,
+        $saveSip,
+        $readSip,
+        $auditRead,
+        $delete,
+        $count,
+        $statement,
+        $extraValues,
+        $storedSip,
+        $auditRows,
+        $view
+    );
+
+    // A conexão estática e a variável local precisam ser liberadas.
     Database::resetConnection();
+    unset($pdo);
     gc_collect_cycles();
     foreach ([$databasePath, $databasePath . '-wal', $databasePath . '-shm'] as $file) {
         if (is_file($file)) {
