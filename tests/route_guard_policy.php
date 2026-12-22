@@ -63,7 +63,7 @@ $assert(RouteGuard::allows('POST', '/empresas/1/newsic'), 'criar Newsic exige ad
 $assert(RouteGuard::allows('GET', '/empresas/1/newsic/nova'), 'formulário de criação Newsic exige add');
 $assert(RouteGuard::allows('POST', '/newsic/1/dados'), 'dados Newsic aceitam add ou edit');
 $assert(RouteGuard::allows('POST', '/credenciais/newsic_extension/3/revelar'), 'view libera endpoint de revelação Newsic');
-$assert(!RouteGuard::allows('POST', '/credenciais/newbot_administrator/3/revelar'), 'revelação Newbot exige view Newbot');
+$assert(RouteGuard::allows('POST', '/credenciais/newbot_administrator/3/revelar'), 'view libera endpoint de revelação Newbot; a autorização adicional de segredo é validada no controller');
 
 $assert(RouteGuard::requirement('GET', '/rota-inexistente') === null, 'rota desconhecida não tem regra');
 $assert(!RouteGuard::allows('GET', '/rota-inexistente'), 'rota desconhecida é negada pelo guard');
