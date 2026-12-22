@@ -35,7 +35,7 @@ final class SpreadsheetReader
 
         return match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
             'csv', 'txt' => self::readCsv($path, $maxRows),
-            'xlsx' => self::readXlsx($path, $maxRows),
+            'xlsx', 'xlsm' => self::readXlsx($path, $maxRows),
             default => throw new RuntimeException('formato não suportado (use .xlsx ou .csv)'),
         };
     }

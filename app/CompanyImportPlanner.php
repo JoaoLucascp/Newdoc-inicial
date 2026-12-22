@@ -190,7 +190,7 @@ final class CompanyImportPlanner
         foreach ($entries as $candidate) {
             $candidates[] = $this->classify($candidate);
         }
-        usort($candidates, static fn (array $a, array $b): int => [strcasecmp((string) $a['name'], (string) $b['name']), (string) $a['file']] <=> [0, (string) $b['file']] ?: strcasecmp((string) $a['name'], (string) $b['name']));
+        usort($candidates, static fn (array $a, array $b): int => strcasecmp((string) $a['name'], (string) $b['name']) ?: strcmp((string) $a['file'], (string) $b['file']));
 
         $counts = [];
         foreach ($candidates as $candidate) {
