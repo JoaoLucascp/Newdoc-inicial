@@ -91,12 +91,12 @@ final class Application
 
             return $method === 'GET' ? $account->form() : $account->update();
         }
-        if (!RouteGuard::allows($method, $path)) {
-            $required = RouteGuard::requirement($method, $path);
-            if ($required !== null && in_array($required[0], ['newsic', 'newbot', 'newvoz'], true)) {
+        $required = RouteGuard::requirement($method, $path);
+        if ($required !== null && !RouteGuard::allows($method, $path)) {
+            if (in_array($required[0], ['newsic', 'newbot', 'newvoz'], true)) {
                 try {
                     Audit::record($this->pdo, 'acesso_negado', 'access_control', null, $required[0] . ':' . implode('|', $required[1]));
-                } catch (\Throwable) {
+                } catch (\\Throwable) {
                     // A resposta 403 não depende da auditoria.
                 }
             }
