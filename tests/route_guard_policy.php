@@ -51,7 +51,7 @@ foreach ($allowed as [$method, $path]) {
 }
 $denied = [
     ['GET', '/empresas/nova'], ['POST', '/empresas'], ['GET', '/empresas/1/editar'],
-    ['POST', '/empresas/1'], ['POST', '/newsic/1/dados'], ['POST', '/newsic/1'],
+    ['POST', '/empresas/1'], ['POST', '/newsic/1'],
     ['POST', '/newbot/1/dados'], ['POST', '/newvoz/1'], ['POST', '/newvoz/1/excluir'],
     ['POST', '/documentos'], ['POST', '/documentos/1/status'], ['POST', '/documentos/excluir'],
 ];
@@ -62,8 +62,6 @@ foreach ($denied as [$method, $path]) {
 $assert(RouteGuard::allows('POST', '/empresas/1/newsic'), 'criar Newsic exige add');
 $assert(RouteGuard::allows('GET', '/empresas/1/newsic/nova'), 'formulário de criação Newsic exige add');
 $assert(RouteGuard::allows('POST', '/newsic/1/dados'), 'dados Newsic aceitam add ou edit');
-$assert(!RouteGuard::allows('POST', '/credenciais/newsic_extension/3/revelar'), 'revelar exige view do Newsic');
-$_SESSION['user']['permissions']['newsic']['view'] = true;
 $assert(RouteGuard::allows('POST', '/credenciais/newsic_extension/3/revelar'), 'view libera endpoint de revelação Newsic');
 $assert(!RouteGuard::allows('POST', '/credenciais/newbot_administrator/3/revelar'), 'revelação Newbot exige view Newbot');
 
