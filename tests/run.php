@@ -419,6 +419,7 @@ try {
         'helper_popup.php',
         'production_readiness.php',
         'login_preservation.php',
+        'company_import_planner.php',
     ];
 
     foreach ($suites as $suite) {
