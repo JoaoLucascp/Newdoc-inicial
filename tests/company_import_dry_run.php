@@ -70,8 +70,9 @@ try {
         // Nome pelo título (primeira célula), mesmo com o nome do arquivo diferente.
         'ALCON - NewBot - DOCUMENTAÇÃO.xlsx' => [['ALCON COMPANHIA DE ALCOOL'], ['CNPJ', '11.222.333/0001-81']],
         'ALCON - NEWSIC - Relação Ramais.xlsx' => [['ALCON COMPANHIA DE ALCOOL']],
+        'ALCON - NEWVOZ - Linhas.xlsx' => [['ALCON COMPANHIA DE ALCOOL']],
         // Rótulo "Nome Empresa": o valor está na linha de baixo.
-        'Benevides Contabilidade - Informações Ramais.xlsx' => [['• Nome Empresa *', 'CNPJ'], ['Benevides', '45178180186']],
+        'Benevides Contabilidade - Informações Ramais.xlsx' => [['• Nome Empresa *', 'CNPJ', 'Senha web'], ['Benevides', '45178180186', 'x'], ['Ramal 100', 'Fulano de Tal'], ['Ramal 101', 'Beltrano']],
         // Rótulo "Título": o valor está ao lado.
         'CLIENTE X - NEWSIC - DOC.xlsx' => [['Título:', 'Empresa Titulada SA']],
         // Arquivo iniciado por "_" volta a ser lido normalmente.
@@ -105,7 +106,7 @@ try {
         ['id' => 3, 'name' => 'ALCON COMPANHIA DE ÁLCOOL', 'cnpj' => null],
     ];
     $files = CompanyImportPlanner::scan($sheets, false);
-    importAssert(count($files) === 12, 'a pasta deveria ter 12 planilhas reconhecidas (encontradas: ' . count($files) . ').');
+    importAssert(count($files) === 13, 'a pasta deveria ter 13 planilhas reconhecidas (encontradas: ' . count($files) . ').');
 
     $plan = (new CompanyImportPlanner($existing, 'completo', ['PREFEITURAS E ÓRGÃOS PÚBLICOS']))->plan($files);
     $items = importByFile($plan);
@@ -124,6 +125,8 @@ try {
     importAssert($alcon['cnpj'] === '11.222.333/0001-81', 'CNPJ rotulado na planilha deve ser lido.');
     $benevides = $find('Benevides Contabilidade - Informações Ramais.xlsx');
     importAssert($benevides['name'] === 'Benevides' && $benevides['title_cell'] === 'A2' && str_starts_with((string) $benevides['title_source'], 'nome da empresa'), 'o valor abaixo de "Nome Empresa" deve ser o nome.');
+    $benevidesRecords = array_values(array_filter($items, static fn (array $item): bool => $item['file'] === 'Benevides Contabilidade - Informações Ramais.xlsx'));
+    importAssert(count($benevidesRecords) === 1, 'documentação com rótulo de senha não pode virar uma empresa por linha (encontradas: ' . count($benevidesRecords) . ').');
     $titled = $find('CLIENTE X - NEWSIC - DOC.xlsx');
     importAssert($titled['name'] === 'Empresa Titulada SA' && $titled['title_cell'] === 'B1' && str_starts_with((string) $titled['title_source'], 'título'), 'o valor ao lado de "Título" deve ser o nome.');
     $internal = $find('_INTERNO_NEWTEL - NEWSIC - DOC.xlsx');
@@ -142,18 +145,23 @@ try {
     $encoded = json_encode($plan, JSON_UNESCAPED_UNICODE);
     importAssert(is_string($encoded) && !str_contains($encoded, $secret) && !str_contains($encoded, 'admin.segredo') && !str_contains($encoded, $passwordLikeCell), 'o plano expôs conteúdo de credenciais.');
 
-    // Cada planilha gera um cadastro separado: nomes iguais NÃO são mesclados, apenas avisados.
+    // Títulos internos idênticos representam uma empresa candidata, com as planilhas de cada produto preservadas.
     $alconRecords = array_values(array_filter($items, static fn (array $item): bool => $item['name'] === 'ALCON COMPANHIA DE ALCOOL'));
-    importAssert(count($alconRecords) === 2, 'duas planilhas com o mesmo título devem gerar dois cadastros.');
-    foreach ($alconRecords as $record) {
-        importAssert($record['repeated'] === true && count($record['files']) === 1, 'nome repetido deve ser marcado, sem mesclar arquivos.');
-    }
-    $merged = (new CompanyImportPlanner($existing, 'completo', ['PREFEITURAS E ÓRGÃOS PÚBLICOS'], true))->plan($files);
-    importAssert(count($merged['candidates']) === count($plan['candidates']) - 1, 'com --mesclar-mesmo-nome os dois ALCON viram um só.');
+    importAssert(count($alconRecords) === 1, 'planilhas com título idêntico devem gerar uma empresa candidata.');
+    $alconSources = $alconRecords[0]['sources'];
+    $alconServices = array_column($alconSources, 'service');
+    sort($alconServices);
+    importAssert(count($alconRecords[0]['files']) === 3 && $alconServices === ['newbot', 'newsic', 'newvoz'], 'as fontes Newsic, Newbot e Newvoz devem permanecer vinculadas à mesma empresa candidata.');
+    $separated = (new CompanyImportPlanner($existing, 'completo', ['PREFEITURAS E ÓRGÃOS PÚBLICOS'], false))->plan($files);
+    importAssert(count(array_filter($separated['candidates'], static fn (array $item): bool => $item['name'] === 'ALCON COMPANHIA DE ALCOOL')) === 3, 'a opção de separação deve preservar uma candidata por planilha.');
 
     // Duplicidade com o banco é só aviso: o cadastro continua planejado e separado.
-    importAssert($alcon['classification'] === 'duplicada' && $alcon['matches'][0]['id'] === 3, 'mesmo nome (sem acentos) de empresa existente deve ser sinalizado.');
-    importAssert(str_contains(implode(' ', $alcon['warnings']), 'será cadastrada separada'), 'o aviso deve dizer que o cadastro será separado.');
+    $matchReasons = [];
+    foreach ($alcon['matches'] as $match) {
+        $matchReasons[(int) $match['id']] = $match['reason'];
+    }
+    importAssert($alcon['classification'] === 'duplicada' && ($matchReasons[3] ?? '') === 'mesmo nome' && ($matchReasons[2] ?? '') === 'mesmo CNPJ/CPF', 'mesmo nome (sem acentos) e mesmo CNPJ de empresas existentes devem ser sinalizados.');
+    importAssert(str_contains(implode(' ', $alcon['warnings']), 'decidir no manifesto'), 'o aviso deve exigir uma decisão no manifesto para empresa já existente.');
     $byName = [];
     foreach ($plan['candidates'] as $candidate) {
         $byName[(string) ($candidate['name'] ?? '(sem nome)')] = $candidate;
@@ -209,15 +217,20 @@ try {
         return ['code' => $code, 'out' => (string) file_get_contents($stdout), 'err' => (string) file_get_contents($stderr)];
     };
     $report = $directory . DIRECTORY_SEPARATOR . 'relatorio.csv';
-    $dry = $run([$sheets, '--agrupadores=PREFEITURAS E ÓRGÃOS PÚBLICOS', '--relatorio=' . $report]);
+    $manifest = $directory . DIRECTORY_SEPARATOR . 'manifesto.json';
+    $dry = $run([$sheets, '--agrupadores=PREFEITURAS E ÓRGÃOS PÚBLICOS', '--relatorio=' . $report, '--manifesto=' . $manifest]);
     importAssert($dry['code'] === 0 && str_contains($dry['out'], 'nada foi gravado') && str_contains($dry['out'], 'CADASTROS PLANEJADOS'), 'a simulação deveria concluir com o resumo (saída: ' . trim($dry['err'] . ' ' . substr($dry['out'], 0, 200)) . ').');
     importAssert(!str_contains($dry['out'], $secret) && !str_contains($dry['out'], $passwordLikeCell), 'a saída do comando expôs uma senha.');
     importAssert(is_file($report) && !str_contains((string) file_get_contents($report), $secret) && !str_contains((string) file_get_contents($report), $passwordLikeCell), 'o relatório CSV expôs uma senha ou não foi criado.');
+    $manifestData = json_decode((string) file_get_contents($manifest), true, 512, JSON_THROW_ON_ERROR);
+    $manifestAlcon = array_values(array_filter($manifestData['companies'], static fn (array $company): bool => $company['name'] === 'ALCON COMPANHIA DE ALCOOL'));
+    importAssert(count($manifestAlcon) === 1 && count($manifestAlcon[0]['sources']) === 3, 'o manifesto deve apresentar uma empresa ALCON e as três fontes.');
+    importAssert(!str_contains((string) file_get_contents($manifest), $secret) && !str_contains((string) file_get_contents($manifest), $passwordLikeCell), 'o manifesto expôs uma senha.');
     $refused = $run([$sheets, '--apply']);
     importAssert($refused['code'] === 2 && str_contains($refused['err'], 'não está habilitada'), 'o modo de gravação deve estar recusado nesta versão.');
     importAssert(hash_file('sha256', $databasePath) === $hashBefore, 'a simulação alterou o banco de dados.');
 
-    echo "OK: simulação de importação de empresas — nome pelo título da planilha (primeira célula, \"Nome da empresa\" e \"Título\") com célula registrada, plano B do nome do arquivo com aviso, um cadastro por planilha sem mesclar, duplicidade com o banco só como aviso, .xls ignorado e arquivos com \"_\" lidos, título com cara de senha rejeitado, lista de clientes em Windows-1252, credenciais nunca lidas e banco intacto.\n";
+    echo "OK: simulação de importação de empresas — nome pelo título da planilha (primeira célula, \"Nome da empresa\" e \"Título\") com célula registrada, planilhas de Newsic/Newbot/Newvoz com título idêntico agrupadas em uma empresa candidata, manifesto sem credenciais, plano B do nome do arquivo com aviso, duplicidade com o banco só como aviso, .xls ignorado e arquivos com \"_\" lidos, título com cara de senha rejeitado, lista de clientes em Windows-1252, credenciais nunca lidas e banco intacto.\n";
 } finally {
     Database::resetConnection();
     if ($previousDatabase === false) {

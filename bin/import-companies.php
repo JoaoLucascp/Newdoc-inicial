@@ -6,11 +6,12 @@ declare(strict_types=1);
  * Simulação (dry-run) de importação de empresas a partir de planilhas.
  * NESTA VERSÃO NADA É GRAVADO: o banco é aberto em modo somente consulta.
  *
- * Regras: o nome da empresa vem do TÍTULO dentro da planilha; cada planilha gera um cadastro separado;
+ * Regras: o nome da empresa vem do TÍTULO dentro da planilha; títulos exatamente iguais são agrupados;
  * igualdade/semelhança com o banco é só aviso; só .xls é ignorado; contrato padrão "inexistente".
  *
  * Uso: php bin/import-companies.php <pasta> [--agrupadores="PASTA A,PASTA B"] [--relatorio=<arquivo.csv>]
- *                                           [--resumo] [--lista] [--recursivo] [--mesclar-mesmo-nome]
+ *                                           [--resumo] [--lista] [--recursivo] [--separar-titulos-iguais]
+ *                                           [--manifesto=<arquivo.json>]
  *                                           [--nivel=completo|grupo|ultimo]   (nível só vale para o plano B, pelo nome do arquivo)
  */
 
@@ -39,8 +40,9 @@ $level = 'completo';
 $recursive = false;
 $summaryOnly = false;
 $fullList = false;
-$merge = false;
+$merge = true;
 $reportPath = null;
+$manifestPath = null;
 $groupers = [];
 foreach (array_slice($argv, 1) as $argument) {
     if ($argument === '--recursivo') {
@@ -51,12 +53,16 @@ foreach (array_slice($argv, 1) as $argument) {
         $fullList = true;
     } elseif ($argument === '--mesclar-mesmo-nome') {
         $merge = true;
+    } elseif ($argument === '--separar-titulos-iguais') {
+        $merge = false;
     } elseif (str_starts_with($argument, '--nivel=')) {
         $level = substr($argument, 8);
     } elseif (str_starts_with($argument, '--agrupadores=')) {
         $groupers = array_values(array_filter(array_map('trim', explode(',', substr($argument, 14))), static fn (string $value): bool => $value !== ''));
     } elseif (str_starts_with($argument, '--relatorio=')) {
         $reportPath = substr($argument, 12);
+    } elseif (str_starts_with($argument, '--manifesto=')) {
+        $manifestPath = substr($argument, 12);
     } elseif ($argument === '--apply' || $argument === '--gravar') {
         $fail('A gravação ainda não está habilitada nesta versão. Revise a simulação e peça a liberação do modo de gravação.');
     } elseif (str_starts_with($argument, '--')) {
@@ -68,7 +74,7 @@ foreach (array_slice($argv, 1) as $argument) {
     }
 }
 if ($directory === null || !is_dir($directory)) {
-    $fail('Uso: php bin/import-companies.php <pasta> [--agrupadores="A,B"] [--relatorio=arquivo.csv] [--resumo] [--lista] [--recursivo] [--mesclar-mesmo-nome] [--nivel=completo|grupo|ultimo]');
+    $fail('Uso: php bin/import-companies.php <pasta> [--agrupadores="A,B"] [--relatorio=arquivo.csv] [--manifesto=arquivo.json] [--resumo] [--lista] [--recursivo] [--separar-titulos-iguais] [--nivel=completo|grupo|ultimo]');
 }
 if (!in_array($level, CompanyImportPlanner::LEVELS, true)) {
     $fail('--nivel deve ser: ' . implode(', ', CompanyImportPlanner::LEVELS));
@@ -100,7 +106,7 @@ $describe = static function (array $item): string {
 
 $line('=== NewDOC — SIMULAÇÃO de importação de empresas (nada foi gravado) ===');
 $line('Pasta: ' . $directory . ($recursive ? ' (com subpastas)' : ''));
-$line('Empresas já cadastradas no banco: ' . count($existing) . ' | Nomes iguais ' . ($merge ? 'MESCLADOS (opção ligada)' : 'NÃO são mesclados: uma planilha = um cadastro'));
+$line('Empresas já cadastradas no banco: ' . count($existing) . ' | Títulos internos idênticos ' . ($merge ? 'AGRUPADOS em uma empresa candidata' : 'MANTIDOS separados por opção'));
 if ($groupers !== []) {
     $line('Pastas de agrupamento (só para o nome do arquivo): ' . implode('; ', $groupers));
 }
@@ -108,9 +114,10 @@ $line();
 $line('ARQUIVOS: ' . $summary['arquivos'] . ' encontrados -> ' . $summary['usados'] . ' usados, ' . $summary['ignorados'] . ' ignorados, ' . $summary['erros'] . ' com erro');
 $line('CADASTROS PLANEJADOS: ' . $summary['planejados'] . ' (status de contrato "' . CompanyImportPlanner::DEFAULT_CONTRACT_STATUS . '")');
 $line('  Nome vindo do TÍTULO da planilha: ' . $summary['do_titulo'] . ' | do NOME DO ARQUIVO (plano B, revisar): ' . $summary['do_arquivo']);
+$line('  Planilhas vinculadas: ' . $summary['fontes'] . ' | Newsic: ' . $summary['fontes_newsic'] . ' | Newbot: ' . $summary['fontes_newbot'] . ' | Newvoz: ' . $summary['fontes_newvoz'] . ' | serviço não identificado: ' . $summary['fontes_desconhecidas']);
 $line('  Sem semelhança com o banco: ' . $summary['novas']);
-$line('  IGUAL a empresa já cadastrada (será cadastrada separada; revisar): ' . $summary['duplicadas']);
-$line('  PARECIDA com empresa já cadastrada (será cadastrada separada; revisar): ' . $summary['parecidas']);
+$line('  IGUAL a empresa já cadastrada (exige decisão de vínculo no manifesto): ' . $summary['duplicadas']);
+$line('  PARECIDA com empresa já cadastrada (exige decisão de vínculo no manifesto): ' . $summary['parecidas']);
 $line('  Com nome repetido dentro desta importação: ' . $summary['repetidas']);
 $line('  INVÁLIDAS (não seriam cadastradas): ' . $summary['invalidas']);
 $line('  Sem CNPJ: ' . $summary['sem_cnpj'] . ' | com CNPJ/CPF de dígitos inválidos: ' . $summary['cnpj_invalido']);
@@ -130,7 +137,7 @@ if (!$summaryOnly) {
 
     $blocks = [
         'NOME OBTIDO DO NOME DO ARQUIVO (sem título válido; revisar)' => static fn (array $c): bool => ($c['title_source'] ?? '') === 'nome do arquivo (fallback)' && $c['classification'] !== 'invalida',
-        'IGUAIS OU PARECIDAS COM O BANCO (serão cadastradas separadas)' => static fn (array $c): bool => in_array($c['classification'], ['duplicada', 'parecida'], true),
+        'IGUAIS OU PARECIDAS COM O BANCO (exigem decisão de vínculo no manifesto)' => static fn (array $c): bool => in_array($c['classification'], ['duplicada', 'parecida'], true),
         'INVÁLIDAS' => static fn (array $c): bool => $c['classification'] === 'invalida',
         'TÍTULO SEM RELAÇÃO COM O NOME DO ARQUIVO (conferir a célula)' => static fn (array $c): bool => $c['confidence'] === 'média',
     ];
@@ -148,6 +155,17 @@ if (!$summaryOnly) {
             }
             foreach ($item['warnings'] as $warning) {
                 $line('      ! ' . $warning);
+            }
+        }
+    }
+    $grouped = array_values(array_filter($plan['candidates'], static fn (array $c): bool => count($c['sources']) > 1));
+    if ($grouped !== []) {
+        $line();
+        $line('--- EMPRESAS COM MAIS DE UMA PLANILHA (título interno idêntico) ---');
+        foreach ($grouped as $item) {
+            $line($describe($item));
+            foreach ($item['sources'] as $source) {
+                $line('      + ' . $source['file'] . ' [' . $source['service'] . ']');
             }
         }
     }
@@ -207,6 +225,28 @@ if ($reportPath !== null) {
     fclose($handle);
     $line();
     $line('Relatório gravado em: ' . $reportPath);
+}
+if ($manifestPath !== null) {
+    $manifest = [
+        'version' => 1,
+        'generated_at' => gmdate('c'),
+        'mode' => 'dry-run',
+        'rule' => $merge ? 'títulos internos exatamente iguais são agrupados' : 'títulos internos são mantidos separados',
+        'companies' => array_map(static function (array $item): array {
+            return [
+                'name' => $item['name'],
+                'classification' => $item['classification'],
+                'sources' => $item['sources'],
+                'warnings' => $item['warnings'],
+                'suggested_action' => $item['classification'] === 'nova' ? 'criar' : 'revisar',
+            ];
+        }, $plan['candidates']),
+    ];
+    $json = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    if ($json === false || file_put_contents($manifestPath, $json . PHP_EOL, LOCK_EX) === false) {
+        $fail('Não foi possível criar o manifesto: ' . $manifestPath);
+    }
+    $line('Manifesto de revisão gravado em: ' . $manifestPath);
 }
 $line();
 $line('Nenhuma alteração foi feita no banco, nos documentos ou nas planilhas.');

@@ -12,7 +12,8 @@ use Throwable;
  * Regras desta versão:
  *  - o nome da empresa vem do TÍTULO dentro da planilha (célula rotulada "Título", "Nome da empresa" ou a
  *    primeira célula); o nome do arquivo é só plano B, sempre com aviso, e para identificar o agrupador;
- *  - cada planilha gera um cadastro separado; nomes iguais NÃO são mesclados (a menos que se peça);
+ *  - planilhas com o mesmo título interno são agrupadas em uma empresa candidata; o nome do arquivo
+ *    nunca decide esse agrupamento e continua apenas como plano B;
  *  - igualdade ou semelhança com empresas já cadastradas gera aviso, nunca bloqueio nem sobrescrita;
  *  - só .xls é ignorado; campos ausentes ficam nulos e o status de contrato padrão é "inexistente".
  *
@@ -65,7 +66,7 @@ final class CompanyImportPlanner
         private readonly array $existingCompanies = [],
         private readonly string $level = 'completo',
         array $groupers = [],
-        private readonly bool $mergeSameName = false,
+        private readonly bool $mergeSameName = true,
     ) {
         $this->groupers = array_values(array_filter(array_map(static fn (string $value): string => self::normalizeName($value), $groupers), static fn (string $value): bool => $value !== ''));
     }
@@ -166,17 +167,24 @@ final class CompanyImportPlanner
             foreach ($report['candidates'] as $candidate) {
                 $candidate['file'] = basename($path);
                 $candidate['files'] = [basename($path)];
-                if (!$this->mergeSameName) {
+                $candidate['sources'] = [[
+                    'file' => basename($path),
+                    'service' => self::serviceFromFilename(basename($path)),
+                ]];
+                $key = $this->exactTitleKey($candidate);
+                if (!$this->mergeSameName || $key === null) {
                     $entries[] = $candidate;
                     continue;
                 }
-                $key = self::normalizeName((string) $candidate['name']);
-                $key = $key === '' ? '#' . md5((string) $candidate['name']) : $key;
                 if (!isset($entries[$key])) {
                     $entries[$key] = $candidate;
                     continue;
                 }
                 $entries[$key]['files'][] = basename($path);
+                $entries[$key]['sources'][] = [
+                    'file' => basename($path),
+                    'service' => self::serviceFromFilename(basename($path)),
+                ];
                 foreach (['trade_name', 'cnpj', 'responsible_name', 'responsible_phone', 'email', 'address'] as $field) {
                     if (($entries[$key][$field] ?? null) === null && ($candidate[$field] ?? null) !== null) {
                         $entries[$key][$field] = $candidate[$field];
@@ -203,7 +211,7 @@ final class CompanyImportPlanner
             $key = self::normalizeName((string) $candidate['name']);
             if ($candidate['classification'] !== 'invalida' && ($counts[$key] ?? 0) > 1) {
                 $candidates[$index]['repeated'] = true;
-                $candidates[$index]['warnings'][] = 'mesmo nome de ' . ($counts[$key] - 1) . ' outro(s) cadastro(s) desta importação: revisar manualmente';
+                $candidates[$index]['warnings'][] = 'mesmo nome de ' . ($counts[$key] - 1) . ' outro(s) cadastro(s) desta importação: títulos não foram agrupados porque não são idênticos ou vieram do nome do arquivo';
             }
         }
 
@@ -211,6 +219,7 @@ final class CompanyImportPlanner
             'arquivos' => count($files), 'usados' => 0, 'ignorados' => 0, 'erros' => 0,
             'planejados' => 0, 'novas' => 0, 'duplicadas' => 0, 'parecidas' => 0, 'invalidas' => 0,
             'do_titulo' => 0, 'do_arquivo' => 0, 'repetidas' => 0, 'sem_cnpj' => 0, 'cnpj_invalido' => 0,
+            'fontes' => 0, 'fontes_newsic' => 0, 'fontes_newbot' => 0, 'fontes_newvoz' => 0, 'fontes_desconhecidas' => 0,
         ];
         foreach ($fileReports as $report) {
             $summary[['ok' => 'usados', 'ignorado' => 'ignorados', 'erro' => 'erros'][$report['status']]]++;
@@ -225,9 +234,39 @@ final class CompanyImportPlanner
             $summary['repetidas'] += ($candidate['repeated'] ?? false) ? 1 : 0;
             $summary['sem_cnpj'] += ($candidate['cnpj'] ?? null) === null ? 1 : 0;
             $summary['cnpj_invalido'] += in_array('CNPJ/CPF com dígitos verificadores inválidos', $candidate['warnings'], true) ? 1 : 0;
+            foreach ($candidate['sources'] as $source) {
+                $summary['fontes']++;
+                $summary['fontes_' . $source['service']]++;
+            }
         }
 
         return ['files' => $fileReports, 'candidates' => $candidates, 'summary' => $summary];
+    }
+
+    /** @param array<string,mixed> $candidate */
+    private function exactTitleKey(array $candidate): ?string
+    {
+        if (($candidate['title_source'] ?? '') === 'nome do arquivo (fallback)' || ($candidate['name'] ?? null) === null) {
+            return null;
+        }
+
+        return trim(preg_replace('/\s+/u', ' ', (string) $candidate['name']) ?? (string) $candidate['name']);
+    }
+
+    private static function serviceFromFilename(string $filename): string
+    {
+        $name = self::normalizeName(pathinfo($filename, PATHINFO_FILENAME));
+        if (preg_match('/\bnewsic\b/u', $name) === 1) {
+            return 'newsic';
+        }
+        if (preg_match('/\bnewbot\b|\bnew bot\b/u', $name) === 1) {
+            return 'newbot';
+        }
+        if (preg_match('/\bnewvoz\b|\bnew voz\b/u', $name) === 1) {
+            return 'newvoz';
+        }
+
+        return 'desconhecidas';
     }
 
     /** @return array{status:string,mode:string,reason:string,candidates:list<array<string,mixed>>} */
@@ -269,6 +308,14 @@ final class CompanyImportPlanner
     /** @param array<int,list<string>> $rows */
     private function detectTable(array $rows): ?array
     {
+        // Documentação técnica tem rótulos de senha, login, ramal, IP ou chave: nunca é lista de clientes.
+        foreach (array_slice($rows, 0, self::DETECTION_ROWS, true) as $cells) {
+            foreach ($cells as $cell) {
+                if (preg_match(self::SECRET_HEADER, self::normalizeName($cell)) === 1) {
+                    return null;
+                }
+            }
+        }
         $checked = 0;
         foreach ($rows as $number => $cells) {
             if (++$checked > 12) {
@@ -696,6 +743,7 @@ final class CompanyImportPlanner
             'repeated' => false,
             'file' => null,
             'files' => [],
+            'sources' => [],
         ];
     }
 
@@ -724,15 +772,15 @@ final class CompanyImportPlanner
                 $similar[] = ['id' => $existing['id'], 'name' => $existing['name'], 'reason' => 'nome parecido'];
             }
         }
-        // Igualdade ou semelhança com o banco é só um aviso: o cadastro continua planejado e separado.
+        // Igualdade ou semelhança com o banco exige decisão no manifesto: nunca sobrescreve dados.
         if ($exact !== []) {
             $candidate['classification'] = 'duplicada';
             $candidate['matches'] = $exact;
-            $candidate['warnings'][] = 'já existe empresa igual no banco (id ' . $exact[0]['id'] . '): será cadastrada separada, revisar depois';
+            $candidate['warnings'][] = 'já existe empresa igual no banco (id ' . $exact[0]['id'] . '): decidir no manifesto entre vincular à existente ou criar outra';
         } elseif ($similar !== []) {
             $candidate['classification'] = 'parecida';
             $candidate['matches'] = $similar;
-            $candidate['warnings'][] = 'parecida com empresa do banco (id ' . $similar[0]['id'] . '): será cadastrada separada, revisar depois';
+            $candidate['warnings'][] = 'parecida com empresa do banco (id ' . $similar[0]['id'] . '): decidir no manifesto entre vincular à existente ou criar outra';
         } else {
             $candidate['classification'] = 'nova';
         }

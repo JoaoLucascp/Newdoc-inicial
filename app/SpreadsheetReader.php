@@ -196,13 +196,14 @@ final class SpreadsheetReader
             if ($row !== null) {
                 $position = 0;
                 foreach ($row->children(self::NS_MAIN)->c as $cell) {
-                    $reference = (string) $cell['r'];
+                    $attributes = $cell->attributes();
+                    $reference = (string) $attributes['r'];
                     $index = $reference !== '' ? self::columnIndex($reference) : $position;
                     $position = $index + 1;
                     if ($index >= self::MAX_COLUMNS) {
                         continue;
                     }
-                    $type = (string) $cell['t'];
+                    $type = (string) $attributes['t'];
                     $children = $cell->children(self::NS_MAIN);
                     if ($type === 'inlineStr') {
                         $value = (string) ($children->is->children(self::NS_MAIN)->t ?? '');
@@ -214,7 +215,6 @@ final class SpreadsheetReader
                     $cells[$index] = trim($value);
                 }
             }
-            $reader->next();
             if ($cells === []) {
                 continue;
             }
