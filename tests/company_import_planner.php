@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/bootstrap.php';
+
+use NewDoc\CompanyImportPlanner;
+
+function importAssert(bool $condition, string $message): void
+{
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
+}
+
+$manifest = [
+    'version' => 1,
+    'generated_at' => '2026-12-23T14:08:11+00:00',
+    'companies' => [
+        [
+            'name' => 'ACME - Vila Velha',
+            'sources' => [
+                ['file' => 'acme-newsic.xlsx', 'service' => 'newsic'],
+                ['file' => 'acme-newbot.xlsx', 'service' => 'newbot'],
+            ],
+            'warnings' => [],
+        ],
+        [
+            'name' => 'Acme Vila Velha',
+            'sources' => [['file' => 'acme-newvoz.xlsx', 'service' => 'newvoz']],
+            'warnings' => ['nome repetido'],
+        ],
+        [
+            'name' => 'ACME - Vitória',
+            'sources' => [['file' => 'acme-vitoria.xlsx', 'service' => 'newsic']],
+            'warnings' => [],
+        ],
+        [
+            'name' => 'MODELO PADRÃO DA DOCUMENTAÇÃO',
+            'sources' => [['file' => 'modelo.xlsx', 'service' => 'newsic']],
+            'warnings' => [],
+        ],
+        [
+            'name' => 'Fonte fora do escopo',
+            'sources' => [['file' => 'unknown.xlsx', 'service' => 'desconhecida']],
+            'warnings' => [],
+        ],
+    ],
+];
+
+$plan = CompanyImportPlanner::build($manifest, []);
+importAssert(count($plan['create']) === 2, 'Filiais/unidades diferentes precisam continuar separadas.');
+importAssert(count($plan['create'][0]['sources']) === 3, 'Nomes equivalentes devem consolidar as fontes reconhecidas.');
+importAssert($plan['summary']['skipped_entries_or_sources'] >= 2, 'Título padrão e serviço desconhecido devem ser ignorados.');
+importAssert(CompanyImportPlanner::normalizeName('  São José - Centro! ') === 'sao jose centro', 'Normalização deve remover acentos e pontuação.');
+
+$existingPlan = CompanyImportPlanner::build($manifest, [
+    ['id' => 10, 'name' => 'Acme Vila Velha'],
+    ['id' => 11, 'name' => 'ACME VITÓRIA'],
+]);
+importAssert(count($existingPlan['create']) === 0, 'Empresas já existentes não devem ser recriadas.');
+importAssert(count($existingPlan['already_exists']) === 2, 'Correspondências únicas devem ser classificadas como existentes.');
+
+$ambiguousPlan = CompanyImportPlanner::build($manifest, [
+    ['id' => 10, 'name' => 'Acme Vila Velha'],
+    ['id' => 12, 'name' => 'ACME - VILA VELHA'],
+]);
+importAssert(count($ambiguousPlan['ambiguous']) === 1, 'Mais de uma empresa existente com a mesma chave deve bloquear a aplicação.');
+
+fwrite(STDOUT, "OK: company import planner\n");
