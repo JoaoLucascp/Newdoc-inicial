@@ -85,7 +85,7 @@ try {
                         'updated_at' => $now,
                     ]);
                 }
-                $pdo->commit();
+                $pdo->exec('COMMIT');
             } catch (Throwable $exception) {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
