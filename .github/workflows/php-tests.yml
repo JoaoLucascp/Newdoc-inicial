@@ -1,0 +1,49 @@
+name: PHP tests
+
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - "bin/**"
+      - "database/**"
+      - "tests/**"
+      - "tools/**"
+      - "composer.json"
+      - "composer.lock"
+      - ".github/workflows/php-tests.yml"
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  php-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: dom, fileinfo, pdo_sqlite, sodium, xml, xmlreader, zip
+          coverage: none
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Check PHP syntax
+        run: |
+          php -l tools/AllowedXlsxLabels.php
+          php -l tools/ler-rotulos-allowlist.php
+          php -l tests/import_label_allowlist.php
+          php -l tests/run.php
+
+      - name: Run synthetic allowlist tests
+        run: php tests/import_label_allowlist.php
+
+      - name: Run full test suite
+        run: php tests/run.php
