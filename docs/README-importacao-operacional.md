@@ -7,7 +7,7 @@ Esta etapa:
 - exclui explicitamente campos de autenticação e infraestrutura sensível;
 - define regras de associação, deduplicação, validação e relatórios agregados;
 - não cria migrations, tabelas ou colunas;
-- não lê planilhas, não abre SQLite e não executa importação;
+- não lê planilhas reais nesta etapa; os testes usam somente XLSX sintético, sem SQLite e sem importação;
 - não altera nem substitui os PRs #67 e #68.
 
 O desenvolvimento do leitor de rótulos deve respeitar allowlist estrita de células/posições. Não reutilizar o CSV antigo produzido por extração genérica.
