@@ -87,6 +87,7 @@ final class AllowedXlsxLabels
                 || !isset($definition['field'], $definition['expected_labels'])
                 || !is_string($definition['field'])
                 || !preg_match('/^[a-z][a-z0-9_.]{1,79}$/', $definition['field'])
+                || self::isForbiddenField($definition['field'])
                 || !is_array($definition['expected_labels'])
                 || $definition['expected_labels'] === []
                 || count($definition['expected_labels']) > 12
@@ -95,7 +96,12 @@ final class AllowedXlsxLabels
             }
 
             foreach ($definition['expected_labels'] as $label) {
-                if (!is_string($label) || trim($label) === '' || strlen($label) > 120) {
+                if (
+                    !is_string($label)
+                    || trim($label) === ''
+                    || strlen($label) > 120
+                    || self::isForbiddenLabel($label)
+                ) {
                     throw new RuntimeException('Invalid expected label.');
                 }
             }
@@ -246,6 +252,39 @@ final class AllowedXlsxLabels
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
         }
+    }
+
+
+    private static function isForbiddenField(string $field): bool
+    {
+        $parts = explode('.', strtolower($field));
+        $forbidden = [
+            'password', 'senha', 'token', 'secret', 'credential', 'credentials',
+            'login', 'username', 'api_key', 'private_key', 'access_token',
+            'ip', 'internal_ip', 'external_ip', 'gateway', 'dns', 'proxy',
+            'port', 'web_port', 'ssh_port', 'proxy_port', 'access_link',
+            'link', 'url', 'subnet_mask', 'pabx_subnet_mask',
+        ];
+
+        foreach ($parts as $part) {
+            if (in_array($part, $forbidden, true)) {
+                return true;
+            }
+            if (preg_match('/(?:^|_)(?:password|senha|token|secret|credential|login|username|api_key|private_key|access_token|ip|port|gateway|dns|proxy|link|url)(?:_|$)/', $part)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function isForbiddenLabel(string $label): bool
+    {
+        $normalized = self::normalizeLabel($label);
+        return preg_match(
+            '/(?:^|[^a-z0-9])(?:senha|password|passphrase|token|chave|secret|login|username|ip|gateway|dns|proxy|porta|ssh|api key|link de acesso)(?:$|[^a-z0-9])/u',
+            $normalized
+        ) === 1;
     }
 
     private static function normalizeLabel(string $value): string
