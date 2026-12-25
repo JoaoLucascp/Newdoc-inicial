@@ -219,6 +219,20 @@ try {
     }
     expectLabelTest($administratorFieldRejected, 'A entidade de administradores deve permanecer fora do mapeamento automático.');
 
+    $externalIdRejected = false;
+    try {
+        AllowedXlsxLabels::inspect($xlsxPath, [
+            'id' => 'external_id_test',
+            'sheet' => 'DOCUMENTAÇÃO CENTRAL',
+            'cells' => [
+                'A1' => ['field' => 'newbot_channels.external_id', 'expected_labels' => ['Identificador']],
+            ],
+        ]);
+    } catch (RuntimeException) {
+        $externalIdRejected = true;
+    }
+    expectLabelTest($externalIdRejected, 'Identificadores externos devem ficar bloqueados até validação manual.');
+
     $sensitiveLabelRejected = false;
     try {
         AllowedXlsxLabels::inspect($xlsxPath, [
