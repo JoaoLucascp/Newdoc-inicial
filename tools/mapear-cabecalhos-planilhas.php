@@ -68,7 +68,7 @@ function safeDom(string $xml): DOMDocument
 
 function worksheetPath(string $target): ?string
 {
-    $target = str_replace('\\\\', '/', trim($target));
+    $target = str_replace('\\', '/', trim($target));
     if ($target === '' || preg_match('~^[a-z][a-z0-9+.-]*:~i', $target)) {
         return null;
     }
@@ -94,7 +94,7 @@ function safeLabel(string $value): ?string
 {
     $value = preg_replace('/[\\x00-\\x1F\\x7F]/u', ' ', $value) ?? '';
     $value = trim(preg_replace('/\\s+/u', ' ', $value) ?? '');
-    if ($value === '' || mb_strlen($value, 'UTF-8') > 120) return null;
+    if ($value === '' || strlen($value) > 480) return null;
 
     // Nunca exportar valores que tenham aparência de dado pessoal, contato ou segredo.
     if (preg_match('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/iu', $value)) return null;
@@ -115,7 +115,7 @@ function sharedStringsFor(array $wanted, string $xml): array
     if (!$reader->XML($xml, null, LIBXML_NONET | LIBXML_COMPACT)) {
         throw new RuntimeException('Não foi possível ler sharedStrings.xml.');
     }
-    $wanted = array_fill_keys(array_map('intval', array_keys($wanted)), true);
+    $wanted = array_fill_keys(array_map('intval', array_values($wanted)), true);
     $found = [];
     $index = 0;
     try {
@@ -123,9 +123,8 @@ function sharedStringsFor(array $wanted, string $xml): array
             if ($reader->nodeType !== XMLReader::ELEMENT || $reader->localName !== 'si') continue;
             if (isset($wanted[$index])) {
                 $found[$index] = $reader->readString();
-            } else {
-                $reader->next('si');
             }
+
             $index++;
         }
     } finally {
