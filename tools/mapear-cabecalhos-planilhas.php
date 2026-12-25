@@ -63,7 +63,7 @@ function parseMetadataXml(string $xml): DOMDocument
 
 function resolveWorksheetPath(string $target): ?string
 {
-    $target = str_replace('\\\\', '/', trim($target));
+    $target = str_replace('\\', '/', trim($target));
     if ($target === '' || preg_match('~^[a-z][a-z0-9+.-]*:~i', $target)) {
         return null;
     }
