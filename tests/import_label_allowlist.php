@@ -61,6 +61,7 @@ if (!mkdir($workspace, 0700, true)) {
 }
 
 $xlsxPath = $workspace . DIRECTORY_SEPARATOR . 'synthetic.xlsx';
+$allowlistPath = null;
 
 try {
     createSyntheticXlsx($xlsxPath);
@@ -230,6 +231,9 @@ try {
 } finally {
     if (is_file($xlsxPath)) {
         unlink($xlsxPath);
+    }
+    if (is_string($allowlistPath) && is_file($allowlistPath)) {
+        unlink($allowlistPath);
     }
     if (is_dir($workspace)) {
         rmdir($workspace);
