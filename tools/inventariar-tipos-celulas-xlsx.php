@@ -6,7 +6,7 @@ declare(strict_types=1);
  * Inventário estrutural dos tipos de armazenamento de células XLSX.
  *
  * Consulta somente o atributo "t" de cada elemento <c>. Não lê texto,
- * fórmulas, valores, índices de shared strings ou xl/sharedStrings.xml.
+ * fórmulas, valores nem índices de strings compartilhadas.
  *
  * Uso:
  *   php tools/inventariar-tipos-celulas-xlsx.php [pasta-entrada] [relatorio.csv]
