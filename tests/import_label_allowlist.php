@@ -121,6 +121,55 @@ try {
         'O resultado deve identificar o arquivo somente por hash.'
     );
 
+    $allowlistPath = $workspace . DIRECTORY_SEPARATOR . 'allowlist.json';
+    $allowlistJson = json_encode([
+        'version' => 1,
+        'layouts' => ['synthetic_layout_v1' => $layout],
+    ], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    file_put_contents($allowlistPath, $allowlistJson);
+
+    $descriptors = [
+        0 => ['pipe', 'r'],
+        1 => ['pipe', 'w'],
+        2 => ['pipe', 'w'],
+    ];
+    $process = proc_open([
+        PHP_BINARY,
+        dirname(__DIR__) . '/tools/ler-rotulos-allowlist.php',
+        $xlsxPath,
+        $allowlistPath,
+        'synthetic_layout_v1',
+    ], $descriptors, $pipes);
+    expectLabelTest(is_resource($process), 'CLI do leitor deve iniciar.');
+    fclose($pipes[0]);
+    $cliOutput = stream_get_contents($pipes[1]);
+    $cliError = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    $cliExit = proc_close($process);
+    expectLabelTest($cliExit === 0 && is_string($cliOutput), 'CLI deve concluir dry-run com allowlist válida.');
+    expectLabelTest(!str_contains($cliOutput, 'SEGREDO_CANARIO'), 'CLI não pode imprimir valores-canário.');
+    expectLabelTest($cliError === '', 'CLI não deve emitir erro para o caso sintético válido.');
+
+    $sourceHashBefore = hash_file('sha256', $xlsxPath);
+    $collisionProcess = proc_open([
+        PHP_BINARY,
+        dirname(__DIR__) . '/tools/ler-rotulos-allowlist.php',
+        $xlsxPath,
+        $allowlistPath,
+        'synthetic_layout_v1',
+        $xlsxPath,
+    ], $descriptors, $collisionPipes);
+    expectLabelTest(is_resource($collisionProcess), 'CLI de colisão deve iniciar.');
+    fclose($collisionPipes[0]);
+    stream_get_contents($collisionPipes[1]);
+    stream_get_contents($collisionPipes[2]);
+    fclose($collisionPipes[1]);
+    fclose($collisionPipes[2]);
+    $collisionExit = proc_close($collisionProcess);
+    expectLabelTest($collisionExit !== 0, 'CLI deve recusar destino igual ao XLSX de entrada.');
+    expectLabelTest(hash_file('sha256', $xlsxPath) === $sourceHashBefore, 'CLI não pode sobrescrever a planilha de entrada.');
+
     $invalidLayoutRejected = false;
     try {
         AllowedXlsxLabels::inspect($xlsxPath, [
