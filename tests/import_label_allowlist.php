@@ -227,7 +227,7 @@ try {
     }
     expectLabelTest($sensitiveLabelRejected, 'Rótulos de autenticação devem ser recusados pela allowlist.');
 
-    fwrite(STDOUT, "OK: leitor XLSX allowlist, bloqueio de sharedStrings/fórmulas, isolamento de células e relatório sem valores.\\n");
+    fwrite(STDOUT, "OK: leitor XLSX allowlist, bloqueio de sharedStrings/fórmulas, isolamento de células e relatório sem valores.\n");
 } finally {
     if (is_file($xlsxPath)) {
         unlink($xlsxPath);
