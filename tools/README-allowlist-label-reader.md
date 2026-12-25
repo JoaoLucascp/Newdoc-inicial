@@ -40,7 +40,7 @@ Regras:
 ## Execução
 
 ```powershell
-php .\\tools\\ler-rotulos-allowlist.php .\\arquivo.xlsx .\\allowlist.json layout_sintetico_v1 .\\relatorio-allowlist.json
+php .\tools\ler-rotulos-allowlist.php .\arquivo.xlsx .\allowlist.json layout_sintetico_v1 .\relatorio-allowlist.json
 ```
 
 O último argumento é opcional; sem ele, o relatório agregado vai para stdout em JSON. O JSON contém:
@@ -67,8 +67,8 @@ A limitação de shared strings é intencional. Não remova sem desenho de segur
 ## Testes
 
 ```powershell
-php .\\tests\\import_label_allowlist.php
-php .\\tests\\run.php
+php .\tests\import_label_allowlist.php
+php .\tests\run.php
 ```
 
 A suíte sintética valida correspondência, mismatch, coordenada ausente, célula fora da allowlist, fórmula, shared string e ausência de valores-canário no relatório.
