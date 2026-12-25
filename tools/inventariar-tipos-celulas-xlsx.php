@@ -411,4 +411,6 @@ function storageMain(array $argv): int
     return 0;
 }
 
-exit(storageMain($argv));
+if (isset($_SERVER['SCRIPT_FILENAME']) && realpath((string) $_SERVER['SCRIPT_FILENAME']) === __FILE__) {
+    exit(storageMain($argv));
+}
