@@ -134,14 +134,23 @@ final class AllowedXlsxLabels
             ];
         }
 
+        $previous = libxml_use_internal_errors(true);
+        libxml_clear_errors();
         $reader = new XMLReader();
         if (!$reader->XML($worksheetXml, null, LIBXML_NONET | LIBXML_COMPACT)) {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
             throw new RuntimeException('Invalid worksheet XML.');
         }
+        $reader->setParserProperty(XMLReader::LOADDTD, false);
+        $reader->setParserProperty(XMLReader::SUBST_ENTITIES, false);
 
         $allowed = array_fill_keys(array_keys($cells), true);
         try {
             while ($reader->read()) {
+                if ($reader->nodeType === XMLReader::DOC_TYPE) {
+                    throw new RuntimeException('DOCTYPE is not allowed.');
+                }
                 if ($reader->nodeType !== XMLReader::ELEMENT || $reader->localName !== 'c') {
                     continue;
                 }
@@ -152,6 +161,7 @@ final class AllowedXlsxLabels
                     continue;
                 }
 
+                $cellType = $reader->getAttribute('t');
                 $cellXml = $reader->readOuterXML();
                 if ($cellXml === '') {
                     $statuses[$coordinate]['status'] = 'CELL_UNREADABLE';
@@ -160,12 +170,19 @@ final class AllowedXlsxLabels
 
                 $statuses[$coordinate]['status'] = self::evaluateAllowlistedCell(
                     $cellXml,
-                    $reader->getAttribute('t'),
+                    $cellType,
                     $cells[$coordinate]['expected_labels']
                 );
             }
+            foreach (libxml_get_errors() as $error) {
+                if ($error->level >= LIBXML_ERR_ERROR) {
+                    throw new RuntimeException('Invalid worksheet XML.');
+                }
+            }
         } finally {
             $reader->close();
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
         }
 
         ksort($statuses, SORT_NATURAL);
