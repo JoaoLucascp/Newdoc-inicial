@@ -14,6 +14,7 @@ on:
   push:
     branches:
       - main
+      - feat/mapeamento-operacional-schema
 
 permissions:
   contents: read
