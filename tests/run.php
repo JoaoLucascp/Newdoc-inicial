@@ -419,6 +419,7 @@ try {
         'helper_popup.php',
         'import_label_allowlist.php',
         'xlsx_header_coordinate_candidates.php',
+        'xlsx_header_allowlist_proposal.php',
         'production_readiness.php',
         'login_preservation.php',
     ];
