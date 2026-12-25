@@ -100,7 +100,7 @@ try {
 
     expectLabelTest($byCell['A1']['status'] === 'MATCH', 'Rótulo inline aprovado deveria corresponder.');
     expectLabelTest($byCell['C1']['status'] === 'LABEL_MISMATCH', 'Rótulo divergente deveria ser rejeitado sem expor o texto.');
-    expectLabelTest($byCell['D1']['status'] === 'UNSUPPORTED_CELL_TYPE', 'Fórmula sem tipo inline deve falhar fechada.');
+    expectLabelTest($byCell['D1']['status'] === 'FORMULA_BLOCKED', 'Fórmula deve ser bloqueada antes de qualquer comparação.');
     expectLabelTest($byCell['E1']['status'] === 'SHARED_STRING_BLOCKED', 'Shared string deve ser bloqueada sem abrir sharedStrings.xml.');
     expectLabelTest($byCell['F1']['status'] === 'MISSING', 'Célula ausente deve ser reportada sem buscar conteúdo.');
     expectLabelTest(!isset($byCell['B1']), 'Célula fora da allowlist não deve aparecer no resultado.');
