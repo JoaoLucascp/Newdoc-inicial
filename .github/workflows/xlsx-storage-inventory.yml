@@ -1,6 +1,9 @@
 name: XLSX storage inventory
 
 on:
+  push:
+    branches:
+      - feat/xlsx-cell-storage-inventory
   pull_request:
     paths:
       - "tools/inventariar-tipos-celulas-xlsx.php"
