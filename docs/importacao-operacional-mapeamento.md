@@ -47,7 +47,7 @@ Excluir integralmente de leitura/mapeamento: campos de IP, gateway, DNS, proxy, 
 
 Entidades:
 - `newbot_instances`: `company_id`, `instance_name`, `status`, `notes`.
-- `newbot_channels`: `external_id` somente se for identificador público não secreto, `channel_name`, `activation_date`, `activation_time`, `plan`, `quantity`, `status`, `notes`.
+- `newbot_channels`: `channel_name`, `activation_date`, `activation_time`, `plan`, `quantity`, `status`, `notes`.
 - `newbot_responsibles`: `name`, `contact`, `email`, `department`, `notes`.
 - `newbot_authentications`: somente `platform` e `status`; sem dados de autenticação.
 - `newbot_attendants`: `name`, `email`, `department`, `attendant_type`, `notes`.
@@ -55,7 +55,7 @@ Entidades:
 - `newbot_integrations`: somente nome descritivo e status; credenciais, usuário, links privados e dados de acesso não devem ser lidos/importados.
 - `newbot_administrators`: não importar nesta etapa; registros são vinculados a autenticação e possuem campos de login/segredo.
 
-Excluir login, username, senha, tokens, chaves, URLs privadas e links de painel, mesmo que existam colunas correspondentes.
+Excluir login, username, senha, tokens, chaves, URLs privadas, links de painel e `external_id` até que sua natureza pública e não sensível seja comprovada, mesmo que existam colunas correspondentes.
 
 ### NewVOZ
 
@@ -80,7 +80,7 @@ Para a próxima etapa de leitura de rótulos:
 - não percorrer `sharedStrings.xml` integralmente;
 - nunca exportar o texto bruto de um rótulo ou qualquer conteúdo de célula;
 - exportar somente identificador de layout, coordenada aprovada, nome canônico do campo e estado de revisão;
-- toda célula fora da allowlist é inacessível ao leitor de rótulos;
+- o XML da aba é percorrido estruturalmente; para células fora da allowlist, somente a coordenada é verificada para decidir o descarte. Tipo, fórmula e texto dessas células não são extraídos;
 - qualquer indicação de conteúdo sensível interrompe o processamento daquela célula sem registrar o valor.
 
 Não usar o CSV de candidatos da implementação antiga. Ele foi produzido por extração genérica e não é fonte confiável.
