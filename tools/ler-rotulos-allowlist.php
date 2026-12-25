@@ -54,6 +54,15 @@ try {
     $report = json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
     if ($outputPath !== null) {
+        $inputRealPath = realpath($xlsxPath);
+        $allowlistRealPath = realpath($allowlistPath);
+        $outputRealPath = realpath($outputPath);
+        if (
+            file_exists($outputPath)
+            || ($outputRealPath !== false && in_array($outputRealPath, [$inputRealPath, $allowlistRealPath], true))
+        ) {
+            throw new RuntimeException('O destino do relatório já existe ou conflita com uma entrada.');
+        }
         if (file_put_contents($outputPath, $report . PHP_EOL, LOCK_EX) === false) {
             throw new RuntimeException('Não foi possível gravar o relatório agregado.');
         }
