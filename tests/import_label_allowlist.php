@@ -38,12 +38,13 @@ function createSyntheticXlsx(string $path): void
         'xl/worksheets/sheet1.xml',
         '<?xml version="1.0" encoding="UTF-8"?>'
         . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-        . '<dimension ref="A1:F1"/><sheetData><row r="1">'
+        . '<dimension ref="A1:G1"/><sheetData><row r="1">'
         . '<c r="A1" t="inlineStr"><is><t>Nome da empresa</t></is></c>'
         . '<c r="B1" t="inlineStr"><is><t>SEGREDO_CANARIO_FORA_ALLOWLIST</t></is></c>'
         . '<c r="C1" t="inlineStr"><is><t>SEGREDO_CANARIO_LABEL_DIVERGENTE</t></is></c>'
         . '<c r="D1"><f>1+1</f><v>2</v></c>'
         . '<c r="E1" t="s"><v>0</v></c>'
+        . '<c r="G1" t="inlineStr"><is><t>NÚMERO DO RAMAL</t></is></c>'
         . '</row></sheetData></worksheet>'
     );
     $zip->addFromString(
@@ -90,6 +91,10 @@ try {
                 'field' => 'newvoz.phone_number',
                 'expected_labels' => ['Telefone'],
             ],
+            'G1' => [
+                'field' => 'newsic.extension_number',
+                'expected_labels' => ['Número do ramal'],
+            ],
         ],
     ];
 
@@ -104,6 +109,7 @@ try {
     expectLabelTest($byCell['D1']['status'] === 'FORMULA_BLOCKED', 'Fórmula deve ser bloqueada antes de qualquer comparação.');
     expectLabelTest($byCell['E1']['status'] === 'SHARED_STRING_BLOCKED', 'Shared string deve ser bloqueada sem abrir sharedStrings.xml.');
     expectLabelTest($byCell['F1']['status'] === 'MISSING', 'Célula ausente deve ser reportada sem buscar conteúdo.');
+    expectLabelTest($byCell['G1']['status'] === 'MATCH', 'Comparação deve normalizar caixa e acentos em português.');
     expectLabelTest(!isset($byCell['B1']), 'Célula fora da allowlist não deve aparecer no resultado.');
 
     $serialized = json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
@@ -226,6 +232,20 @@ try {
         $sensitiveLabelRejected = true;
     }
     expectLabelTest($sensitiveLabelRejected, 'Rótulos de autenticação devem ser recusados pela allowlist.');
+
+    $userLabelRejected = false;
+    try {
+        AllowedXlsxLabels::inspect($xlsxPath, [
+            'id' => 'user_label_test',
+            'sheet' => 'DOCUMENTAÇÃO CENTRAL',
+            'cells' => [
+                'A1' => ['field' => 'company.name', 'expected_labels' => ['Usuário']],
+            ],
+        ]);
+    } catch (RuntimeException) {
+        $userLabelRejected = true;
+    }
+    expectLabelTest($userLabelRejected, 'Rótulos de usuário/autenticação devem ser recusados.');
 
     fwrite(STDOUT, "OK: leitor XLSX allowlist, bloqueio de sharedStrings/fórmulas, isolamento de células e relatório sem valores.\n");
 } finally {
