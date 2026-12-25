@@ -283,7 +283,7 @@ final class AllowedXlsxLabels
     {
         $normalized = self::normalizeLabel($label);
         return preg_match(
-            '/(?:^|[^a-z0-9])(?:senha|password|passphrase|token|chave|secret|login|username|usuário|usuario|credencial|acesso|ip|gateway|dns|proxy|porta|ssh|api key|link|url privada)(?:$|[^a-z0-9])/u',
+            '/(?:^|[^a-z0-9])(?:senha|password|passphrase|token|chave|secret|login|username|usuário|usuario|credencial|acesso|autenticação|autenticacao|ip|gateway|dns|proxy|porta|ssh|api|api key|link|url)(?:$|[^a-z0-9])/iu',
             $normalized
         ) === 1;
     }
