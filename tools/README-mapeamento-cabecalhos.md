@@ -1,44 +1,50 @@
-# Mapeamento seguro de rótulos XLSX
+# Inventário estrutural seguro de planilhas XLSX
 
-O script `tools/mapear-cabecalhos-planilhas.php` gera uma lista de candidatos a rótulos nas áreas iniciais das abas para apoiar o mapeamento com as colunas existentes do NewDOC.
+Este utilitário substitui a extração de rótulos por um inventário que não exporta conteúdo de células.
 
 ## Execução
 
-Na raiz do repositório, no PowerShell:
+Na raiz do repositório, em PowerShell:
 
 ```powershell
-php .\tools\mapear-cabecalhos-planilhas.php
+php .\\tools\\mapear-cabecalhos-planilhas.php
 ```
 
-Por padrão:
-- lê arquivos `.xlsx` em `.planilhas-excel`;
-- examina somente as linhas 1 a 15 de cada aba;
-- grava `.mapeamento-cabecalhos.csv`.
-
-É possível informar os caminhos e a quantidade de linhas (de 1 a 20):
+Parâmetros opcionais:
 
 ```powershell
-php .\tools\mapear-cabecalhos-planilhas.php ".\planilhas-excel" ".\mapeamento-cabecalhos.csv" 15
+php .\\tools\\mapear-cabecalhos-planilhas.php ".\\planilhas-excel" ".\\inventario-estrutural-abas.csv"
 ```
 
-## Colunas do CSV
+## O que é coletado
 
-- `arquivo`: caminho relativo da planilha;
-- `aba`: nome da aba;
-- `celula`: posição da célula candidata;
-- `rotulo`: texto candidato que passou pelos filtros;
-- `sensivel`: indica rótulos como senha, login, token, IP ou credencial;
-- `status`: resultado da leitura.
+Uma linha por aba XLSX, com:
+- caminho relativo do arquivo e nome da aba;
+- dimensão declarada no XML;
+- quantidade de linhas e células;
+- quantidade de células com estilo;
+- distribuição dos identificadores numéricos de estilo;
+- quantidade de intervalos mesclados;
+- status da leitura estrutural.
 
-## Limites e segurança
+## O que não é coletado
 
-- O script não acessa SQLite, não grava registros e não altera as planilhas.
-- Não lê células numéricas, fórmulas nem linhas posteriores à faixa configurada.
-- Para células com texto compartilhado, resolve somente os índices referenciados pelas células da faixa inicial.
-- Não exporta textos com aparência de e-mail, URL, endereço IPv4, telefone longo ou segredo.
-- Rótulos sensíveis podem aparecer como nomes de campos, mas seus valores não são extraídos. A etapa de importação deverá bloquear esses valores ou encaminhá-los apenas a fluxos de credenciais já protegidos pelo NewDOC, nunca a texto comum.
-- O resultado é uma lista de candidatos, não um mapeamento confirmado. Rótulos desconhecidos e ambiguidades exigem revisão antes de qualquer importação.
-- Arquivos `.xls` legados não são processados por este script.
-- A faixa inicial é um limite de segurança; aumentá-la pode alcançar linhas de dados em planilhas com cabeçalhos longos. Não use leitura irrestrita do conteúdo das abas.
+- valores de células, inclusive textos e números;
+- fórmulas e resultados de fórmulas;
+- conteúdo de `sharedStrings.xml`;
+- rótulos, nomes de pessoas, dados de clientes, contatos, endereços, IPs ou credenciais.
 
-A importação operacional será uma etapa posterior, com mapeamento explícito para colunas existentes, dry-run e relatório de conflitos. Nenhuma gravação no SQLite é feita por este utilitário.
+O leitor XML percorre os elementos estruturais e consulta somente nomes de elementos e atributos estruturais. Não chama `readString()` e não abre `xl/sharedStrings.xml`.
+
+## Limites
+
+- Processa somente arquivos XLSX. Arquivos XLS legados precisam de tratamento separado.
+- Limites de tamanho: 8 MiB para XML de metadados e 128 MiB por XML de aba.
+- Usa ZIP, DOM e XMLReader; não depende de PhpSpreadsheet.
+- Não acessa SQLite, não altera planilhas e não cria tabelas ou colunas.
+
+## Como isso será usado
+
+O inventário estrutural ajuda a agrupar layouts semelhantes e localizar regiões com formatação consistente. Ele **não identifica sozinho o significado dos campos**. O mapeamento semântico deverá ser construído por templates/estruturas reconhecidas e revisado antes de qualquer importação.
+
+A leitura de valores operacionais para uma futura importação será uma etapa separada, com processamento em memória, exclusão de credenciais e dados proibidos dos relatórios, validação de integridade e execução em dry-run por padrão. Nenhuma gravação no SQLite é feita por este utilitário.
