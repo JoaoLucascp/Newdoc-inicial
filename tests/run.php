@@ -417,6 +417,7 @@ try {
         'devices.php',
         'helper_launch.php',
         'helper_popup.php',
+        'import_label_allowlist.php',
         'production_readiness.php',
         'login_preservation.php',
     ];
