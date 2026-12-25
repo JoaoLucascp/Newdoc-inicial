@@ -291,7 +291,17 @@ final class AllowedXlsxLabels
     private static function normalizeLabel(string $value): string
     {
         $value = trim(preg_replace('/\s+/u', ' ', $value) ?? '');
-        return function_exists('mb_strtolower') ? mb_strtolower($value, 'UTF-8') : strtolower($value);
+        if (function_exists('mb_strtolower')) {
+            return mb_strtolower($value, 'UTF-8');
+        }
+
+        $value = strtr($value, [
+            'Á' => 'á', 'À' => 'à', 'Â' => 'â', 'Ã' => 'ã',
+            'É' => 'é', 'Ê' => 'ê', 'Í' => 'í',
+            'Ó' => 'ó', 'Ô' => 'ô', 'Õ' => 'õ',
+            'Ú' => 'ú', 'Ü' => 'ü', 'Ç' => 'ç',
+        ]);
+        return strtolower($value);
     }
 
     private static function findWorksheetPath(ZipArchive $zip, string $sheetName): ?string
