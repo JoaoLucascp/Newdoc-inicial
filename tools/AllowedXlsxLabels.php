@@ -180,14 +180,6 @@ final class AllowedXlsxLabels
      */
     private static function evaluateAllowlistedCell(string $cellXml, ?string $cellType, array $expectedLabels): string
     {
-        if ($cellType === 's') {
-            return 'SHARED_STRING_BLOCKED';
-        }
-
-        if ($cellType !== 'inlineStr') {
-            return 'UNSUPPORTED_CELL_TYPE';
-        }
-
         $previous = libxml_use_internal_errors(true);
         libxml_clear_errors();
         try {
@@ -201,6 +193,12 @@ final class AllowedXlsxLabels
             $xpath = new DOMXPath($dom);
             if ($xpath->query('//*[local-name()="f"]')->length > 0) {
                 return 'FORMULA_BLOCKED';
+            }
+            if ($cellType === 's') {
+                return 'SHARED_STRING_BLOCKED';
+            }
+            if ($cellType !== 'inlineStr') {
+                return 'UNSUPPORTED_CELL_TYPE';
             }
 
             $textNodes = $xpath->query('//*[local-name()="is"]//*[local-name()="t"]');
