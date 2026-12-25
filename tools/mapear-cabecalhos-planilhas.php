@@ -2,27 +2,22 @@
 declare(strict_types=1);
 
 /**
- * Mapeia candidatos a rótulos nas áreas iniciais das planilhas XLSX.
+ * Inventário estrutural seguro de abas XLSX.
  *
- * Segurança:
- * - examina somente células textuais das primeiras N linhas (padrão: 15; máximo: 20);
- * - não lê valores numéricos, fórmulas, nem linhas posteriores à faixa;
- * - em sharedStrings, extrai somente índices referenciados pelas células textuais da faixa;
- * - não exporta textos que pareçam valores pessoais, contatos, endereços, IPs ou segredos;
- * - identifica rótulos sensíveis (senha, login, token, IP etc.) para bloqueio de valores
- *   em etapas futuras; o rótulo pode aparecer, mas seu conteúdo nunca deve ser importado;
- * - não acessa SQLite e não modifica arquivos de origem.
+ * Não extrai textos, sharedStrings, fórmulas ou valores de células.
+ * Registra somente metadados estruturais: dimensão declarada, contagens,
+ * estilos numéricos e quantidade de células mescladas.
+ *
+ * Não acessa SQLite e não altera arquivos de origem.
  *
  * Uso:
- * php tools/mapear-cabecalhos-planilhas.php [pasta] [saida.csv] [linhas-cabecalho]
+ * php tools/mapear-cabecalhos-planilhas.php [pasta] [saida.csv]
  */
 
-const HEADER_ROWS_DEFAULT = 15;
-const HEADER_ROWS_MAX = 20;
-const MAX_XLSX_XML_BYTES = 134217728;
-const MAX_SHARED_STRINGS_BYTES = 67108864;
+const MAX_METADATA_XML_BYTES = 8 * 1024 * 1024;
+const MAX_WORKSHEET_XML_BYTES = 128 * 1024 * 1024;
 
-function readZipEntry(ZipArchive $zip, string $name, int $limit): string
+function readEntry(ZipArchive $zip, string $name, int $limit): string
 {
     $stat = $zip->statName($name);
     if ($stat === false || (int) ($stat['size'] ?? 0) > $limit) {
@@ -43,7 +38,7 @@ function readZipEntry(ZipArchive $zip, string $name, int $limit): string
     return $data;
 }
 
-function safeDom(string $xml): DOMDocument
+function parseMetadataXml(string $xml): DOMDocument
 {
     $previous = libxml_use_internal_errors(true);
     libxml_clear_errors();
@@ -66,9 +61,9 @@ function safeDom(string $xml): DOMDocument
     }
 }
 
-function worksheetPath(string $target): ?string
+function resolveWorksheetPath(string $target): ?string
 {
-    $target = str_replace('\\', '/', trim($target));
+    $target = str_replace('\\\\', '/', trim($target));
     if ($target === '' || preg_match('~^[a-z][a-z0-9+.-]*:~i', $target)) {
         return null;
     }
@@ -85,161 +80,140 @@ function worksheetPath(string $target): ?string
     return $parts ? implode('/', $parts) : null;
 }
 
-function sensitiveLabel(string $label): bool
+/**
+ * Percorre apenas a estrutura XML. Não chama readString(), não lê nós de
+ * texto e não abre xl/sharedStrings.xml.
+ */
+function inspectWorksheetStructure(ZipArchive $zip, string $entry): array
 {
-    return preg_match('/\\b(senha|password|pass|token|secret|login|usuario|usuário|ip|endereco ip|endereço ip|chave|api key|credencial)\\b/iu', $label) === 1;
-}
-
-function safeLabel(string $value): ?string
-{
-    $value = preg_replace('/[\\x00-\\x1F\\x7F]/u', ' ', $value) ?? '';
-    $value = trim(preg_replace('/\\s+/u', ' ', $value) ?? '');
-    if ($value === '' || strlen($value) > 480) return null;
-
-    // Nunca exportar valores que tenham aparência de dado pessoal, contato ou segredo.
-    if (preg_match('/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/iu', $value)) return null;
-    if (preg_match('~https?://|www\\.|[a-z0-9_-]+\\.(com|net|org|br)(/|$)~iu', $value)) return null;
-    if (preg_match('/\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b/', $value)) return null;
-    if (preg_match('/\\d{7,}/', preg_replace('/\\D/', '', $value) ?? '')) return null;
-    if (preg_match('/\\b(senha|password|token|secret)\\s*[:=]\\s*\\S+/iu', $value)) return null;
-
-    // Um rótulo precisa conter letras; valores puramente numéricos/datas não entram.
-    if (preg_match('/\\p{L}/u', $value) !== 1) return null;
-    return $value;
-}
-
-function sharedStringsFor(array $wanted, string $xml): array
-{
-    if ($wanted === []) return [];
+    $xml = readEntry($zip, $entry, MAX_WORKSHEET_XML_BYTES);
     $reader = new XMLReader();
     if (!$reader->XML($xml, null, LIBXML_NONET | LIBXML_COMPACT)) {
-        throw new RuntimeException('Não foi possível ler sharedStrings.xml.');
-    }
-    $wanted = array_fill_keys(array_map('intval', array_values($wanted)), true);
-    $found = [];
-    $index = 0;
-    try {
-        while ($reader->read()) {
-            if ($reader->nodeType !== XMLReader::ELEMENT || $reader->localName !== 'si') continue;
-            if (isset($wanted[$index])) {
-                $found[$index] = $reader->readString();
-            }
-
-            $index++;
-        }
-    } finally {
-        $reader->close();
-    }
-    return $found;
-}
-
-function scanHeaderCells(ZipArchive $zip, string $sheetPath, int $maxRows): array
-{
-    $xml = readZipEntry($zip, $sheetPath, MAX_XLSX_XML_BYTES);
-    $reader = new XMLReader();
-    if (!$reader->XML($xml, null, LIBXML_NONET | LIBXML_COMPACT)) {
-        throw new RuntimeException('Não foi possível iniciar a leitura da aba.');
+        throw new RuntimeException('Não foi possível iniciar a leitura estrutural.');
     }
 
-    $sharedIndexes = [];
-    $inline = [];
-    $row = 0;
+    $dimension = '';
+    $rows = 0;
+    $cells = 0;
+    $styledCells = 0;
+    $styleCounts = [];
+    $mergedRanges = 0;
+
     try {
         while ($reader->read()) {
             if ($reader->nodeType !== XMLReader::ELEMENT) continue;
-            if ($reader->localName === 'row') {
-                $row = (int) ($reader->getAttribute('r') ?? '0');
-                if ($row > $maxRows) break;
-                continue;
-            }
-            if ($reader->localName !== 'c' || $row < 1 || $row > $maxRows) continue;
 
-            $ref = $reader->getAttribute('r') ?? '';
-            $type = $reader->getAttribute('t') ?? '';
-            if ($ref === '') continue;
-
-            if ($type === 's') {
-                $indexText = $reader->readString();
-                if (ctype_digit(trim($indexText))) $sharedIndexes[$ref] = (int) trim($indexText);
-            } elseif ($type === 'inlineStr') {
-                $text = safeLabel($reader->readString());
-                if ($text !== null) $inline[$ref] = $text;
+            switch ($reader->localName) {
+                case 'dimension':
+                    $dimension = $reader->getAttribute('ref') ?? '';
+                    break;
+                case 'row':
+                    $rows++;
+                    break;
+                case 'c':
+                    $cells++;
+                    $style = $reader->getAttribute('s');
+                    if ($style !== null && $style !== '') {
+                        $styledCells++;
+                        $styleCounts[$style] = ($styleCounts[$style] ?? 0) + 1;
+                    }
+                    break;
+                case 'mergeCell':
+                    $mergedRanges++;
+                    break;
             }
-            // Tipos numéricos, fórmulas e resultados de fórmula são ignorados.
         }
     } finally {
         $reader->close();
     }
 
-    $sharedXml = '';
-    if ($sharedIndexes !== []) {
-        $sharedXml = readZipEntry($zip, 'xl/sharedStrings.xml', MAX_SHARED_STRINGS_BYTES);
-    }
-    $strings = $sharedXml !== '' ? sharedStringsFor(array_values($sharedIndexes), $sharedXml) : [];
-
-    $result = [];
-    foreach ($sharedIndexes as $ref => $index) {
-        $label = safeLabel((string) ($strings[$index] ?? ''));
-        if ($label !== null) $result[$ref] = $label;
-    }
-    foreach ($inline as $ref => $label) $result[$ref] = $label;
-    return $result;
+    ksort($styleCounts, SORT_NUMERIC);
+    return [
+        'dimension' => $dimension,
+        'rows' => $rows,
+        'cells' => $cells,
+        'styled_cells' => $styledCells,
+        'style_profile' => json_encode($styleCounts, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        'merged_ranges' => $mergedRanges,
+    ];
 }
 
-function inspectWorkbook(string $path, string $relative, int $maxRows): array
+function inspectWorkbook(string $path, string $relative): array
 {
     $zip = new ZipArchive();
     if ($zip->open($path) !== true) {
-        return [['arquivo' => $relative, 'aba' => '', 'celula' => '', 'rotulo' => '', 'sensivel' => '', 'status' => 'ERRO_AO_ABRIR']];
+        return [[
+            'arquivo' => $relative, 'aba' => '', 'dimensao' => '',
+            'linhas' => 0, 'celulas' => 0, 'celulas_com_estilo' => 0,
+            'perfil_estilos' => '{}', 'intervalos_mesclados' => 0,
+            'status' => 'ERRO_AO_ABRIR',
+        ]];
     }
 
     $out = [];
     try {
-        $workbook = safeDom(readZipEntry($zip, 'xl/workbook.xml', 8388608));
-        $rels = safeDom(readZipEntry($zip, 'xl/_rels/workbook.xml.rels', 8388608));
+        $workbook = parseMetadataXml(readEntry($zip, 'xl/workbook.xml', MAX_METADATA_XML_BYTES));
+        $rels = parseMetadataXml(readEntry($zip, 'xl/_rels/workbook.xml.rels', MAX_METADATA_XML_BYTES));
         $wx = new DOMXPath($workbook);
         $rx = new DOMXPath($rels);
         $sheets = $wx->query('//*[local-name()="sheet"]');
         $relationships = $rx->query('//*[local-name()="Relationship"]');
-        if (!$sheets || !$relationships) throw new RuntimeException('Metadados de abas indisponíveis.');
+        if (!$sheets || !$relationships) {
+            throw new RuntimeException('Metadados de abas indisponíveis.');
+        }
 
-        $map = [];
+        $targets = [];
         foreach ($relationships as $rel) {
             if (strtolower($rel->getAttribute('TargetMode')) === 'external') continue;
-            $map[$rel->getAttribute('Id')] = $rel->getAttribute('Target');
+            $targets[$rel->getAttribute('Id')] = $rel->getAttribute('Target');
         }
 
         foreach ($sheets as $sheet) {
             $name = $sheet->getAttribute('name');
-            $rid = $sheet->getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
-            $target = $map[$rid] ?? '';
-            $entry = worksheetPath($target);
+            $rid = $sheet->getAttributeNS(
+                'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+                'id'
+            );
+            $entry = resolveWorksheetPath($targets[$rid] ?? '');
             if ($entry === null) {
-                $out[] = ['arquivo' => $relative, 'aba' => $name, 'celula' => '', 'rotulo' => '', 'sensivel' => '', 'status' => 'CAMINHO_INVALIDO'];
+                $out[] = [
+                    'arquivo' => $relative, 'aba' => $name, 'dimensao' => '',
+                    'linhas' => 0, 'celulas' => 0, 'celulas_com_estilo' => 0,
+                    'perfil_estilos' => '{}', 'intervalos_mesclados' => 0,
+                    'status' => 'CAMINHO_INVALIDO',
+                ];
                 continue;
             }
+
             try {
-                $labels = scanHeaderCells($zip, $entry, $maxRows);
-                if ($labels === []) {
-                    $out[] = ['arquivo' => $relative, 'aba' => $name, 'celula' => '', 'rotulo' => '', 'sensivel' => '', 'status' => 'SEM_ROTULOS_CANDIDATOS'];
-                    continue;
-                }
-                foreach ($labels as $cell => $label) {
-                    $out[] = [
-                        'arquivo' => $relative,
-                        'aba' => $name,
-                        'celula' => $cell,
-                        'rotulo' => $label,
-                        'sensivel' => sensitiveLabel($label) ? 'SIM' : 'NAO',
-                        'status' => 'CANDIDATO',
-                    ];
-                }
+                $data = inspectWorksheetStructure($zip, $entry);
+                $out[] = [
+                    'arquivo' => $relative,
+                    'aba' => $name,
+                    'dimensao' => $data['dimension'],
+                    'linhas' => $data['rows'],
+                    'celulas' => $data['cells'],
+                    'celulas_com_estilo' => $data['styled_cells'],
+                    'perfil_estilos' => $data['style_profile'] ?: '{}',
+                    'intervalos_mesclados' => $data['merged_ranges'],
+                    'status' => 'OK_ESTRUTURAL',
+                ];
             } catch (Throwable) {
-                $out[] = ['arquivo' => $relative, 'aba' => $name, 'celula' => '', 'rotulo' => '', 'sensivel' => '', 'status' => 'ERRO_LEITURA_CABECALHO'];
+                $out[] = [
+                    'arquivo' => $relative, 'aba' => $name, 'dimensao' => '',
+                    'linhas' => 0, 'celulas' => 0, 'celulas_com_estilo' => 0,
+                    'perfil_estilos' => '{}', 'intervalos_mesclados' => 0,
+                    'status' => 'ERRO_LEITURA_ESTRUTURAL',
+                ];
             }
         }
     } catch (Throwable) {
-        $out[] = ['arquivo' => $relative, 'aba' => '', 'celula' => '', 'rotulo' => '', 'sensivel' => '', 'status' => 'ERRO_METADADOS'];
+        $out[] = [
+            'arquivo' => $relative, 'aba' => '', 'dimensao' => '',
+            'linhas' => 0, 'celulas' => 0, 'celulas_com_estilo' => 0,
+            'perfil_estilos' => '{}', 'intervalos_mesclados' => 0,
+            'status' => 'ERRO_METADADOS',
+        ];
     } finally {
         $zip->close();
     }
@@ -249,25 +223,26 @@ function inspectWorkbook(string $path, string $relative, int $maxRows): array
 function main(array $argv): int
 {
     if (in_array('--help', $argv, true) || in_array('-h', $argv, true)) {
-        echo "Uso: php tools/mapear-cabecalhos-planilhas.php [pasta] [saida.csv] [linhas 1-20]" . PHP_EOL;
+        echo "Uso: php tools/mapear-cabecalhos-planilhas.php [pasta] [saida.csv]" . PHP_EOL;
         return 0;
     }
+
     $input = $argv[1] ?? dirname(__DIR__) . DIRECTORY_SEPARATOR . 'planilhas-excel';
-    $output = $argv[2] ?? getcwd() . DIRECTORY_SEPARATOR . 'mapeamento-cabecalhos.csv';
-    $maxRows = isset($argv[3]) ? (int) $argv[3] : HEADER_ROWS_DEFAULT;
-    if ($maxRows < 1 || $maxRows > HEADER_ROWS_MAX) {
-        fwrite(STDERR, 'ERRO: a faixa de leitura deve ficar entre 1 e ' . HEADER_ROWS_MAX . ' linhas.' . PHP_EOL);
-        return 1;
-    }
+    $output = $argv[2] ?? getcwd() . DIRECTORY_SEPARATOR . 'inventario-estrutural-abas.csv';
     $directory = realpath($input);
     if ($directory === false || !is_dir($directory)) {
         fwrite(STDERR, 'ERRO: pasta de entrada não encontrada.' . PHP_EOL);
         return 1;
     }
+
     $files = [];
-    $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
-    foreach ($it as $file) {
-        if ($file->isFile() && strtolower($file->getExtension()) === 'xlsx') $files[] = $file->getPathname();
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS)
+    );
+    foreach ($iterator as $file) {
+        if ($file->isFile() && strtolower($file->getExtension()) === 'xlsx') {
+            $files[] = $file->getPathname();
+        }
     }
     sort($files, SORT_NATURAL | SORT_FLAG_CASE);
 
@@ -276,24 +251,34 @@ function main(array $argv): int
         fwrite(STDERR, 'ERRO: não foi possível criar o CSV.' . PHP_EOL);
         return 1;
     }
+
+    $counts = [];
+    $sheetCount = 0;
     try {
         fwrite($handle, "\xEF\xBB\xBF");
-        fputcsv($handle, ['arquivo', 'aba', 'celula', 'rotulo', 'sensivel', 'status'], ';', '"', '');
-        $counts = [];
+        fputcsv($handle, [
+            'arquivo', 'aba', 'dimensao', 'linhas', 'celulas',
+            'celulas_com_estilo', 'perfil_estilos', 'intervalos_mesclados', 'status'
+        ], ';', '"', '');
+
         foreach ($files as $file) {
             $relative = ltrim(substr($file, strlen($directory)), DIRECTORY_SEPARATOR);
-            foreach (inspectWorkbook($file, $relative, $maxRows) as $row) {
+            foreach (inspectWorkbook($file, $relative) as $row) {
                 fputcsv($handle, array_values($row), ';', '"', '');
                 $counts[$row['status']] = ($counts[$row['status']] ?? 0) + 1;
+                if ($row['aba'] !== '') $sheetCount++;
             }
         }
     } finally {
         fclose($handle);
     }
+
     echo 'Arquivos XLSX: ' . count($files) . PHP_EOL;
-    echo 'Faixa lida: linhas 1 a ' . $maxRows . PHP_EOL;
-    echo 'CSV gerado: ' . $output . PHP_EOL;
-    foreach ($counts ?? [] as $status => $count) echo $status . ': ' . $count . PHP_EOL;
+    echo 'Abas registradas: ' . $sheetCount . PHP_EOL;
+    echo 'CSV estrutural: ' . $output . PHP_EOL;
+    foreach ($counts as $status => $count) {
+        echo $status . ': ' . $count . PHP_EOL;
+    }
     return 0;
 }
 
