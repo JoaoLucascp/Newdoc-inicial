@@ -15,6 +15,7 @@ on:
     branches:
       - main
       - feat/mapeamento-operacional-schema
+      - feat/xlsx-header-coordinate-candidates
 
 permissions:
   contents: read
@@ -40,6 +41,8 @@ jobs:
         run: |
           php -l tools/AllowedXlsxLabels.php
           php -l tools/ler-rotulos-allowlist.php
+          php -l tools/inventariar-coordenadas-cabecalhos-xlsx.php
+          php -l tests/xlsx_header_coordinate_candidates.php
           php -l tests/import_label_allowlist.php
           php -l tests/run.php
 
@@ -50,6 +53,9 @@ jobs:
 
       - name: Run synthetic allowlist tests
         run: php tests/import_label_allowlist.php
+
+      - name: Run structural coordinate inventory test
+        run: php tests/xlsx_header_coordinate_candidates.php
 
       - name: Run full test suite
         run: php tests/run.php
