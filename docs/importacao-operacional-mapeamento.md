@@ -116,3 +116,16 @@ Não exportar valores de células, nomes de pessoas, telefones, e-mails, IPs, UR
 - Dry-run não modifica SQLite nem arquivos de origem.
 - Divergências são agregadas sem expor o conteúdo causador.
 - Nenhum merge, migration, schema change ou apply faz parte desta etapa.
+
+
+## Implementação inicial do leitor controlado
+
+A branch deste PR inclui um leitor experimental de rótulos com allowlist e testes sintéticos:
+- tools/AllowedXlsxLabels.php contém a lógica isolada;
+- tools/ler-rotulos-allowlist.php é a interface CLI;
+- tests/import_label_allowlist.php cria um XLSX sintético com células permitidas, células fora da allowlist, fórmula, shared string e valores-canário;
+- tests/run.php executa a nova suíte.
+
+A implementação suporta somente células inlineStr explicitamente aprovadas. Células do tipo shared string são bloqueadas sem abrir xl/sharedStrings.xml; fórmulas também são bloqueadas. O relatório contém apenas hash do arquivo, coordenadas aprovadas, campos canônicos e status. Não contém texto de células.
+
+**Não executar ainda sobre as 286 planilhas reais.** Antes, é necessário construir e revisar allowlists de layouts a partir de evidência estrutural e validar localmente os testes. Como a maioria dos XLSX do Excel pode usar shared strings, a cobertura real desta primeira versão poderá ser baixa; isso é reportado como bloqueio, não contornado por extração genérica.
