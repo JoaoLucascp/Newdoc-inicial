@@ -1,0 +1,33 @@
+name: XLSX storage inventory
+
+on:
+  pull_request:
+    paths:
+      - "tools/inventariar-tipos-celulas-xlsx.php"
+      - "tests/xlsx_cell_storage_inventory.php"
+      - ".github/workflows/xlsx-storage-inventory.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  xlsx-storage-inventory:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: dom, xml, xmlreader, zip
+          coverage: none
+
+      - name: Check PHP syntax
+        run: |
+          php -l tools/inventariar-tipos-celulas-xlsx.php
+          php -l tests/xlsx_cell_storage_inventory.php
+
+      - name: Run synthetic structural test
+        run: php tests/xlsx_cell_storage_inventory.php
