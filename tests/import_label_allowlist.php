@@ -1,0 +1,146 @@
+<?php
+
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/tools/AllowedXlsxLabels.php';
+
+use NewDoc\Import\AllowedXlsxLabels;
+
+function expectLabelTest(bool $condition, string $message): void
+{
+    if (!$condition) {
+        throw new RuntimeException($message);
+    }
+}
+
+function createSyntheticXlsx(string $path): void
+{
+    $zip = new ZipArchive();
+    if ($zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+        throw new RuntimeException('Não foi possível criar XLSX sintético.');
+    }
+
+    $zip->addFromString(
+        'xl/workbook.xml',
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        . 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        . '<sheets><sheet name="DOCUMENTAÇÃO CENTRAL" sheetId="1" r:id="rId1"/></sheets></workbook>'
+    );
+    $zip->addFromString(
+        'xl/_rels/workbook.xml.rels',
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" '
+        . 'Target="worksheets/sheet1.xml"/></Relationships>'
+    );
+    $zip->addFromString(
+        'xl/worksheets/sheet1.xml',
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+        . '<dimension ref="A1:F1"/><sheetData><row r="1">'
+        . '<c r="A1" t="inlineStr"><is><t>Nome da empresa</t></is></c>'
+        . '<c r="B1" t="inlineStr"><is><t>SEGREDO_CANARIO_FORA_ALLOWLIST</t></is></c>'
+        . '<c r="C1" t="inlineStr"><is><t>SEGREDO_CANARIO_LABEL_DIVERGENTE</t></is></c>'
+        . '<c r="D1"><f>1+1</f><v>2</v></c>'
+        . '<c r="E1" t="s"><v>0</v></c>'
+        . '</row></sheetData></worksheet>'
+    );
+    $zip->addFromString(
+        'xl/sharedStrings.xml',
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        . '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="1" uniqueCount="1">'
+        . '<si><t>SEGREDO_CANARIO_SHARED_STRING</t></si></sst>'
+    );
+    $zip->close();
+}
+
+$workspace = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'newdoc-allowlist-' . bin2hex(random_bytes(6));
+if (!mkdir($workspace, 0700, true)) {
+    throw new RuntimeException('Não foi possível criar workspace temporário.');
+}
+
+$xlsxPath = $workspace . DIRECTORY_SEPARATOR . 'synthetic.xlsx';
+
+try {
+    createSyntheticXlsx($xlsxPath);
+
+    $layout = [
+        'id' => 'synthetic_layout_v1',
+        'sheet' => 'DOCUMENTAÇÃO CENTRAL',
+        'cells' => [
+            'A1' => [
+                'field' => 'company.name',
+                'expected_labels' => ['Nome da empresa', 'Empresa'],
+            ],
+            'C1' => [
+                'field' => 'newsic.extension_number',
+                'expected_labels' => ['Número do ramal'],
+            ],
+            'D1' => [
+                'field' => 'newsic.password_label',
+                'expected_labels' => ['Senha'],
+            ],
+            'E1' => [
+                'field' => 'newbot.token_label',
+                'expected_labels' => ['Token'],
+            ],
+            'F1' => [
+                'field' => 'newvoz.phone_number',
+                'expected_labels' => ['Telefone'],
+            ],
+        ],
+    ];
+
+    $result = AllowedXlsxLabels::inspect($xlsxPath, $layout);
+    $byCell = [];
+    foreach ($result['fields'] as $field) {
+        $byCell[$field['cell']] = $field;
+    }
+
+    expectLabelTest($byCell['A1']['status'] === 'MATCH', 'Rótulo inline aprovado deveria corresponder.');
+    expectLabelTest($byCell['C1']['status'] === 'LABEL_MISMATCH', 'Rótulo divergente deveria ser rejeitado sem expor o texto.');
+    expectLabelTest($byCell['D1']['status'] === 'UNSUPPORTED_CELL_TYPE', 'Fórmula sem tipo inline deve falhar fechada.');
+    expectLabelTest($byCell['E1']['status'] === 'SHARED_STRING_BLOCKED', 'Shared string deve ser bloqueada sem abrir sharedStrings.xml.');
+    expectLabelTest($byCell['F1']['status'] === 'MISSING', 'Célula ausente deve ser reportada sem buscar conteúdo.');
+    expectLabelTest(!isset($byCell['B1']), 'Célula fora da allowlist não deve aparecer no resultado.');
+
+    $serialized = json_encode($result, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    expectLabelTest(is_string($serialized), 'Resultado deve ser serializável como JSON.');
+    foreach ([
+        'SEGREDO_CANARIO_FORA_ALLOWLIST',
+        'SEGREDO_CANARIO_LABEL_DIVERGENTE',
+        'SEGREDO_CANARIO_SHARED_STRING',
+        '1+1',
+    ] as $canary) {
+        expectLabelTest(!str_contains($serialized, $canary), 'O relatório não pode conter valores de células ou canários.');
+    }
+
+    expectLabelTest(
+        is_string($result['file_sha256']) && preg_match('/^[a-f0-9]{64}$/', $result['file_sha256']) === 1,
+        'O resultado deve identificar o arquivo somente por hash.'
+    );
+
+    $invalidLayoutRejected = false;
+    try {
+        AllowedXlsxLabels::inspect($xlsxPath, [
+            'id' => 'invalid_layout',
+            'sheet' => 'DOCUMENTAÇÃO CENTRAL',
+            'cells' => [
+                'A0' => ['field' => 'company.name', 'expected_labels' => ['Empresa']],
+            ],
+        ]);
+    } catch (RuntimeException) {
+        $invalidLayoutRejected = true;
+    }
+    expectLabelTest($invalidLayoutRejected, 'Coordenadas inválidas devem ser rejeitadas antes da leitura.');
+
+    fwrite(STDOUT, "OK: leitor XLSX allowlist, bloqueio de sharedStrings/fórmulas, isolamento de células e relatório sem valores.\\n");
+} finally {
+    if (is_file($xlsxPath)) {
+        unlink($xlsxPath);
+    }
+    if (is_dir($workspace)) {
+        rmdir($workspace);
+    }
+}
