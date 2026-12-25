@@ -264,13 +264,14 @@ final class AllowedXlsxLabels
             'ip', 'internal_ip', 'external_ip', 'gateway', 'dns', 'proxy',
             'port', 'web_port', 'ssh_port', 'proxy_port', 'access_link',
             'link', 'url', 'subnet_mask', 'pabx_subnet_mask',
+            'external_id', 'newbot_administrators', 'authentication', 'auth',
         ];
 
         foreach ($parts as $part) {
             if (in_array($part, $forbidden, true)) {
                 return true;
             }
-            if (preg_match('/(?:^|_)(?:password|senha|token|secret|credential|login|username|api_key|private_key|access_token|ip|port|gateway|dns|proxy|link|url)(?:_|$)/', $part)) {
+            if (preg_match('/(?:^|_)(?:password|senha|token|secret|credential|login|username|api_key|private_key|access_token|ip|port|gateway|dns|proxy|link|url|subnet_mask)(?:_|$)/', $part)) {
                 return true;
             }
         }
@@ -282,7 +283,7 @@ final class AllowedXlsxLabels
     {
         $normalized = self::normalizeLabel($label);
         return preg_match(
-            '/(?:^|[^a-z0-9])(?:senha|password|passphrase|token|chave|secret|login|username|ip|gateway|dns|proxy|porta|ssh|api key|link de acesso)(?:$|[^a-z0-9])/u',
+            '/(?:^|[^a-z0-9])(?:senha|password|passphrase|token|chave|secret|login|username|usuário|usuario|credencial|acesso|ip|gateway|dns|proxy|porta|ssh|api key|link|url privada)(?:$|[^a-z0-9])/u',
             $normalized
         ) === 1;
     }
