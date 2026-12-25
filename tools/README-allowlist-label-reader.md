@@ -34,6 +34,7 @@ Regras:
 - Coordenadas A1 devem ser explícitas; intervalos ou curingas não são aceitos.
 - Campo canônico deve ser um identificador lógico, não um nome de célula livre.
 - Cada coordenada deve ter uma lista pequena de rótulos genéricos esperados.
+- Campos e rótulos ligados a senhas, tokens, logins, IPs, portas, DNS, gateways, proxies, links privados e chaves são rejeitados pela validação da allowlist.
 - Não incluir dados de empresas, pessoas, credenciais ou valores reais na allowlist.
 
 ## Execução
