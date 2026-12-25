@@ -101,11 +101,9 @@ function storageResolveWorksheetTarget(string $target): ?string
 }
 
 /**
- * Varre a worksheet sem acessar nodeValue, textContent, readString(),
- * readInnerXML() ou readOuterXML(). Para cada <c>, consulta exclusivamente
- * o atributo "t" e atualiza contadores.
- *
- * @return array{total:int,shared_string:int,inline_string:int,other_or_untyped:int}
+ * Varre a worksheet sem acessar o conteúdo textual ou o XML interno
+ * dos nós. Para cada <c>, consulta exclusivamente o atributo "t"
+ * e atualiza contadores.
  */
 function storageScanWorksheet(ZipArchive $zip, string $entry): array
 {
