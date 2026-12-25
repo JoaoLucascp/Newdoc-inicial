@@ -285,6 +285,16 @@ function headerCandidateMain(array $argv): int
     }
     usort($files, 'strnatcasecmp');
 
+    $outputReal = realpath($output);
+    if ($outputReal !== false) {
+        foreach ($files as $file) {
+            if (realpath($file) === $outputReal) {
+                fwrite(STDERR, "ERRO: o relatório não pode sobrescrever uma planilha de entrada.\\n");
+                return 1;
+            }
+        }
+    }
+
     $results = [];
     foreach ($files as $file) {
         $relative = substr($file, strlen(rtrim($inputReal, DIRECTORY_SEPARATOR)) + 1);
