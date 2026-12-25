@@ -21,7 +21,7 @@ A implementação inicial está em:
 
 A suíte foi adicionada ao runner tests/run.php. Os testes usam exclusivamente um XLSX sintético criado durante a execução.
 
-O leitor exige uma allowlist JSON com layout, nome exato da aba, coordenadas, campo canônico e lista de rótulos esperados. Ele só compara texto de células inlineStr aprovadas; não retorna nem registra o texto lido. Células fora da allowlist não são consultadas. Fórmulas são bloqueadas. Células que referenciam sharedStrings.xml recebem SHARED_STRING_BLOCKED: o arquivo de strings compartilhadas não é aberto nem percorrido.
+O leitor exige uma allowlist JSON com layout, nome exato da aba, coordenadas, campo canônico e lista de rótulos esperados. Ele só compara texto de células inlineStr aprovadas; não retorna nem registra o texto lido. O XML da aba é percorrido estruturalmente; para células fora da allowlist, somente a coordenada é verificada para decidir o descarte. Tipo, fórmula e texto dessas células não são extraídos. Fórmulas são bloqueadas. Células que referenciam sharedStrings.xml recebem SHARED_STRING_BLOCKED: o arquivo de strings compartilhadas não é aberto nem percorrido.
 
 Exemplo de configuração:
 
@@ -46,7 +46,7 @@ Exemplo de configuração:
 Execução:
 
 ```powershell
-php .\\tools\\ler-rotulos-allowlist.php .\\arquivo.xlsx .\\allowlist.json layout_sintetico_v1 .\\relatorio-allowlist.json
+php .\tools\ler-rotulos-allowlist.php .\arquivo.xlsx .\allowlist.json layout_sintetico_v1 .\relatorio-allowlist.json
 ```
 
 O relatório contém somente hash do arquivo, ID do layout, coordenada, campo canônico e status. Não contém nome do arquivo, rótulo bruto ou valor de célula.
