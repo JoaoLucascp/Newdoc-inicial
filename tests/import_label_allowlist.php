@@ -78,12 +78,12 @@ try {
                 'expected_labels' => ['Número do ramal'],
             ],
             'D1' => [
-                'field' => 'newsic.password_label',
-                'expected_labels' => ['Senha'],
+                'field' => 'newsic.server_name',
+                'expected_labels' => ['Servidor'],
             ],
             'E1' => [
-                'field' => 'newbot.token_label',
-                'expected_labels' => ['Token'],
+                'field' => 'newsic.extension_number',
+                'expected_labels' => ['Ramal'],
             ],
             'F1' => [
                 'field' => 'newvoz.phone_number',
@@ -134,6 +134,34 @@ try {
         $invalidLayoutRejected = true;
     }
     expectLabelTest($invalidLayoutRejected, 'Coordenadas inválidas devem ser rejeitadas antes da leitura.');
+
+    $sensitiveFieldRejected = false;
+    try {
+        AllowedXlsxLabels::inspect($xlsxPath, [
+            'id' => 'sensitive_field_test',
+            'sheet' => 'DOCUMENTAÇÃO CENTRAL',
+            'cells' => [
+                'A1' => ['field' => 'newsic.web_password_encrypted', 'expected_labels' => ['Servidor']],
+            ],
+        ]);
+    } catch (RuntimeException) {
+        $sensitiveFieldRejected = true;
+    }
+    expectLabelTest($sensitiveFieldRejected, 'Campos de credenciais devem ser recusados pela allowlist.');
+
+    $sensitiveLabelRejected = false;
+    try {
+        AllowedXlsxLabels::inspect($xlsxPath, [
+            'id' => 'sensitive_label_test',
+            'sheet' => 'DOCUMENTAÇÃO CENTRAL',
+            'cells' => [
+                'A1' => ['field' => 'company.name', 'expected_labels' => ['Senha']],
+            ],
+        ]);
+    } catch (RuntimeException) {
+        $sensitiveLabelRejected = true;
+    }
+    expectLabelTest($sensitiveLabelRejected, 'Rótulos de autenticação devem ser recusados pela allowlist.');
 
     fwrite(STDOUT, "OK: leitor XLSX allowlist, bloqueio de sharedStrings/fórmulas, isolamento de células e relatório sem valores.\\n");
 } finally {
