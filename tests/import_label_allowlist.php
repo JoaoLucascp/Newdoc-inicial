@@ -149,6 +149,20 @@ try {
     }
     expectLabelTest($sensitiveFieldRejected, 'Campos de credenciais devem ser recusados pela allowlist.');
 
+    $administratorFieldRejected = false;
+    try {
+        AllowedXlsxLabels::inspect($xlsxPath, [
+            'id' => 'administrator_field_test',
+            'sheet' => 'DOCUMENTAÇÃO CENTRAL',
+            'cells' => [
+                'A1' => ['field' => 'newbot_administrators.name', 'expected_labels' => ['Nome']],
+            ],
+        ]);
+    } catch (RuntimeException) {
+        $administratorFieldRejected = true;
+    }
+    expectLabelTest($administratorFieldRejected, 'A entidade de administradores deve permanecer fora do mapeamento automático.');
+
     $sensitiveLabelRejected = false;
     try {
         AllowedXlsxLabels::inspect($xlsxPath, [
