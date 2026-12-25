@@ -43,6 +43,11 @@ jobs:
           php -l tests/import_label_allowlist.php
           php -l tests/run.php
 
+      - name: Prepare isolated test environment
+        run: |
+          cp .env.example .env
+          php -r '$path = ".env"; $content = file_get_contents($path); $content = preg_replace("/^CREDENTIALS_KEY=.*$/m", "CREDENTIALS_KEY=" . base64_encode(random_bytes(32)), $content); if (!is_string($content) || file_put_contents($path, $content) === false) { exit(1); }'
+
       - name: Run synthetic allowlist tests
         run: php tests/import_label_allowlist.php
 
