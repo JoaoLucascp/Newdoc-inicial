@@ -28,6 +28,98 @@ function importUsage(): never
     exit(2);
 }
 
+function importPathHasSymlinkComponent(string $path): bool
+{
+    if (str_contains($path, "\0")) {
+        return true;
+    }
+
+    $normalized = str_replace(['/', chr(92)], DIRECTORY_SEPARATOR, $path);
+    if (DIRECTORY_SEPARATOR === chr(92)) {
+        if (preg_match('/^[A-Za-z]:\\\\/', $normalized) !== 1) {
+            return true;
+        }
+        $current = substr($normalized, 0, 3);
+        $remaining = substr($normalized, 3);
+    } else {
+        if (!str_starts_with($normalized, DIRECTORY_SEPARATOR)) {
+            $cwd = getcwd();
+            if (!is_string($cwd)) {
+                return true;
+            }
+            $normalized = $cwd . DIRECTORY_SEPARATOR . $normalized;
+        }
+        $current = DIRECTORY_SEPARATOR;
+        $remaining = ltrim($normalized, DIRECTORY_SEPARATOR);
+    }
+
+    foreach (explode(DIRECTORY_SEPARATOR, $remaining) as $segment) {
+        if ($segment === '' || $segment === '.') {
+            continue;
+        }
+        if ($segment === '..') {
+            return true;
+        }
+        $current = $current === DIRECTORY_SEPARATOR
+            ? $current . $segment
+            : rtrim($current, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $segment;
+        if (is_link($current)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/**
+ * Reserve the output path before any database write. Exclusive creation prevents
+ * overwriting an existing file and makes an invalid destination fail closed.
+ *
+ * @return array{path:string,handle:resource}
+ */
+function reserveImportReport(string $reportPath): array
+{
+    if ($reportPath === '' || str_contains($reportPath, "\0")) {
+        throw new RuntimeException('Caminho do relatório inválido.');
+    }
+
+    $isAbsolute = str_starts_with($reportPath, DIRECTORY_SEPARATOR)
+        || preg_match('/^[A-Za-z]:[\\\\\\\\]/', $reportPath) === 1;
+    $absolutePath = $isAbsolute
+        ? $reportPath
+        : getcwd() . DIRECTORY_SEPARATOR . $reportPath;
+    $directory = dirname($absolutePath);
+
+    if (
+        !is_dir($directory)
+        || importPathHasSymlinkComponent($directory)
+    ) {
+        throw new RuntimeException('O diretório do relatório precisa existir e nenhum componente pode ser link simbólico ou traversal.');
+    }
+
+    $realDirectory = realpath($directory);
+    if ($realDirectory === false || !is_dir($realDirectory) || !is_writable($realDirectory)) {
+        throw new RuntimeException('O diretório do relatório precisa existir e ser gravável.');
+    }
+
+    $filename = basename($absolutePath);
+    if ($filename === '' || $filename === '.' || $filename === '..') {
+        throw new RuntimeException('Nome do arquivo de relatório inválido.');
+    }
+
+    $target = $realDirectory . DIRECTORY_SEPARATOR . $filename;
+    if (is_link($target) || file_exists($target)) {
+        throw new RuntimeException('O relatório não pode preexistir nem ser um link simbólico.');
+    }
+
+    $handle = @fopen($target, 'x');
+    if ($handle === false) {
+        throw new RuntimeException('Não foi possível reservar o relatório sem sobrescrever um arquivo existente.');
+    }
+
+    return ['path' => $target, 'handle' => $handle];
+}
+
 $manifestPath = null;
 $reportPath = null;
 $apply = false;
@@ -46,6 +138,9 @@ if (!is_string($manifestPath) || $manifestPath === '' || !is_file($manifestPath)
     importUsage();
 }
 
+$reportReservation = null;
+$reportCompleted = false;
+
 try {
     $rawManifest = file_get_contents($manifestPath);
     if (!is_string($rawManifest)) {
@@ -54,6 +149,11 @@ try {
     $manifest = json_decode($rawManifest, true, 512, JSON_THROW_ON_ERROR);
     if (!is_array($manifest)) {
         throw new RuntimeException('O manifesto precisa conter um objeto JSON.');
+    }
+
+    // Validate and exclusively reserve the report before backup or database writes.
+    if ($reportPath !== null) {
+        $reportReservation = reserveImportReport($reportPath);
     }
 
     $databasePath = Database::path();
@@ -105,7 +205,10 @@ try {
                 if ($pdo->inTransaction()) {
                     $pdo->rollBack();
                 } else {
-                    try { $pdo->exec('ROLLBACK'); } catch (Throwable) {}
+                    try {
+                        $pdo->exec('ROLLBACK');
+                    } catch (Throwable) {
+                    }
                 }
                 throw $exception;
             }
@@ -121,35 +224,29 @@ try {
     }
 
     $json = json_encode($plan, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL;
-    if ($reportPath !== null) {
-        $directory = dirname($reportPath);
-        if (
-            !is_dir($directory)
-            || is_link($directory)
-            || is_link($reportPath)
-            || file_exists($reportPath)
-        ) {
-            throw new RuntimeException('O diretório precisa existir, não pode ser link simbólico e o relatório não pode preexistir.');
+    if (is_array($reportReservation)) {
+        $handle = $reportReservation['handle'];
+        if (!flock($handle, LOCK_EX)) {
+            throw new RuntimeException('Não foi possível bloquear o arquivo do relatório.');
         }
-        $reportHandle = @fopen($reportPath, 'x');
-        if ($reportHandle === false) {
-            throw new RuntimeException('Não foi possível criar o relatório sem sobrescrever um arquivo existente.');
+        $written = fwrite($handle, $json);
+        if ($written !== strlen($json) || !fflush($handle)) {
+            throw new RuntimeException('Não foi possível gravar o relatório completo.');
         }
-        try {
-            if (!flock($reportHandle, LOCK_EX)) {
-                throw new RuntimeException('Não foi possível bloquear o arquivo do relatório.');
-            }
-            $written = fwrite($reportHandle, $json);
-            if ($written !== strlen($json) || !fflush($reportHandle)) {
-                throw new RuntimeException('Não foi possível gravar o relatório completo.');
-            }
-        } finally {
-            fclose($reportHandle);
-        }
-        @chmod($reportPath, 0600);
+        fclose($handle);
+        @chmod($reportReservation['path'], 0600);
+        $reportCompleted = true;
     }
     fwrite(STDOUT, $json);
 } catch (Throwable $exception) {
+    if (is_array($reportReservation)) {
+        if (is_resource($reportReservation['handle'])) {
+            fclose($reportReservation['handle']);
+        }
+        if (!$reportCompleted && is_file($reportReservation['path'])) {
+            @unlink($reportReservation['path']);
+        }
+    }
     fwrite(STDERR, 'Falha na importação de empresas: ' . get_class($exception) . PHP_EOL);
     fwrite(STDERR, $exception->getMessage() . PHP_EOL);
     exit(1);
