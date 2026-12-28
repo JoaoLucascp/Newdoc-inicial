@@ -4,7 +4,7 @@
 
 Esta rotina importa somente registros da tabela `companies`. Ela não importa planilhas, documentos, credenciais, dados Newsic, Newbot ou Newvoz. Fontes desses três serviços são usadas apenas como evidência de que o candidato veio de um serviço conhecido.
 
-Fontes cujo serviço não seja `newsic`, `newbot` ou `newvoz` são ignoradas e contabilizadas no relatório.
+Somente fontes `newsic` e `newbot` são aceitas nesta fase. `newvoz` e quaisquer outros serviços são ignorados e contabilizados no relatório.
 
 ## Regra de identidade
 
@@ -28,7 +28,7 @@ Após revisar o relatório, uma execução de gravação futura (não executar s
 php bin/import-companies.php --manifest="C:\caminho\manifesto-aprovado.json" --report="C:\caminho\relatorio-apply.json" --apply
 ```
 
-O modo `--apply` exige ausência de ambiguidades, cria e valida backup SQLite antes de gravar, reconsulta empresas dentro de transação imediata e aborta se o conjunto de novos cadastros tiver mudado desde o planejamento. Insere somente `name`, `contract_status='inexistente'` e timestamps; os demais campos permanecem vazios. A chave normalizada torna a rotina idempotente em reexecuções.
+O modo `--apply` exige ausência de ambiguidades, cria e valida backup SQLite antes de gravar, reconsulta empresas dentro de transação imediata e aborta se o conjunto de novos cadastros tiver mudado desde o planejamento. Insere somente `name`, `contract_status='inexistente'` e timestamps; os demais campos permanecem vazios. A revalidação compara o conjunto completo de chaves normalizadas e nomes de inserção sob `BEGIN IMMEDIATE`; uma alteração de conteúdo, mesmo que preserve a quantidade de candidatos, aborta a operação. A execução usa backup do SQLite (`BackupService::create(false, 'cli')`): os documentos `.enc` não são copiados porque a operação altera apenas `companies`; esse backup não substitui o backup integral previsto para mudanças que afetem documentos. O relatório é criado com modo exclusivo e não sobrescreve arquivos existentes. A deduplicação por chave normalizada torna a rotina idempotente em reexecuções.
 
 ## Limitações conhecidas do manifesto atual
 
