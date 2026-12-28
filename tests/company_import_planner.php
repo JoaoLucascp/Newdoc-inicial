@@ -65,6 +65,35 @@ $existingPlan = CompanyImportPlanner::build($manifest, [
 importAssert(count($existingPlan['create']) === 0, 'Empresas já existentes não devem ser recriadas.');
 importAssert(count($existingPlan['already_exists']) === 2, 'Correspondências únicas devem ser classificadas como existentes.');
 
+// A revalidação deve detectar mudança de identidade mesmo quando a quantidade permanece igual.
+$originalPlan = CompanyImportPlanner::build([
+    'version' => 1,
+    'companies' => [
+        ['name' => 'Empresa Alfa', 'sources' => [['file' => 'alfa.xlsx', 'service' => 'newsic']]],
+        ['name' => 'Empresa Beta', 'sources' => [['file' => 'beta.xlsx', 'service' => 'newbot']]],
+    ],
+], []);
+$changedPlan = CompanyImportPlanner::build([
+    'version' => 1,
+    'companies' => [
+        ['name' => 'Empresa Alfa', 'sources' => [['file' => 'alfa.xlsx', 'service' => 'newsic']]],
+        ['name' => 'Empresa Gama', 'sources' => [['file' => 'gama.xlsx', 'service' => 'newbot']]],
+    ],
+], []);
+$canonical = static function (array $companies): array {
+    $result = [];
+    foreach ($companies as $company) {
+        $result[$company['normalized_key']] = $company['name'];
+    }
+    ksort($result, SORT_STRING);
+    return $result;
+};
+importAssert(count($originalPlan['create']) === count($changedPlan['create']), 'O cenário concorrente de teste mantém a mesma quantidade de candidatos.');
+importAssert(
+    $canonical($originalPlan['create']) !== $canonical($changedPlan['create']),
+    'A revalidação deve detectar identidades diferentes mesmo quando a quantidade é igual.'
+);
+
 $ambiguousPlan = CompanyImportPlanner::build($manifest, [
     ['id' => 10, 'name' => 'Acme Vila Velha'],
     ['id' => 12, 'name' => 'ACME - VILA VELHA'],
