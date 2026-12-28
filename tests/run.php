@@ -402,6 +402,8 @@ try {
         'user_management.php',
         'action_permissions.php',
         'company_services.php',
+        'company_import_planner.php',
+        'company_import_integration.php',
         'newsic_show_tabs.php',
         'newsic_routing_fields.php',
         'newsic_network_fields.php',

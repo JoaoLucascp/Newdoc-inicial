@@ -1,0 +1,55 @@
+name: Company Import Tests
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - feat/company-import-planner
+
+permissions:
+  contents: read
+
+jobs:
+  company-import:
+    name: Run full PHP test suite
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: dom, libxml, simplexml, xml, xmlreader, xmlwriter, zip, sodium, mbstring, pdo_sqlite, sqlite3
+          coverage: none
+
+      - name: Validate PHP version
+        run: php --version
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Create isolated CI environment
+        shell: bash
+        run: |
+          KEY="$(php -r 'echo base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES));')"
+
+          {
+            echo "APP_ENV=production"
+            echo "APP_DEBUG=false"
+            echo "APP_TIMEZONE=UTC"
+            echo "DB_PATH=storage/database/newdoc.sqlite"
+            echo "SESSION_SECURE_COOKIE=true"
+            echo "MAX_UPLOAD_BYTES=20971520"
+            echo "CREDENTIALS_KEY=${KEY}"
+            echo "BACKUP_PATH=storage/backups"
+          } > .env
+
+          chmod 600 .env
+
+      - name: Run complete test suite
+        run: php tests/run.php
