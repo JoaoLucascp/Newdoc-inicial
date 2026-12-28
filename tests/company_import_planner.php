@@ -50,7 +50,11 @@ $manifest = [
 
 $plan = CompanyImportPlanner::build($manifest, []);
 importAssert(count($plan['create']) === 2, 'Filiais/unidades diferentes precisam continuar separadas.');
-importAssert(count($plan['create'][0]['sources']) === 3, 'Nomes equivalentes devem consolidar as fontes reconhecidas.');
+importAssert(count($plan['create'][0]['sources']) === 2, 'Somente Newsic e Newbot devem ser fontes aceitas nesta importação.');
+importAssert(
+    count(array_filter($plan['skipped'], static fn (array $item): bool => ($item['file'] ?? '') === 'acme-newvoz.xlsx')) === 1,
+    'Newvoz deve ser tratado como fonte fora do escopo e ignorado.'
+);
 importAssert($plan['summary']['skipped_entries_or_sources'] >= 2, 'Título padrão e serviço desconhecido devem ser ignorados.');
 importAssert(CompanyImportPlanner::normalizeName('  São José - Centro! ') === 'sao jose centro', 'Normalização deve remover acentos e pontuação.');
 
