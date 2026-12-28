@@ -9,7 +9,7 @@ use RuntimeException;
 final class CompanyImportPlanner
 {
     private const IGNORED_TITLE = 'MODELO PADRAO DA DOCUMENTACAO';
-    private const KNOWN_SERVICES = ['newsic', 'newbot', 'newvoz'];
+    private const KNOWN_SERVICES = ['newsic', 'newbot'];
 
     public static function normalizeName(string $name): string
     {
