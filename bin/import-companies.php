@@ -9,6 +9,18 @@ use NewDoc\BackupService;
 use NewDoc\CompanyImportPlanner;
 use NewDoc\Database;
 
+function canonicalCompanyCandidates(array $companies): array
+{
+    $candidates = [];
+    foreach ($companies as $company) {
+        $key = (string) ($company['normalized_key'] ?? '');
+        $name = (string) ($company['name'] ?? '');
+        $candidates[$key] = $name;
+    }
+    ksort($candidates, SORT_STRING);
+    return $candidates;
+}
+
 function importUsage(): never
 {
     fwrite(STDERR, "Uso: php bin/import-companies.php --manifest=caminho.json [--report=caminho.json] [--apply]\n");
@@ -69,7 +81,10 @@ try {
             try {
                 $recheck = $pdo->query('SELECT id, name FROM companies ORDER BY id')->fetchAll();
                 $freshPlan = CompanyImportPlanner::build($manifest, $recheck);
-                if ($freshPlan['ambiguous'] !== [] || count($freshPlan['create']) !== count($plan['create'])) {
+                if (
+                    $freshPlan['ambiguous'] !== []
+                    || canonicalCompanyCandidates($freshPlan['create']) !== canonicalCompanyCandidates($plan['create'])
+                ) {
                     throw new RuntimeException('O cadastro de empresas mudou após o dry-run. Gere um novo relatório.');
                 }
 
@@ -108,11 +123,28 @@ try {
     $json = json_encode($plan, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL;
     if ($reportPath !== null) {
         $directory = dirname($reportPath);
-        if (!is_dir($directory) || is_link($reportPath)) {
-            throw new RuntimeException('O diretório do relatório precisa existir e o destino não pode ser link simbólico.');
+        if (
+            !is_dir($directory)
+            || is_link($directory)
+            || is_link($reportPath)
+            || file_exists($reportPath)
+        ) {
+            throw new RuntimeException('O diretório precisa existir, não pode ser link simbólico e o relatório não pode preexistir.');
         }
-        if (file_put_contents($reportPath, $json, LOCK_EX) === false) {
-            throw new RuntimeException('Não foi possível salvar o relatório.');
+        $reportHandle = @fopen($reportPath, 'x');
+        if ($reportHandle === false) {
+            throw new RuntimeException('Não foi possível criar o relatório sem sobrescrever um arquivo existente.');
+        }
+        try {
+            if (!flock($reportHandle, LOCK_EX)) {
+                throw new RuntimeException('Não foi possível bloquear o arquivo do relatório.');
+            }
+            $written = fwrite($reportHandle, $json);
+            if ($written !== strlen($json) || !fflush($reportHandle)) {
+                throw new RuntimeException('Não foi possível gravar o relatório completo.');
+            }
+        } finally {
+            fclose($reportHandle);
         }
         @chmod($reportPath, 0600);
     }
