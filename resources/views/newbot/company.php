@@ -10,7 +10,7 @@ $statusLabels = ['ativo' => 'Ativo', 'inativo' => 'Inativo', 'manutencao' => 'Ma
         <p class="page-subtitle">Instâncias atuais e registros históricos.</p></div>
     <?php if ($canAdd ?? $canManage ?? false): ?><a class="button button-primary" href="/empresas/<?= h($company['id']) ?>/newbot/nova">Adicionar instância</a><?php endif; ?>
 </div>
-<section class="panel"><div class="panel-heading"><div><h2>Instâncias Newbot</h2><p>Uma instância ativa por empresa; registros inativos podem ser mantidos como histórico.</p></div></div>
+<section class="panel"><div class="panel-heading"><div><h2>Instâncias Newbot</h2><p>Uma empresa pode ter várias instâncias ativas; cada instância mantém seus próprios dados e histórico.</p></div></div>
 <?php if ($instances === []): ?><div class="empty-state compact-empty"><strong>Nenhuma instância cadastrada</strong>
     <p>Cadastre a configuração do atendimento omnichannel desta empresa.</p>
     <?php if ($canAdd ?? $canManage ?? false): ?><a class="button button-secondary" href="/empresas/<?= h($company['id']) ?>/newbot/nova">Cadastrar Newbot</a><?php endif; ?>
