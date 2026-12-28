@@ -45,7 +45,7 @@ jobs:
             echo "DB_PATH=storage/database/newdoc.sqlite"
             echo "SESSION_SECURE_COOKIE=true"
             echo "MAX_UPLOAD_BYTES=20971520"
-            echo "CREDENTIALS_KEY=\${KEY}"
+            echo "CREDENTIALS_KEY=${KEY}"
             echo "BACKUP_PATH=storage/backups"
           } > .env
 
