@@ -109,6 +109,7 @@ function testMigrationsAndCompanies(PDO $pdo, string $now): array
         '015_system_backup_runs.sql',
         '016_audit_logs_immutable.sql',
         '017_system_backup_restore_source.sql',
+        '018_multiple_active_instances.sql',
     ];
 
     expect(
@@ -154,15 +155,17 @@ function testNewsicAndAudit(PDO $pdo, int $companyId, string $now, string $secre
     ]);
     $newsicId = (int) $pdo->lastInsertId();
 
-    expectPdoException(function () use ($newsicInsert, $companyId, $now): void {
-        $newsicInsert->execute([
-            'company_id' => $companyId,
-            'server_name' => 'IPBX duplicado',
-            'status' => 'ativo',
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
-    }, 'Uma empresa não pode ter mais de uma instância Newsic ativa.');
+    $newsicInsert->execute([
+        'company_id' => $companyId,
+        'server_name' => 'IPBX secundário',
+        'status' => 'ativo',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    expect(
+        (int) $pdo->query("SELECT COUNT(*) FROM newsic_instances WHERE company_id = " . $companyId . " AND status = 'ativo'")->fetchColumn() === 2,
+        'Uma empresa pode ter mais de uma instância Newsic ativa.'
+    );
 
     $newsicInsert->execute([
         'company_id' => $companyId,
@@ -280,15 +283,13 @@ function testNewbot(PDO $pdo, int $firstCompanyId, int $secondCompanyId, string 
     ]);
     $newbotId = (int) $pdo->lastInsertId();
 
-    expectPdoException(function () use ($newbotInsert, $firstCompanyId, $now): void {
-        $newbotInsert->execute([
-            'company_id' => $firstCompanyId,
-            'instance_name' => 'Newbot duplicado',
-            'status' => 'ativo',
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
-    }, 'Uma empresa não pode ter mais de uma instância Newbot ativa.');
+    $newbotInsert->execute([
+        'company_id' => $firstCompanyId,
+        'instance_name' => 'Newbot secundário',
+        'status' => 'ativo',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
 
     $newbotInsert->execute([
         'company_id' => $firstCompanyId,
@@ -306,7 +307,7 @@ function testNewbot(PDO $pdo, int $firstCompanyId, int $secondCompanyId, string 
     ]);
 
     expect(
-        (int) $pdo->query('SELECT COUNT(*) FROM newbot_instances')->fetchColumn() === 3,
+        (int) $pdo->query('SELECT COUNT(*) FROM newbot_instances')->fetchColumn() === 4,
         'Registros históricos e instâncias de outras empresas devem ser permitidos no Newbot.'
     );
 
@@ -402,6 +403,7 @@ try {
         'user_management.php',
         'action_permissions.php',
         'company_services.php',
+        'multiple_active_instances_migration.php',
         'newsic_show_tabs.php',
         'newsic_routing_fields.php',
         'newsic_network_fields.php',
