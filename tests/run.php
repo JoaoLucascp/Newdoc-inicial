@@ -404,6 +404,7 @@ try {
         'action_permissions.php',
         'company_services.php',
         'multiple_active_instances_migration.php',
+        'multiple_active_instances_controllers.php',
         'newsic_show_tabs.php',
         'newsic_routing_fields.php',
         'newsic_network_fields.php',
