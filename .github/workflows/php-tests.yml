@@ -7,7 +7,6 @@ on:
   push:
     branches:
       - main
-      - feat/importacao-companies-newdoc
 
 permissions:
   contents: read
@@ -33,6 +32,24 @@ jobs:
 
       - name: Install Composer dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Create isolated CI environment
+        shell: bash
+        run: |
+          KEY="$(php -r 'echo base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES));')"
+
+          {
+            echo "APP_ENV=production"
+            echo "APP_DEBUG=false"
+            echo "APP_TIMEZONE=UTC"
+            echo "DB_PATH=storage/database/newdoc.sqlite"
+            echo "SESSION_SECURE_COOKIE=true"
+            echo "MAX_UPLOAD_BYTES=20971520"
+            echo "CREDENTIALS_KEY=${KEY}"
+            echo "BACKUP_PATH=storage/backups"
+          } > .env
+
+          chmod 600 .env
 
       - name: Run test suite
         run: php tests/run.php
