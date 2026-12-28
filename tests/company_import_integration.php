@@ -211,7 +211,7 @@ importIntegrationCase(static function (array $workspace): void {
     importIntegrationAssert($result['exit'] === 0, 'apply sem novos registros deve concluir.');
     $report = json_decode($result['stdout'], true, 512, JSON_THROW_ON_ERROR);
     importIntegrationAssert(($report['applied'] ?? null) === 0, 'sem criação, applied deve ser zero.');
-    importIntegrationAssert(($report['backup'] ?? 'not-null') === null, 'sem criação, backup deve ser nulo.');
+    importIntegrationAssert(array_key_exists('backup', $report) && $report['backup'] === null, 'sem criação, backup deve ser nulo.');
     importIntegrationAssert(
         count(glob($workspace['backup'] . DIRECTORY_SEPARATOR . '*.sqlite') ?: []) === 0,
         'sem criação, nenhum backup deve ser produzido.'
