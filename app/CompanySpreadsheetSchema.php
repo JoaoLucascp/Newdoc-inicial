@@ -464,6 +464,7 @@ final class CompanySpreadsheetSchema
                         'login' => ['type' => 'text', 'max' => 160, 'preserve' => true],
                         'name' => ['type' => 'text', 'max' => 160],
                         'email' => ['type' => 'email', 'max' => 254],
+                        // Campos históricos opcionais: permanecem no XLSX, embora não façam mais parte do formulário.
                         'supervisor_login' => ['type' => 'text', 'max' => 160, 'preserve' => true],
                         'supervisor_email' => ['type' => 'email', 'max' => 254],
                         'notes' => ['type' => 'text', 'max' => 2000],
