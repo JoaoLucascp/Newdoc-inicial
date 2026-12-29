@@ -51,11 +51,6 @@ $sectionIcons = [
         <h1><?= h($instance['server_name']) ?></h1>
         <p class="page-subtitle"><?= h($typeLabels[$instance['server_type']] ?? 'Tipo não informado') ?> · <?= h($instance['company_name']) ?></p>
     </div>
-    <?php if ($canAdd || $canEdit || $canDelete): ?>
-        <div class="form-actions">
-            <a class="button button-secondary" href="/newsic/<?= h($instance['id']) ?>/exportar">Exportar</a>
-        </div>
-    <?php endif; ?>
 </div>
 <div class="newsic-tabs" role="tablist" aria-label="Seções do servidor Newsic"
      data-newsic-tabs data-instance-id="<?= h($instance['id']) ?>" data-active-tab="<?= h($activeTab) ?>"

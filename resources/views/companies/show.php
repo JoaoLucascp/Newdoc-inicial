@@ -1,13 +1,18 @@
 <?php
 
+use NewDoc\Csrf;
+
 $title = $company['name'];
 $active = 'companies';
 $statusLabels = ['ativo' => 'Ativo', 'inativo' => 'Inativo', 'inexistente' => 'Sem contrato'];
-$auditActionLabels = [
-    'criacao' => 'Criação', 'alteracao' => 'Alteração', 'exclusao' => 'Exclusão',
-    'consulta' => 'Consulta', 'importacao' => 'Importação', 'login' => 'Login',
-    'logout' => 'Logout', 'acesso_negado' => 'Acesso negado',
+$spreadsheetLabels = [
+    'company' => 'Informações cadastrais',
+    'newsic' => 'Newsic',
+    'newbot' => 'Newbot',
+    'newvoz' => 'Newvoz',
 ];
+$canExportSpreadsheet = in_array(true, $spreadsheetExportPermissions, true);
+$canImportSpreadsheet = in_array(true, $spreadsheetImportPermissions, true);
 $newsicStatus = null;
 foreach ($newsicInstances as $newsicInstance) {
     if ($newsicInstance['status'] === 'ativo') {
@@ -30,6 +35,18 @@ foreach ($newsicInstances as $newsicInstance) {
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
             Ver auditoria
         </a><?php endif; ?>
+        <?php if ($canImportSpreadsheet): ?>
+            <button class="icon-button company-spreadsheet-action" type="button" data-company-dialog-open="import"
+                    aria-label="Importar planilha da empresa" title="Importar planilha da empresa">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m0 0L7 8m5-5 5 5"/><path d="M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+            </button>
+        <?php endif; ?>
+        <?php if ($canExportSpreadsheet): ?>
+            <button class="icon-button company-spreadsheet-action" type="button" data-company-dialog-open="export"
+                    aria-label="Exportar planilha da empresa" title="Exportar planilha da empresa">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m0 0 5-5m-5 5-5-5"/><path d="M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            </button>
+        <?php endif; ?>
     </div>
 </div>
 <div class="detail-grid">
@@ -77,31 +94,6 @@ foreach ($newsicInstances as $newsicInstance) {
                 </div>
             </div>
         </section>
-        <?php if ($canViewAudit): ?>
-        <section class="panel side-card">
-            <div class="panel-heading">
-                <div><h2>Histórico de alterações</h2><p>Últimos eventos desta empresa</p></div>
-                <a class="text-link" href="/auditoria?<?= h(http_build_query(['company_id' => $company['id']])) ?>">Ver todos</a>
-            </div>
-            <?php if ($auditEvents === []): ?><div class="empty-inline">Nenhum evento registrado.</div>
-            <?php else: ?><div class="audit-history-list">
-                <?php foreach ($auditEvents as $event): ?>
-                <div class="audit-history-item">
-                    <div><strong><?= h($auditActionLabels[$event['action']] ?? ucfirst($event['action'])) ?></strong>
-                        <span><?= h($event['table_name']) ?><?= $event['record_id'] ? ' · #' . h($event['record_id']) : '' ?></span>
-                        <?php if ($event['sensitive_field']): ?><small>Campo sensível alterado</small>
-                        <?php elseif ($event['old_value'] !== null || $event['new_value'] !== null): ?>
-                            <small><?= h($event['old_value'] ?? '—') ?> → <?= h($event['new_value'] ?? '—') ?></small>
-                        <?php else: ?><small><?= h($event['field_name'] ?? 'Registro') ?></small><?php endif; ?>
-                    </div>
-                    <div class="audit-history-meta"><span><?= h($event['user_name'] ?? 'Sistema') ?></span>
-                        <time datetime="<?= h($event['created_at']) ?>"><?= h(date('d/m/Y H:i', strtotime($event['created_at']))) ?></time>
-                    </div>
-                </div>
-                <?php endforeach; ?>
-            </div><?php endif; ?>
-        </section>
-        <?php endif; ?>
         <section class="panel side-card">
             <div class="panel-heading"><div><h2>Documentos</h2><p>Arquivos de origem vinculados</p></div><span><?php if (\NewDoc\Auth::can('documents', 'add')): ?><a class="text-link" href="/documentos/novo?company_id=<?= h($company['id']) ?>">Anexar</a> · <?php endif; ?><a class="text-link" href="/documentos?company_id=<?= h($company['id']) ?>">Ver todos</a></span></div>
             <?php if ($documents === []): ?><div class="empty-inline">Nenhum documento vinculado.</div>
@@ -113,4 +105,89 @@ foreach ($newsicInstances as $newsicInstance) {
             </div><?php endif; ?>
         </section>
     </aside>
+
+<?php if ($canImportSpreadsheet): ?>
+<dialog class="company-sheet-dialog" data-company-dialog="import" aria-labelledby="company-sheet-import-title">
+    <div class="company-sheet-dialog-heading">
+        <div><span class="eyebrow">PLANILHA OFICIAL</span><h2 id="company-sheet-import-title">Importar dados</h2></div>
+        <button class="icon-button" type="button" data-company-dialog-close aria-label="Fechar importação" title="Fechar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+    </div>
+    <p class="company-sheet-help">A importação funciona somente com o modelo oficial baixado do NewDOC. Não use planilhas criadas manualmente ou modelos de terceiros.</p>
+    <p class="company-sheet-help">Nas abas Newsic e Newbot, cada instância usa uma linha <code>record_type=instance</code>. As linhas filhas repetem o mesmo <code>instance_ref</code>. Para atualizar use <code>record_id</code>; para criar uma instância use <code>instance_ref=novo-codigo</code> e deixe <code>record_id</code> vazio.</p>
+    <a class="button button-secondary company-sheet-model" href="/empresas/<?= h($company['id']) ?>/planilha/modelo">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m0 0 5-5m-5 5-5-5"/><path d="M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        Baixar modelo oficial
+    </a>
+    <form class="company-sheet-form" action="/empresas/<?= h($company['id']) ?>/planilha/importar" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
+        <input type="hidden" name="confirm_import" value="1">
+        <fieldset>
+            <legend>Seções que serão importadas</legend>
+            <label class="company-sheet-option company-sheet-option-all">
+                <input type="checkbox" data-company-select-all="import">
+                <span><strong>Tudo</strong><small>Selecionar ou desmarcar todas as seções disponíveis</small></span>
+            </label>
+            <?php foreach ($spreadsheetLabels as $key => $label): ?>
+                <?php if (!empty($spreadsheetImportPermissions[$key])): ?>
+                    <label class="company-sheet-option">
+                        <input type="checkbox" name="sections[]" value="<?= h($key) ?>" data-company-section="import">
+                        <span><?= h($label) ?></span>
+                    </label>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </fieldset>
+        <label class="company-sheet-file">Enviar arquivo local (.xlsx)
+            <input type="file" name="spreadsheet" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+        </label>
+        <div class="company-sheet-note">
+            Campos vazios preservam o valor atual. Para limpar um campo opcional intencionalmente, use <code>[[LIMPAR]]</code>.
+            Instâncias e registros filhos ausentes na planilha nunca são excluídos automaticamente.
+        </div>
+        <div class="company-sheet-actions">
+            <button class="button button-quiet" type="button" data-company-dialog-close>Cancelar</button>
+            <button class="button button-primary" type="submit">Enviar arquivo local</button>
+        </div>
+    </form>
+</dialog>
+<?php endif; ?>
+
+<?php if ($canExportSpreadsheet): ?>
+<dialog class="company-sheet-dialog" data-company-dialog="export" aria-labelledby="company-sheet-export-title">
+    <div class="company-sheet-dialog-heading">
+        <div><span class="eyebrow">PLANILHA XLSX</span><h2 id="company-sheet-export-title">Exportar dados</h2></div>
+        <button class="icon-button" type="button" data-company-dialog-close aria-label="Fechar exportação" title="Fechar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+    </div>
+    <form class="company-sheet-form" action="/empresas/<?= h($company['id']) ?>/planilha/exportar" method="post" data-company-export-form data-filename="empresa-<?= h($company['id']) ?>-newdoc.xlsx">
+        <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
+        <fieldset>
+            <legend>Seções que serão exportadas</legend>
+            <label class="company-sheet-option company-sheet-option-all">
+                <input type="checkbox" data-company-select-all="export" checked>
+                <span><strong>Tudo</strong><small>Selecionar ou desmarcar todas as seções disponíveis</small></span>
+            </label>
+            <?php foreach ($spreadsheetLabels as $key => $label): ?>
+                <?php if (!empty($spreadsheetExportPermissions[$key])): ?>
+                    <label class="company-sheet-option">
+                        <input type="checkbox" name="sections[]" value="<?= h($key) ?>" data-company-section="export" checked>
+                        <span><?= h($label) ?></span>
+                    </label>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </fieldset>
+        <p class="company-sheet-note">O download normal segue a pasta e as preferências definidas no navegador. Em navegadores compatíveis, em contexto seguro, o NewDOC oferecerá a janela nativa para escolher o local do arquivo; em HTTP comum, essa escolha não pode ser forçada pelo site.</p>
+        <p class="company-sheet-status" data-company-export-status role="status" aria-live="polite"></p>
+        <div class="company-sheet-actions">
+            <button class="button button-quiet" type="button" data-company-dialog-close>Cancelar</button>
+            <button class="button button-primary" type="submit">Baixar XLSX</button>
+        </div>
+    </form>
+</dialog>
+<?php endif; ?>
+
+<link rel="stylesheet" href="/assets/company-spreadsheet.css">
+<script src="/assets/company-spreadsheet.js" defer></script>
 </div>

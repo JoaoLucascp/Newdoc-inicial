@@ -37,7 +37,6 @@ $permissionFields = ['permission_lof', 'permission_loc', 'permission_ddf', 'perm
             <div class="extensions-toolbar">
                 <button type="button" class="button button-primary" data-extension-toggle<?= $canAdd ? '' : ' disabled hidden' ?> aria-controls="extension-rows">Novo ramal</button>
                 <button type="button" class="button button-primary" data-extension-save<?= ($canAdd || $canEdit) ? '' : ' disabled hidden' ?>>Salvar</button>
-                <button class="button button-secondary" type="button" data-extension-batch-open<?= $canAdd ? '' : ' disabled hidden' ?> data-batch-url="/newsic/<?= h($instance['id']) ?>/ramais/lote">Cadastrar Lote</button>
                 <form id="extension-delete-form" data-extension-delete-form<?= $canDelete ? '' : ' hidden' ?> action="/newsic/<?= h($instance['id']) ?>/ramais/excluir" method="post">
                     <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
                     <input type="hidden" name="action" value="preview">

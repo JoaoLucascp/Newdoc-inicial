@@ -296,7 +296,7 @@ try {
         && substr_count($html, '>Salvar</button>') === 5
         && !str_contains($html, 'extension-save-button')
         && !str_contains($html, 'Editar ramal')
-        && str_contains($html, 'Cadastrar Lote')
+        && !str_contains($html, 'Cadastrar Lote')
         && str_contains($html, 'Novo ramal')
         && str_contains($html, 'Excluir')
         && !str_contains($html, 'Atualizar lista')
@@ -610,30 +610,7 @@ try {
         'erro de tronco reabre a aba com a grade, o modelo e a linha nova preenchida'
     );
 
-    $batchJs = (string) file_get_contents(dirname(__DIR__) . '/public/assets/newsic-extensions.js');
-    $importView = (string) file_get_contents(dirname(__DIR__) . '/resources/views/newsic/import.php');
-    $assert(
-        str_contains($html, 'data-extension-batch-open')
-        && str_contains($html, 'data-batch-url="/newsic/1/ramais/lote"'),
-        'botão Cadastrar Lote abre o modal com a URL do lote'
-    );
-    $assert(
-        substr_count($importView, 'name="action"') === 3
-        && str_contains($importView, 'data-batch-upload-form')
-        && str_contains($importView, 'data-batch-confirm-form')
-        && str_contains($importView, 'data-batch-cancel-form'),
-        'formulários do lote usam campo action e ganchos do modal'
-    );
-    $assert(
-        str_contains($batchJs, "form.getAttribute('action')")
-        && !str_contains($batchJs, 'new URL(form.action'),
-        'JS lê o atributo action, não a propriedade sombreada pelo campo action'
-    );
-    $assert(
-    str_contains($batchJs, "document.addEventListener('submit'")
-    && str_contains($batchJs, 'dialog.contains(form)'),
-    'envios do modal são sempre interceptados'
-    );
+    $assert(!str_contains($html, 'data-extension-batch-open'), 'importação em lote CSV removida da ficha Newsic');
     echo "OK: abas Newsic, agrupamento de seções, ações de ramais, grade editável de troncos e retorno da validação.\n";
 } finally {
     $_SESSION = $sessionBefore;
