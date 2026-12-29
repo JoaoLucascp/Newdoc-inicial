@@ -95,7 +95,7 @@ final class CompanySpreadsheetSchema
                         'ssh_username' => ['type' => 'text', 'max' => 160, 'preserve' => true],
                         'server_type' => ['type' => 'select', 'options' => ['virtual', 'cloud', 'fisico']],
                         'freemyip_link' => ['type' => 'text', 'max' => 500],
-                        'software_version' => ['type' => 'text', 'max' => 80],
+                        'software_version' => ['type' => 'text', 'max' => 120],
                         'documentation_path' => ['type' => 'text', 'max' => 500],
                         'status' => ['type' => 'select', 'options' => ['ativo', 'inativo', 'manutencao'], 'default' => 'ativo', 'nullable' => false],
                         'notes' => ['type' => 'text', 'max' => 2000],

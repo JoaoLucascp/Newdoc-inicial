@@ -546,8 +546,8 @@ final class CompanySpreadsheet
                     $this->rowError($label, $line, 'e-mail inválido em ' . $field . '.');
                 }
             } elseif ($type === 'ip') {
-                if (!$this->validIpOrCidr($raw)) {
-                    $this->rowError($label, $line, 'endereço IP ou CIDR inválido em ' . $field . '.');
+                if (filter_var($raw, FILTER_VALIDATE_IP) === false) {
+                    $this->rowError($label, $line, 'endereço IPv4 ou IPv6 inválido em ' . $field . '.');
                 }
             } elseif ($type === 'ip_or_url') {
                 if (!$this->validIpOrUrl($raw)) {
@@ -597,33 +597,13 @@ final class CompanySpreadsheet
 
     private function validIpOrUrl(string $value): bool
     {
-        if ($this->validIpOrCidr($value)) {
+        if (filter_var($value, FILTER_VALIDATE_IP) !== false) {
             return true;
         }
         $url = preg_match('#^https?://#i', $value) === 1 ? $value : 'https://' . $value;
         $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
 
         return in_array($scheme, ['http', 'https'], true) && filter_var($url, FILTER_VALIDATE_URL) !== false;
-    }
-
-    private function validIpOrCidr(string $value): bool
-    {
-        if (filter_var($value, FILTER_VALIDATE_IP) !== false) {
-            return true;
-        }
-        if (preg_match('/^(.+)\\/([0-9]{1,3})$/D', $value, $matches) !== 1) {
-            return false;
-        }
-        $address = $matches[1];
-        $prefix = (int) $matches[2];
-        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false) {
-            return $prefix >= 0 && $prefix <= 32;
-        }
-        if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false) {
-            return $prefix >= 0 && $prefix <= 128;
-        }
-
-        return false;
     }
 
     private function normaliseDate(string $label, int $line, string $field, string $value): string

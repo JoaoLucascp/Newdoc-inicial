@@ -180,25 +180,32 @@ try {
     $_SESSION['user']['role'] = 'technician';
     $pdo->exec("UPDATE audit_logs SET created_at = '2099-12-31 23:59:59' WHERE id = 8");
     $pdo->exec("UPDATE audit_logs SET created_at = '2100-01-01 00:00:00' WHERE id = 1");
+    $auditCountBeforeCompanyView = (int) $pdo->query('SELECT COUNT(*) FROM audit_logs WHERE company_id = 1')->fetchColumn();
     $companyResponse = (new CompanyController($pdo))->show(1);
+    $auditCountAfterCompanyView = (int) $pdo->query('SELECT COUNT(*) FROM audit_logs WHERE company_id = 1')->fetchColumn();
     $assert(
         $companyResponse->status === 200
-        && str_contains($companyResponse->body, 'Histórico de alterações')
-        && str_contains($companyResponse->body, 'Campo sensível alterado')
-        && str_contains($companyResponse->body, 'Canal antigo')
-        && str_contains($companyResponse->body, 'Canal novo')
+        && str_contains($companyResponse->body, 'Ver auditoria')
+        && !str_contains($companyResponse->body, 'Histórico de alterações')
+        && !str_contains($companyResponse->body, 'Campo sensível alterado')
+        && !str_contains($companyResponse->body, 'Canal antigo')
+        && !str_contains($companyResponse->body, 'Canal novo')
         && !str_contains($companyResponse->body, 'old_value')
         && !str_contains($companyResponse->body, 'new_value')
         && !str_contains($companyResponse->body, 'LEGACY_SECRET_OLD')
         && !str_contains($companyResponse->body, 'LEGACY_SECRET_NEW'),
-        'ficha da empresa exibe histórico recente sem valores sensíveis'
+        'ficha da empresa remove histórico visual e mantém o acesso separado à auditoria'
+    );
+    $assert(
+        $auditCountAfterCompanyView === $auditCountBeforeCompanyView + 1,
+        'consulta da ficha continua registrando evento de auditoria no backend'
     );
     $_SESSION['user']['role'] = 'viewer';
     $viewerCompany = (new CompanyController($pdo))->show(1);
     $assert(
         !str_contains($viewerCompany->body, 'Histórico de alterações')
         && !str_contains($viewerCompany->body, 'Ver auditoria'),
-        'usuário sem permissão de auditoria não visualiza o histórico na ficha da empresa'
+        'usuário sem permissão de auditoria não visualiza o acesso à auditoria na ficha'
     );
 
     echo "OK: filtros por usuário, empresa, tabela, ação e período; histórico por empresa; proteção de campos sensíveis; acesso somente leitura e paginação.\n";
