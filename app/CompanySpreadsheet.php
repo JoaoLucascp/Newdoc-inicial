@@ -331,7 +331,9 @@ final class CompanySpreadsheet
             'companies',
             $companyId,
             $summary,
-            CompanySpreadsheetSchema::companyFields()
+            CompanySpreadsheetSchema::companyFields(),
+            'Informações cadastrais',
+            $line
         );
     }
 
@@ -371,7 +373,7 @@ final class CompanySpreadsheet
                     $this->rowError($label, $line, 'record_id e instance_ref não correspondem.');
                 }
                 $this->requireAction($section, 'edit', $label, $line);
-                $this->updateRecord($definition['table'], $recordId, 'company_id', $companyId, $data, $section, $companyId, $summary, $definition['fields']);
+                $this->updateRecord($definition['table'], $recordId, 'company_id', $companyId, $data, $section, $companyId, $summary, $definition['fields'], $label, $line);
                 $instanceMap[$reference] = $recordId;
             } else {
                 if (!str_starts_with($reference, 'novo-')) {
@@ -436,7 +438,7 @@ final class CompanySpreadsheet
             }
             if ($recordId !== null) {
                 $this->requireAction($section, 'edit', $label, $line);
-                $this->updateRecord($definition['table'], $recordId, $definition['foreign_key'], $instanceId, $data, $section, $companyId, $summary, $definition['fields']);
+                $this->updateRecord($definition['table'], $recordId, $definition['foreign_key'], $instanceId, $data, $section, $companyId, $summary, $definition['fields'], $label, $line);
             } else {
                 $this->requireAction($section, 'add', $label, $line);
                 if ($definition['identity'] !== []) {
@@ -446,7 +448,7 @@ final class CompanySpreadsheet
                     }
                     if (count($matches) === 1) {
                         $this->requireAction($section, 'edit', $label, $line);
-                        $this->updateRecord($definition['table'], (int) $matches[0]['id'], $definition['foreign_key'], $instanceId, $data, $section, $companyId, $summary, $definition['fields']);
+                        $this->updateRecord($definition['table'], (int) $matches[0]['id'], $definition['foreign_key'], $instanceId, $data, $section, $companyId, $summary, $definition['fields'], $label, $line);
                         continue;
                     }
                 }
@@ -483,7 +485,7 @@ final class CompanySpreadsheet
             }
             if ($recordId !== null) {
                 $this->requireAction('newvoz', 'edit', 'Newvoz', $line);
-                $this->updateRecord('newvoz_lines', $recordId, 'company_id', $companyId, $data, 'newvoz', $companyId, $summary, $fields);
+                $this->updateRecord('newvoz_lines', $recordId, 'company_id', $companyId, $data, 'newvoz', $companyId, $summary, $fields, 'Newvoz', $line);
             } else {
                 $this->requireAction('newvoz', 'add', 'Newvoz', $line);
                 $matches = $this->findByIdentity([
@@ -496,7 +498,7 @@ final class CompanySpreadsheet
                 }
                 if (count($matches) === 1) {
                     $this->requireAction('newvoz', 'edit', 'Newvoz', $line);
-                    $this->updateRecord('newvoz_lines', (int) $matches[0]['id'], 'company_id', $companyId, $data, 'newvoz', $companyId, $summary, $fields);
+                    $this->updateRecord('newvoz_lines', (int) $matches[0]['id'], 'company_id', $companyId, $data, 'newvoz', $companyId, $summary, $fields, 'Newvoz', $line);
                     continue;
                 }
                 $this->insertRecord('newvoz_lines', 'company_id', $companyId, $data, $fields, 'newvoz', $companyId);
@@ -647,7 +649,9 @@ final class CompanySpreadsheet
         string $module,
         int $companyId,
         array &$summary,
-        array $fieldDefinitions
+        array $fieldDefinitions,
+        string $label,
+        int $line
     ): void {
         $sql = 'SELECT * FROM ' . $table . ' WHERE id = :id';
         $parameters = ['id' => $id];
@@ -662,7 +666,7 @@ final class CompanySpreadsheet
         $find->execute($parameters);
         $existing = $find->fetch(PDO::FETCH_ASSOC);
         if (!is_array($existing) || ($table === 'companies' && (int) $existing['id'] !== $companyId)) {
-            throw new RuntimeException('Registro #' . $id . ' não pertence à empresa aberta.');
+            $this->rowError($label, $line, 'record_id #' . $id . ' não pertence à empresa ou instância indicada.');
         }
         $changed = [];
         foreach ($data as $field => $value) {

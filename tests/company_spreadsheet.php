@@ -370,7 +370,11 @@ try {
         $service->import(1, $rollbackWorkbook, ['company', 'newsic']);
         $assert(false, 'ID de ramal inexistente deveria abortar a importação');
     } catch (RuntimeException $exception) {
-        $assert(str_contains($exception->getMessage(), 'não pertence à empresa'), 'erro informa vínculo/identidade inválida');
+        $assert(
+            str_contains($exception->getMessage(), 'Aba "Newsic", linha 2:')
+            && str_contains($exception->getMessage(), 'não pertence à empresa'),
+            'erro de vínculo inválido identifica aba e linha da planilha'
+        );
     }
     $assert(
         (string) $pdo->query('SELECT name FROM companies WHERE id = 1')->fetchColumn() === $nameBeforeRollback
