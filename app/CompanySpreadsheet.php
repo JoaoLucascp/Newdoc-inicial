@@ -99,7 +99,8 @@ final class CompanySpreadsheet
             }
         }
 
-        foreach ($prepared as $section => $rows) {
+        foreach ($sections as $section) {
+            $rows = $prepared[$section] ?? [];
             if ($rows === []) {
                 continue;
             }
@@ -116,15 +117,15 @@ final class CompanySpreadsheet
         $this->pdo->beginTransaction();
         $summary = ['created' => 0, 'updated' => 0, 'unchanged' => 0];
         try {
-            $this->applyCompanyRows($companyId, $prepared['company'] ?? [], $summary);
-            $instanceMaps = [];
-            foreach (['newsic', 'newbot'] as $section) {
-                if (!isset($prepared[$section])) {
-                    continue;
-                }
-                $instanceMaps[$section] = $this->applyServiceRows($companyId, $section, $prepared[$section], $summary);
+            if (in_array('company', $sections, true)) {
+                $this->applyCompanyRows($companyId, $prepared['company'] ?? [], $summary);
             }
-            if (isset($prepared['newvoz'])) {
+            foreach (['newsic', 'newbot'] as $section) {
+                if (in_array($section, $sections, true)) {
+                    $this->applyServiceRows($companyId, $section, $prepared[$section], $summary);
+                }
+            }
+            if (in_array('newvoz', $sections, true)) {
                 $this->applyNewvozRows($companyId, $prepared['newvoz'], $summary);
             }
             Audit::record(

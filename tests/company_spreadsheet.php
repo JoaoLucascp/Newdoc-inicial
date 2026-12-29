@@ -341,6 +341,42 @@ try {
         'linhas Newvoz permanecem vinculadas à empresa e omissões não removem registros'
     );
 
+    // Apenas as abas selecionadas podem alterar dados; as demais continuam validadas, mas não aplicadas.
+    [$companyHeadersForSelection, $companyRowsForSelection] = $rowsFromGrid($sheets['Informações cadastrais']);
+    $companyRowsForSelection[0]['name'] = 'Empresa atualizada somente pela aba cadastral';
+
+    [$newsicHeadersForSelection, $newsicRowsForSelection] = $rowsFromGrid($sheets['Newsic']);
+    $newsicParentForSelection = array_values(array_filter(
+        $newsicRowsForSelection,
+        static fn (array $row): bool => $row['record_type'] === 'instance'
+    ))[0];
+    $newsicParentForSelection['server_name'] = 'NOME QUE NAO DEVE SER APLICADO';
+
+    $selectedOnlyWorkbook = $xlsx->create([
+        [
+            'name' => 'Informações cadastrais',
+            'headers' => $companyHeadersForSelection,
+            'rows' => $companyRowsForSelection,
+            'types' => [],
+            'validations' => [],
+        ],
+        [
+            'name' => 'Newsic',
+            'headers' => $newsicHeadersForSelection,
+            'rows' => [$newsicParentForSelection],
+            'types' => [],
+            'validations' => [],
+        ],
+    ]);
+    $service->import(1, $selectedOnlyWorkbook, ['company']);
+    $assert(
+        (string) $pdo->query('SELECT name FROM companies WHERE id = 1')->fetchColumn()
+            === 'Empresa atualizada somente pela aba cadastral'
+        && (string) $pdo->query('SELECT server_name FROM newsic_instances WHERE id = 1')->fetchColumn()
+            === 'PBX principal',
+        'aba presente mas não selecionada é validada e não altera registros'
+    );
+
     $companyGrid = $sheets['Informações cadastrais'];
     [$companyHeaders, $companyRows] = $rowsFromGrid($companyGrid);
     $companyRows[0]['name'] = 'Nome que deve sofrer rollback';
