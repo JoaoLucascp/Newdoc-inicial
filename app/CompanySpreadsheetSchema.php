@@ -8,24 +8,46 @@ final class CompanySpreadsheetSchema
 {
     public const CLEAR_VALUE = '[[LIMPAR]]';
 
-    public static function sectionLabels(): array
+    public static function sheetDefinitions(): array
     {
         return [
-            'company' => 'Informações cadastrais',
-            'newsic' => 'Newsic',
-            'newbot' => 'Newbot',
-            'newvoz' => 'Newvoz',
+            'company' => ['label' => 'Dados Empresa', 'module' => 'companies', 'kind' => 'company'],
+            'newsic_instances' => ['label' => 'Newsic - Instâncias', 'module' => 'newsic', 'kind' => 'instance', 'service' => 'newsic'],
+            'newsic_extensions' => ['label' => 'Newsic - Ramais', 'module' => 'newsic', 'kind' => 'child', 'service' => 'newsic', 'record_type' => 'extensions'],
+            'newsic_trunks' => ['label' => 'Newsic - Troncos', 'module' => 'newsic', 'kind' => 'child', 'service' => 'newsic', 'record_type' => 'trunks'],
+            'newsic_ura' => ['label' => 'Newsic - URA', 'module' => 'newsic', 'kind' => 'child', 'service' => 'newsic', 'record_type' => 'ura_options'],
+            'newsic_routings' => ['label' => 'Newsic - Roteamentos', 'module' => 'newsic', 'kind' => 'child', 'service' => 'newsic', 'record_type' => 'routings'],
+            'newsic_networks' => ['label' => 'Newsic - Redes', 'module' => 'newsic', 'kind' => 'child', 'service' => 'newsic', 'record_type' => 'networks'],
+            'newbot_instances' => ['label' => 'Newbot - Instâncias', 'module' => 'newbot', 'kind' => 'instance', 'service' => 'newbot'],
+            'newbot_channels' => ['label' => 'Newbot - Canais', 'module' => 'newbot', 'kind' => 'child', 'service' => 'newbot', 'record_type' => 'channels'],
+            'newbot_administrators' => ['label' => 'Newbot - Administradores', 'module' => 'newbot', 'kind' => 'child', 'service' => 'newbot', 'record_type' => 'administrators'],
+            'newbot_responsibles' => ['label' => 'Newbot - Responsáveis', 'module' => 'newbot', 'kind' => 'child', 'service' => 'newbot', 'record_type' => 'responsibles'],
+            'newbot_authentications' => ['label' => 'Newbot - Autenticações', 'module' => 'newbot', 'kind' => 'child', 'service' => 'newbot', 'record_type' => 'authentications'],
+            'newbot_integrations' => ['label' => 'Newbot - Integrações', 'module' => 'newbot', 'kind' => 'child', 'service' => 'newbot', 'record_type' => 'integrations'],
+            'newbot_attendants' => ['label' => 'Newbot - Atendentes', 'module' => 'newbot', 'kind' => 'child', 'service' => 'newbot', 'record_type' => 'attendants'],
+            'newbot_supervisors' => ['label' => 'Newbot - Supervisores', 'module' => 'newbot', 'kind' => 'child', 'service' => 'newbot', 'record_type' => 'supervisors'],
+            'newvoz_lines' => ['label' => 'Newvoz - Linhas', 'module' => 'newvoz', 'kind' => 'newvoz'],
         ];
+    }
+
+    public static function sectionLabels(): array
+    {
+        $labels = [];
+        foreach (self::sheetDefinitions() as $key => $definition) {
+            $labels[$key] = $definition['label'];
+        }
+
+        return $labels;
     }
 
     public static function sectionModules(): array
     {
-        return [
-            'company' => 'companies',
-            'newsic' => 'newsic',
-            'newbot' => 'newbot',
-            'newvoz' => 'newvoz',
-        ];
+        $modules = [];
+        foreach (self::sheetDefinitions() as $key => $definition) {
+            $modules[$key] = $definition['module'];
+        }
+
+        return $modules;
     }
 
     public static function sectionFromSheetName(string $name): ?string
@@ -35,28 +57,236 @@ final class CompanySpreadsheetSchema
         return $section === false ? null : $section;
     }
 
+    public static function fieldDefinitions(string $section): array
+    {
+        $definition = self::sheetDefinitions()[$section] ?? null;
+        if (!is_array($definition)) {
+            throw new \InvalidArgumentException('Aba de planilha desconhecida.');
+        }
+
+        return match ($definition['kind']) {
+            'company' => self::companyFields(),
+            'instance' => self::recordDefinitions($definition['service'])['instance']['fields'],
+            'child' => self::recordDefinitions($definition['service'])[$definition['record_type']]['fields'],
+            'newvoz' => self::newvozFields(),
+            default => throw new \InvalidArgumentException('Tipo de aba desconhecido.'),
+        };
+    }
+
+    /**
+     * Mapeamento canônico: chave de banco/PHP => título PT-BR do modelo oficial.
+     * O importador sempre converte o título português para a chave canônica antes
+     * de validar ou persistir qualquer dado.
+     */
+    private static function fieldLabels(): array
+    {
+        return [
+            'company' => [
+                'name' => 'Razão social / Nome',
+                'trade_name' => 'Nome fantasia',
+                'cnpj' => 'CNPJ',
+                'responsible_name' => 'Nome do responsável',
+                'responsible_phone' => 'Telefone do responsável',
+                'email' => 'E-mail',
+                'address' => 'Endereço',
+                'contract_start_date' => 'Início do contrato',
+                'contract_end_date' => 'Fim do contrato',
+                'contract_status' => 'Situação do contrato',
+                'notes' => 'Observações',
+            ],
+            'newsic_instances' => [
+                'server_name' => 'Nome do servidor',
+                'internal_ip' => 'IP interno',
+                'external_ip' => 'IP ou endereço externo',
+                'web_port' => 'Porta web',
+                'web_username' => 'Usuário web',
+                'ssh_port' => 'Porta SSH',
+                'ssh_username' => 'Usuário SSH',
+                'server_type' => 'Tipo de servidor',
+                'freemyip_link' => 'Link FreeMyIP',
+                'software_version' => 'Versão do software',
+                'documentation_path' => 'Caminho da documentação',
+                'status' => 'Status',
+                'notes' => 'Observações',
+            ],
+            'newsic_extensions' => [
+                'extension_number' => 'Número do ramal',
+                'ip_address' => 'Endereço IP',
+                'user_name' => 'Nome de usuário',
+                'department' => 'Departamento',
+                'call_recording' => 'Gravação de chamadas',
+                'permission_lof' => 'Permissão LOF',
+                'permission_loc' => 'Permissão LOC',
+                'permission_ddf' => 'Permissão DDF',
+                'permission_ddc' => 'Permissão DDC',
+                'permission_ddi' => 'Permissão DDI',
+                'permission_srv' => 'Permissão SRV',
+                'status' => 'Status',
+                'notes' => 'Observações',
+            ],
+            'newsic_trunks' => [
+                'pilot_number' => 'Número piloto',
+                'trunk_type' => 'Tipo de tronco',
+                'carrier' => 'Operadora',
+                'receives_calls' => 'Recebe chamadas',
+                'channel_quantity' => 'Quantidade de canais',
+                'ddrs' => 'DDRs',
+                'status' => 'Status',
+                'notes' => 'Observações',
+            ],
+            'newsic_ura' => [
+                'ura_type' => 'Tipo de URA',
+                'option' => 'Opção',
+                'schedule' => 'Horário / Programação',
+                'recording' => 'Gravação',
+                'destination' => 'Destino',
+                'notes' => 'Observações',
+            ],
+            'newsic_routings' => [
+                'number' => 'Número',
+                'name' => 'Nome do roteamento',
+                'forwarding' => 'Encaminhamento',
+                'recording' => 'Gravação',
+                'destination' => 'Destino',
+                'notes' => 'Observações',
+            ],
+            'newsic_networks' => [
+                'device_ip' => 'IP do dispositivo',
+                'device_name' => 'Nome do dispositivo',
+                'network_ip' => 'IP da rede',
+                'network_type' => 'Tipo de rede',
+                'subnet_mask' => 'Máscara de sub-rede',
+                'dns' => 'DNS',
+                'interface_ip' => 'IP da interface',
+                'pabx_subnet_mask' => 'Máscara de sub-rede do PABX',
+                'gateway' => 'Gateway',
+                'proxy_ip' => 'IP do proxy',
+                'proxy_port' => 'Porta do proxy',
+                'proxy_type' => 'Tipo de proxy',
+                'audio_ip' => 'IP de áudio',
+                'audio_subnet_mask' => 'Máscara de sub-rede de áudio',
+                'audio_gateway' => 'Gateway de áudio',
+                'notes' => 'Observações',
+            ],
+            'newbot_instances' => [
+                'instance_name' => 'Nome da instância',
+                'instance_code' => 'Código da instância',
+                'access_link' => 'Link de acesso',
+                'status' => 'Status',
+                'notes' => 'Observações',
+            ],
+            'newbot_channels' => [
+                'external_id' => 'ID externo do canal',
+                'channel_name' => 'Nome do canal',
+                'activation_date' => 'Data de ativação',
+                'activation_time' => 'Horário de ativação',
+                'plan' => 'Plano',
+                'quantity' => 'Quantidade',
+                'link' => 'Link',
+                'status' => 'Status',
+                'notes' => 'Observações',
+            ],
+            'newbot_administrators' => [
+                'login' => 'Login do administrador',
+                'name' => 'Nome do administrador',
+                'email' => 'E-mail do administrador',
+                'supervisor_login' => 'Login do supervisor',
+                'supervisor_email' => 'E-mail do supervisor',
+                'notes' => 'Observações',
+            ],
+            'newbot_responsibles' => [
+                'name' => 'Nome do responsável',
+                'contact' => 'Contato',
+                'email' => 'E-mail',
+                'department' => 'Departamento',
+                'notes' => 'Observações',
+            ],
+            'newbot_authentications' => [
+                'platform' => 'Plataforma',
+                'status' => 'Status',
+                'notes' => 'Observações',
+            ],
+            'newbot_integrations' => [
+                'name' => 'Nome da integração',
+                'username' => 'Nome de usuário',
+                'email' => 'E-mail',
+                'link' => 'Link',
+                'activation_date' => 'Data de ativação',
+                'status' => 'Status',
+                'notes' => 'Observações',
+            ],
+            'newbot_attendants' => [
+                'name' => 'Nome do atendente',
+                'username' => 'Nome de usuário',
+                'email' => 'E-mail',
+                'department' => 'Departamento',
+                'attendant_type' => 'Tipo de atendente',
+                'notes' => 'Observações',
+            ],
+            'newbot_supervisors' => [
+                'name' => 'Nome do supervisor',
+                'login' => 'Login do supervisor',
+                'email' => 'E-mail',
+                'notes' => 'Observações',
+            ],
+            'newvoz_lines' => [
+                'phone_number' => 'Número telefônico',
+                'extension' => 'Ramal',
+                'carrier' => 'Operadora',
+                'plan' => 'Plano',
+                'minute_limit' => 'Limite de minutos',
+                'due_date' => 'Vencimento',
+                'status' => 'Status',
+                'notes' => 'Observações',
+            ],
+        ];
+    }
+
+    public static function columns(string $section): array
+    {
+        $definition = self::sheetDefinitions()[$section] ?? null;
+        if (!is_array($definition)) {
+            throw new \InvalidArgumentException('Aba de planilha desconhecida.');
+        }
+
+        $columns = match ($definition['kind']) {
+            'company' => ['company_id' => 'ID da empresa'],
+            'instance', 'child' => [
+                'instance_ref' => 'Referência da instância',
+                'record_id' => 'ID do registro',
+            ],
+            'newvoz' => ['record_id' => 'ID do registro'],
+            default => [],
+        };
+
+        $labels = self::fieldLabels()[$section] ?? [];
+        foreach (array_keys(self::fieldDefinitions($section)) as $field) {
+            if (!isset($labels[$field])) {
+                throw new \LogicException('Campo sem rótulo PT-BR no modelo oficial: ' . $section . '.' . $field);
+            }
+            $columns[$field] = $labels[$field];
+        }
+
+        if (count(array_unique(array_values($columns))) !== count($columns)) {
+            throw new \LogicException('Existem títulos de coluna duplicados na aba ' . $definition['label'] . '.');
+        }
+
+        return $columns;
+    }
+
     public static function headers(string $section): array
     {
-        if ($section === 'company') {
-            return array_merge(['company_id'], array_keys(self::companyFields()));
-        }
-        if ($section === 'newvoz') {
-            return array_merge(['record_id'], array_keys(self::newvozFields()));
-        }
-        if (!in_array($section, ['newsic', 'newbot'], true)) {
-            throw new \InvalidArgumentException('Seção de planilha desconhecida.');
-        }
+        return array_values(self::columns($section));
+    }
 
-        $headers = ['record_type', 'instance_ref', 'record_id'];
-        foreach (self::recordDefinitions($section) as $definition) {
-            foreach (array_keys($definition['fields']) as $field) {
-                if (!in_array($field, $headers, true)) {
-                    $headers[] = $field;
-                }
-            }
-        }
+    public static function fieldMap(string $section): array
+    {
+        return array_flip(self::columns($section));
+    }
 
-        return $headers;
+    public static function fieldLabel(string $section, string $field): string
+    {
+        return self::columns($section)[$field] ?? $field;
     }
 
     public static function companyFields(): array
@@ -324,46 +554,48 @@ final class CompanySpreadsheetSchema
         ];
     }
 
+
     public static function validationLists(string $section): array
     {
-        return match ($section) {
-            'company' => ['contract_status' => ['ativo', 'inativo', 'inexistente']],
-            'newsic' => [
-                'record_type' => array_keys(self::recordDefinitions('newsic')),
-                'status' => ['ativo', 'inativo', 'manutencao'],
-                'server_type' => ['virtual', 'cloud', 'fisico'],
-                'trunk_type' => ['analogico', 'sip', 'sip_trunk', 'voip', 'outro'],
-                'receives_calls' => ['0', '1'],
-                'forwarding' => ['sim', 'nao'],
-            ],
-            'newbot' => [
-                'record_type' => array_keys(self::recordDefinitions('newbot')),
-                'status' => ['ativo', 'inativo', 'manutencao', 'pendente'],
-                'platform' => ['facebook', 'instagram', 'whatsapp', 'site', 'outro'],
-            ],
-            'newvoz' => ['status' => ['ativo', 'inativo', 'cancelado']],
-            default => [],
-        };
+        $columns = self::columns($section);
+        $validations = [];
+        foreach (self::fieldDefinitions($section) as $field => $definition) {
+            if (($definition['type'] ?? '') === 'select' && !empty($definition['options'])) {
+                $validations[$columns[$field]] = $definition['options'];
+            }
+        }
+
+        return $validations;
     }
 
     public static function dateColumns(string $section): array
     {
-        return match ($section) {
-            'company' => ['contract_start_date', 'contract_end_date'],
-            'newbot' => ['activation_date'],
-            'newvoz' => ['due_date'],
-            default => [],
-        };
+        $columns = self::columns($section);
+        $result = [];
+        foreach (self::fieldDefinitions($section) as $field => $definition) {
+            if (($definition['type'] ?? '') === 'date') {
+                $result[] = $columns[$field];
+            }
+        }
+
+        return $result;
     }
 
     public static function numberColumns(string $section): array
     {
-        return match ($section) {
-            'company' => ['company_id'],
-            'newsic' => ['record_id', 'call_recording', 'permission_lof', 'permission_loc', 'permission_ddf', 'permission_ddc', 'permission_ddi', 'permission_srv', 'receives_calls', 'channel_quantity'],
-            'newbot' => ['record_id', 'quantity'],
-            'newvoz' => ['record_id', 'minute_limit'],
-            default => [],
-        };
+        $columns = self::columns($section);
+        $result = [];
+        foreach (['company_id', 'record_id'] as $metadataField) {
+            if (isset($columns[$metadataField])) {
+                $result[] = $columns[$metadataField];
+            }
+        }
+        foreach (self::fieldDefinitions($section) as $field => $definition) {
+            if (in_array($definition['type'] ?? '', ['integer', 'boolean'], true)) {
+                $result[] = $columns[$field];
+            }
+        }
+
+        return $result;
     }
 }
