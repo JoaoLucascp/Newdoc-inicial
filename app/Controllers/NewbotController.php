@@ -39,16 +39,14 @@ final class NewbotController
         ],
         'administrators' => [
             'table' => 'newbot_administrators',
-            'label' => 'Administradores',
+            'label' => 'Administrador',
             'summary_field' => 'login',
             'fields' => [
-                'login' => ['label' => 'Login', 'type' => 'text', 'max' => 160, 'preserve' => true],
                 'name' => ['label' => 'Nome', 'type' => 'text', 'max' => 160],
-                'email' => ['label' => 'E-mail', 'type' => 'email', 'max' => 254],
+                'login' => ['label' => 'Login', 'type' => 'text', 'max' => 160, 'preserve' => true],
                 'password' => ['label' => 'Senha', 'type' => 'secret', 'column' => 'password_encrypted'],
-                'supervisor_login' => ['label' => 'Login do supervisor', 'type' => 'text', 'max' => 160, 'preserve' => true],
-                'supervisor_email' => ['label' => 'E-mail do supervisor', 'type' => 'email', 'max' => 254],
-                'notes' => ['label' => 'Observações', 'type' => 'textarea', 'max' => 2000],
+                'email' => ['label' => 'E-mail', 'type' => 'email', 'max' => 254],
+                'notes' => ['label' => 'Observação', 'type' => 'textarea', 'max' => 2000],
             ],
         ],
         'responsibles' => [
