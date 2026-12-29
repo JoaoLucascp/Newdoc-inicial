@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NewDoc\Controllers;
 
 use NewDoc\Audit;
+use NewDoc\CompanySpreadsheetSchema;
 use NewDoc\Auth;
 use NewDoc\Database;
 use NewDoc\Flash;
@@ -174,18 +175,14 @@ final class CompanyController
         Audit::record($this->pdo, 'consulta', 'companies', $id, null, $id);
 
         $canViewAudit = Auth::can('audit', 'view');
-        $spreadsheetExportPermissions = [
-            'company' => Auth::can('companies', 'view'),
-            'newsic' => Auth::can('newsic', 'view'),
-            'newbot' => Auth::can('newbot', 'view'),
-            'newvoz' => Auth::can('newvoz', 'view'),
-        ];
-        $spreadsheetImportPermissions = [
-            'company' => Auth::can('companies', 'edit'),
-            'newsic' => Auth::can('newsic', 'add') || Auth::can('newsic', 'edit'),
-            'newbot' => Auth::can('newbot', 'add') || Auth::can('newbot', 'edit'),
-            'newvoz' => Auth::can('newvoz', 'add') || Auth::can('newvoz', 'edit'),
-        ];
+        $spreadsheetExportPermissions = [];
+        $spreadsheetImportPermissions = [];
+        foreach (CompanySpreadsheetSchema::sectionModules() as $section => $module) {
+            $spreadsheetExportPermissions[$section] = Auth::can($module, 'view');
+            $spreadsheetImportPermissions[$section] = $module === 'companies'
+                ? Auth::can('companies', 'edit')
+                : (Auth::can($module, 'add') || Auth::can($module, 'edit'));
+        }
 
         return View::render('companies/show', [
             'company' => $company,
