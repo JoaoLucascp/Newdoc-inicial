@@ -9,11 +9,12 @@ $tables = [
         ['name' => 'status', 'label' => 'Status', 'kind' => 'status'],
         ['name' => 'activation_date', 'label' => 'Ativação', 'kind' => 'activation'],
     ]],
-    'administrators' => ['title' => 'Administradores', 'singular' => 'administrador', 'add' => 'Adicionar', 'columns' => [
+    'administrators' => ['title' => 'Administrador', 'singular' => 'administrador', 'add' => 'Adicionar', 'columns' => [
         ['name' => 'name', 'label' => 'Nome'],
         ['name' => 'login', 'label' => 'Login'],
-        ['name' => 'email', 'label' => 'E-mail'],
         ['name' => 'password', 'label' => 'Senha', 'kind' => 'secret'],
+        ['name' => 'email', 'label' => 'E-mail'],
+        ['name' => 'notes', 'label' => 'Observação'],
     ]],
     'supervisors' => ['title' => 'Supervisores', 'singular' => 'supervisor', 'add' => 'Adicionar', 'columns' => [
         ['name' => 'name', 'label' => 'Nome'],
