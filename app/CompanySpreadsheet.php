@@ -419,6 +419,7 @@ final class CompanySpreadsheet
         $service = $sheet['service'];
         $label = $sheet['label'];
         $definition = CompanySpreadsheetSchema::recordDefinitions($service)['instance'];
+        $seenIdentities = [];
 
         foreach ($rows as $row) {
             $line = $row['_line'];
@@ -455,6 +456,51 @@ final class CompanySpreadsheet
                 if (!str_starts_with($reference, 'novo-')) {
                     $this->rowError($label, $line, 'Para criar uma instância, use uma referência iniciada por novo- e deixe o ID do registro vazio.');
                 }
+
+                // A referência novo-* só existe no arquivo. Para reimportação idempotente,
+                // uma chave de negócio deve localizar a instância já criada anteriormente.
+                $identityFields = $service === 'newsic'
+                    ? ['server_name']
+                    : (!empty($data['instance_code']) ? ['instance_code'] : ['instance_name']);
+                if (!$this->hasCompleteIdentity(['identity' => $identityFields], $data)) {
+                    $identityLabel = $service === 'newsic' ? 'Nome do servidor' : 'Código ou nome da instância';
+                    $this->rowError($label, $line, 'Informe ' . $identityLabel . ' para criar ou reconhecer uma instância sem ID.');
+                }
+                $identityKey = hash('sha256', serialize([
+                    $identityFields,
+                    array_map(static fn (string $field): mixed => $data[$field] ?? null, $identityFields),
+                ]));
+                if (isset($seenIdentities[$identityKey])) {
+                    $this->rowError($label, $line, 'A chave de identificação da instância está duplicada nesta aba.');
+                }
+                $seenIdentities[$identityKey] = true;
+
+                $identityDefinition = $definition;
+                $identityDefinition['identity'] = $identityFields;
+                $matches = $this->findByIdentity($identityDefinition, $companyId, $data);
+                if (count($matches) > 1) {
+                    $this->rowError($label, $line, 'A identificação da instância corresponde a mais de um registro; use o ID do registro no modelo.');
+                }
+                if (count($matches) === 1) {
+                    $id = (int) $matches[0]['id'];
+                    $this->requireAction($service, 'edit', $label, $line);
+                    $this->updateRecord(
+                        $definition['table'],
+                        $id,
+                        'company_id',
+                        $companyId,
+                        $data,
+                        $service,
+                        $companyId,
+                        $summary,
+                        $definition['fields'],
+                        $label,
+                        $line
+                    );
+                    $instanceMaps[$service][$reference] = $id;
+                    continue;
+                }
+
                 $this->requireAction($service, 'add', $label, $line);
                 $id = $this->insertRecord(
                     $definition['table'],
