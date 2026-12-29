@@ -437,6 +437,14 @@ try {
         'ramal fica associado à nova instância pela referência estável entre abas'
     );
 
+    $newsicRepeat = $service->import(1, $newsicImport, ['newsic_instances', 'newsic_extensions']);
+    $assert(
+        $newsicRepeat['created'] === 0
+        && (int) $pdo->query('SELECT COUNT(*) FROM newsic_instances WHERE company_id = 1')->fetchColumn() === 2
+        && (int) $pdo->query('SELECT COUNT(*) FROM newsic_extensions')->fetchColumn() === 3,
+        'reimportar a mesma planilha Newsic reconhece instância e ramal criados, sem duplicar'
+    );
+
     // Atualiza administrador existente, cria uma instância Newbot e canal ligado a ela.
     [$adminHeaders, $adminRows] = $rowsFromGrid($sheets['Newbot - Administradores']);
     $adminRows[0]['Nome do administrador'] = 'Administrador atualizado pelo XLSX';
@@ -481,6 +489,18 @@ try {
         $newbotChannelCheck['channel_name'] === 'WhatsApp secundário'
         && $newbotChannelCheck['instance_name'] === 'Bot secundário',
         'canal Newbot é associado à instância criada em outra aba'
+    );
+
+    $newbotRepeat = $service->import(
+        1,
+        $newbotImport,
+        ['newbot_instances', 'newbot_channels', 'newbot_administrators']
+    );
+    $assert(
+        $newbotRepeat['created'] === 0
+        && (int) $pdo->query('SELECT COUNT(*) FROM newbot_instances WHERE company_id = 1')->fetchColumn() === 2
+        && (int) $pdo->query('SELECT COUNT(*) FROM newbot_channels')->fetchColumn() === 2,
+        'reimportar a mesma planilha Newbot reconhece instância e canal criados, sem duplicar'
     );
 
     // Um ID de ramal existente não pode ser reaproveitado com referência a outra instância.
