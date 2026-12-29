@@ -432,7 +432,7 @@ final class CompanySpreadsheet
             }
 
             $recordId = $this->parseRecordId($label, $line, $row['record_id'] ?? '');
-            $data = $this->normaliseFields($label, $line, $row, $definition['fields'], $recordId === null, $section);
+            $data = $this->normaliseFields($label, $line, $row, $definition['fields'], false, $section);
             if ($recordId !== null) {
                 if ($reference !== 'id:' . $recordId) {
                     $this->rowError($label, $line, 'ID do registro e referência da instância não correspondem.');
@@ -502,11 +502,19 @@ final class CompanySpreadsheet
                 }
 
                 $this->requireAction($service, 'add', $label, $line);
+                $insertData = $this->normaliseFields(
+                    $label,
+                    $line,
+                    $row,
+                    $definition['fields'],
+                    true,
+                    $section
+                );
                 $id = $this->insertRecord(
                     $definition['table'],
                     'company_id',
                     $companyId,
-                    $data,
+                    $insertData,
                     $definition['fields'],
                     $service,
                     $companyId
@@ -562,7 +570,7 @@ final class CompanySpreadsheet
                 $this->rowError($label, $line, 'A Referência da instância não corresponde a uma linha da aba de instâncias nem a uma instância existente.');
             }
 
-            $data = $this->normaliseFields($label, $line, $row, $definition['fields'], $recordId === null, $section);
+            $data = $this->normaliseFields($label, $line, $row, $definition['fields'], false, $section);
             if ($recordId !== null) {
                 if (isset($seenIds[$recordId])) {
                     $this->rowError($label, $line, 'ID do registro duplicado na planilha.');
@@ -585,47 +593,54 @@ final class CompanySpreadsheet
                 continue;
             }
 
-            if ($this->hasCompleteIdentity($definition, $data)) {
-                $identityKey = $reference . '|' . hash('sha256', serialize(array_map(
-                    static fn (string $field): mixed => $data[$field] ?? null,
-                    $definition['identity']
-                )));
-                if (isset($seenIdentities[$identityKey])) {
-                    $this->rowError($label, $line, 'Registro duplicado na planilha pela chave natural.');
-                }
-                $seenIdentities[$identityKey] = true;
+            $identityFields = array_values(array_filter(
+                $definition['identity'] ?? [],
+                static fn (string $field): bool => isset($data[$field]) && trim((string) $data[$field]) !== ''
+            ));
+            if ($identityFields === []) {
+                $this->rowError($label, $line, 'Preencha ao menos um campo de identificação ou informe o ID do registro.');
+            }
+
+            $identityDefinition = $definition;
+            $identityDefinition['identity'] = $identityFields;
+            $identityKey = $reference . '|' . hash('sha256', serialize([
+                $identityFields,
+                array_map(static fn (string $field): mixed => $data[$field] ?? null, $identityFields),
+            ]));
+            if (isset($seenIdentities[$identityKey])) {
+                $this->rowError($label, $line, 'Registro duplicado na planilha pela chave natural.');
+            }
+            $seenIdentities[$identityKey] = true;
+
+            $matches = $this->findByIdentity($identityDefinition, $instanceId, $data);
+            if (count($matches) > 1) {
+                $this->rowError($label, $line, 'A identificação informada corresponde a mais de um registro; informe o ID do registro.');
+            }
+            if (count($matches) === 1) {
+                $this->requireAction($service, 'edit', $label, $line);
+                $this->updateRecord(
+                    $definition['table'],
+                    (int) $matches[0]['id'],
+                    $definition['foreign_key'],
+                    $instanceId,
+                    $data,
+                    $service,
+                    $companyId,
+                    $summary,
+                    $definition['fields'],
+                    $label,
+                    $line
+                );
+                continue;
             }
 
             $this->requireAction($service, 'add', $label, $line);
-            if ($definition['identity'] !== []) {
-                $matches = $this->findByIdentity($definition, $instanceId, $data);
-                if (count($matches) > 1) {
-                    $this->rowError($label, $line, 'A chave natural identifica mais de um registro; informe o ID do registro no modelo.');
-                }
-                if (count($matches) === 1) {
-                    $this->requireAction($service, 'edit', $label, $line);
-                    $this->updateRecord(
-                        $definition['table'],
-                        (int) $matches[0]['id'],
-                        $definition['foreign_key'],
-                        $instanceId,
-                        $data,
-                        $service,
-                        $companyId,
-                        $summary,
-                        $definition['fields'],
-                        $label,
-                        $line
-                    );
-                    continue;
-                }
-            }
-
+            $insertData = $this->normaliseFields($label, $line, $row, $definition['fields'], true, $section);
             $this->insertRecord(
                 $definition['table'],
                 $definition['foreign_key'],
                 $instanceId,
-                $data,
+                $insertData,
                 $definition['fields'],
                 $service,
                 $companyId
@@ -654,7 +669,7 @@ final class CompanySpreadsheet
         foreach ($rows as $row) {
             $line = $row['_line'];
             $recordId = $this->parseRecordId($label, $line, $row['record_id'] ?? '');
-            $data = $this->normaliseFields($label, $line, $row, $fields, $recordId === null, $section);
+            $data = $this->normaliseFields($label, $line, $row, $fields, false, $section);
             if ($recordId !== null) {
                 if (isset($seenIds[$recordId])) {
                     $this->rowError($label, $line, 'ID do registro duplicado na planilha.');
@@ -688,7 +703,9 @@ final class CompanySpreadsheet
                 continue;
             }
 
-            $this->requireAction('newvoz', 'add', $label, $line);
+            if ((string) ($data['phone_number'] ?? '') === '') {
+                $this->rowError($label, $line, 'Número telefônico é obrigatório para criar ou reconhecer uma linha.');
+            }
             $matches = $this->findByIdentity([
                 'table' => 'newvoz_lines',
                 'foreign_key' => 'company_id',
@@ -715,7 +732,9 @@ final class CompanySpreadsheet
                 continue;
             }
 
-            $this->insertRecord('newvoz_lines', 'company_id', $companyId, $data, $fields, 'newvoz', $companyId);
+            $this->requireAction('newvoz', 'add', $label, $line);
+            $insertData = $this->normaliseFields($label, $line, $row, $fields, true, $section);
+            $this->insertRecord('newvoz_lines', 'company_id', $companyId, $insertData, $fields, 'newvoz', $companyId);
             $summary['created']++;
         }
     }
