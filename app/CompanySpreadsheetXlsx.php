@@ -52,10 +52,12 @@ final class CompanySpreadsheetXlsx
             throw new RuntimeException('Não foi possível preparar o arquivo XLSX.');
         }
         $zip = new ZipArchive();
+        $zipOpened = false;
         try {
             if ($zip->open($temporary, ZipArchive::OVERWRITE) !== true) {
                 throw new RuntimeException('Não foi possível criar o pacote XLSX.');
             }
+            $zipOpened = true;
             $zip->addFromString('[Content_Types].xml', $this->contentTypes(count($sheets)));
             $zip->addFromString('_rels/.rels', $this->rootRelationships());
             $zip->addFromString('xl/workbook.xml', $this->workbook($sheets));
@@ -65,7 +67,9 @@ final class CompanySpreadsheetXlsx
             foreach ($sheets as $index => $sheet) {
                 $zip->addFromString('xl/worksheets/sheet' . ($index + 1) . '.xml', $this->worksheet($sheet));
             }
-            if (!$zip->close()) {
+            $closeSucceeded = $zip->close();
+            $zipOpened = false;
+            if (!$closeSucceeded) {
                 throw new RuntimeException('Não foi possível finalizar o arquivo XLSX.');
             }
             $bytes = file_get_contents($temporary);
@@ -75,7 +79,7 @@ final class CompanySpreadsheetXlsx
 
             return $bytes;
         } finally {
-            if ($zip->status === ZipArchive::ER_OK) {
+            if ($zipOpened) {
                 $zip->close();
             }
             if (is_file($temporary)) {
