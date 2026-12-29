@@ -123,7 +123,7 @@ try {
     $newbot = new NewbotController($pdo);
 
     $cases = [
-        ['section' => 'administrators', 'table' => 'newbot_administrators', 'fields' => ['login' => '  Admin.Login  ', 'supervisor_login' => ' sup.login ', 'name' => '  Maria  ']],
+        ['section' => 'administrators', 'table' => 'newbot_administrators', 'fields' => ['login' => '  Admin.Login  ', 'name' => '  Maria  ', 'email' => 'admin@example.invalid']],
         ['section' => 'supervisors', 'table' => 'newbot_supervisors', 'fields' => ['login' => "\tsup2 login", 'name' => 'Supervisor']],
         ['section' => 'integrations', 'table' => 'newbot_integrations', 'fields' => ['name' => 'Integração', 'username' => ' usuario integração ']],
         ['section' => 'attendants', 'table' => 'newbot_attendants', 'fields' => ['name' => 'Atendente', 'username' => '  atendente.01 ']],
@@ -132,6 +132,19 @@ try {
         loginPost(['section' => $case['section'], 'record_id' => ''] + $case['fields']);
         loginExpectRedirect($newbot->saveChild($newbotId), 'criar registro Newbot ' . $case['section']);
         $stored = $pdo->query('SELECT * FROM ' . $case['table'] . ' ORDER BY id DESC LIMIT 1')->fetch();
+        if ($case['section'] === 'administrators') {
+            loginAssert(
+                $stored['supervisor_login'] === null && $stored['supervisor_email'] === null,
+                'campos opcionais de supervisor ficam NULL na criação pelo formulário de administrador.'
+            );
+            $pdo->prepare(
+                'UPDATE newbot_administrators SET supervisor_login = :login, supervisor_email = :email WHERE id = :id'
+            )->execute([
+                'login' => 'sup.legado',
+                'email' => 'sup.legado@example.invalid',
+                'id' => $stored['id'],
+            ]);
+        }
         foreach ($case['fields'] as $field => $sent) {
             if (in_array($field, ['login', 'supervisor_login', 'username'], true)) {
                 loginAssert($stored[$field] === $sent, 'Newbot ' . $case['section'] . '.' . $field . ' foi alterado na criação.');
@@ -156,11 +169,23 @@ try {
                 loginAssert($afterEdit[$loginField] === $edited[$loginField], 'Newbot ' . $case['section'] . '.' . $loginField . ' foi alterado na edição.');
             }
         }
+        if ($case['section'] === 'administrators') {
+            loginAssert(
+                $afterEdit['supervisor_login'] === 'sup.legado'
+                && $afterEdit['supervisor_email'] === 'sup.legado@example.invalid',
+                'edição do administrador preserva campos opcionais de supervisor que já existiam.'
+            );
+        }
     }
 
     // Limites no Newbot: 160 aceito com espaços nas pontas; 161 recusado e devolvido sem alteração.
     $childValidate = new ReflectionMethod(NewbotController::class, 'validatedChildInput');
     $administrators = (new ReflectionClassConstant(NewbotController::class, 'CHILD_SECTIONS'))->getValue()['administrators'];
+    loginAssert(
+        !isset($administrators['fields']['supervisor_login'])
+        && !isset($administrators['fields']['supervisor_email']),
+        'campos de supervisor não pertencem mais ao formulário de administrador.'
+    );
     $boundaryLogin = ' ' . str_repeat('b', 158) . ' ';
     loginPost(['login' => $boundaryLogin]);
     [$data, $errors, $values] = $childValidate->invoke($newbot, $administrators, null);
