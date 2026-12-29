@@ -15,6 +15,7 @@ final class CompanySpreadsheetXlsx
     private const MAX_ENTRIES = 80;
     private const MAX_UNCOMPRESSED_BYTES = 16777216;
     private const MAX_ROWS_PER_SHEET = 5000;
+    private const MAX_SHEETS = 16;
 
     public function available(): bool
     {
@@ -26,7 +27,7 @@ final class CompanySpreadsheetXlsx
         if (!$this->available()) {
             throw new RuntimeException('A extensão ZipArchive e a extensão XML do PHP são necessárias para XLSX.');
         }
-        if ($sheets === [] || count($sheets) > 4) {
+        if ($sheets === [] || count($sheets) > self::MAX_SHEETS) {
             throw new RuntimeException('Selecione ao menos uma aba válida para gerar o XLSX.');
         }
 
@@ -186,6 +187,9 @@ final class CompanySpreadsheetXlsx
                 $sheets = [];
                 $xpath = new DOMXPath($workbook);
                 foreach ($xpath->query('//*[local-name()="sheet"]') ?: [] as $sheetNode) {
+                    if (count($sheets) >= self::MAX_SHEETS) {
+                        throw new RuntimeException('O XLSX excede o limite de 16 abas.');
+                    }
                     if (!$sheetNode instanceof DOMElement) {
                         continue;
                     }
