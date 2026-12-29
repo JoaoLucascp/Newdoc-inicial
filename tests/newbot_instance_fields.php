@@ -39,6 +39,12 @@ try {
     $pdo->exec("INSERT INTO newbot_instances (id, company_id, instance_name, status, created_at, updated_at) VALUES (1, 1, 'A', 'ativo', '$at', '$at'), (2, 1, 'B', 'inativo', '$at', '$at')");
     $pdo->exec("INSERT INTO newbot_channels (id, newbot_instance_id, channel_name, status, created_at, updated_at) VALUES (1, 1, 'Canal A', 'ativo', '$at', '$at')");
     $pdo->exec("INSERT INTO newbot_supervisors (id, newbot_instance_id, login, created_at, updated_at) VALUES (1, 1, 'sup-sem-nome', '$at', '$at')");
+    $pdo->exec(
+        "INSERT INTO newbot_administrators
+            (id, newbot_instance_id, login, name, email, supervisor_login, supervisor_email, notes, created_at, updated_at)
+         VALUES (1, 1, 'admin-principal', 'Administrador principal', 'admin@example.invalid',
+                 'sup-legado', 'sup-legado@example.invalid', 'Observação legada', '$at', '$at')"
+    );
     $controller = new NewbotController($pdo);
     $assert(!method_exists($controller, 'edit'), 'tela antiga de edição removida do controller');
     $assert(!str_contains((string) file_get_contents(dirname(__DIR__) . '/app/Application.php'), '/newbot/([1-9][0-9]*)/editar'), 'rota antiga /newbot/{id}/editar removida');
@@ -84,7 +90,7 @@ try {
     $integrationsPanel = strpos($html, 'id="nbi-panel-integrations"');
     $channelsTitle = $channelsPanel === false ? false : strpos($html, 'Canais de Atendimento', $channelsPanel);
     $authenticationsTitle = $channelsPanel === false ? false : strpos($html, 'Autenticações', $channelsPanel);
-    $administratorsTitle = $teamPanel === false ? false : strpos($html, 'Administradores', $teamPanel);
+    $administratorsTitle = $teamPanel === false ? false : strpos($html, 'Administrador</h2>', $teamPanel);
     $attendantsTitle = $teamPanel === false ? false : strpos($html, 'Atendentes', $teamPanel);
     $integrationsTitle = $integrationsPanel === false ? false : strpos($html, 'Integrações', $integrationsPanel);
     $assert(
@@ -95,6 +101,74 @@ try {
         && $attendantsTitle !== false && $attendantsTitle < $integrationsPanel
         && $integrationsTitle !== false,
         'seções agrupadas em suas abas'
+    );
+
+    $adminSection = strpos($html, 'id="nbi-title-administrators"');
+    $supervisorSection = strpos($html, 'id="nbi-title-supervisors"');
+    $adminHeaders = ['<th>Nome</th>', '<th>Login</th>', '<th>Senha</th>', '<th>E-mail</th>', '<th>Observação</th>', '<th class="nbi-actions-col">Ações</th>'];
+    $headerPositions = [];
+    foreach ($adminHeaders as $header) {
+        $position = $adminSection === false ? false : strpos($html, $header, $adminSection);
+        $headerPositions[] = $position;
+    }
+    $orderedHeaders = !in_array(false, $headerPositions, true);
+    for ($index = 1; $index < count($headerPositions); $index++) {
+        $orderedHeaders = $orderedHeaders && $headerPositions[$index - 1] < $headerPositions[$index];
+    }
+    $assert(
+        $adminSection !== false && $supervisorSection !== false && $adminSection < $supervisorSection && $orderedHeaders,
+        'tabela Administrador apresenta Nome, Login, Senha, E-mail, Observação e Ações nesta ordem'
+    );
+    $assert(
+        str_contains($html, 'Adicionar administrador') && str_contains($html, 'Editar administrador')
+        && !str_contains($html, 'Login do supervisor')
+        && !str_contains($html, 'E-mail do supervisor')
+        && !str_contains($html, 'name="supervisor_login"')
+        && !str_contains($html, 'name="supervisor_email"'),
+        'formulários de criação/edição não exibem os campos legados de supervisor'
+    );
+
+    // O formulário deixa de enviar as colunas antigas, mas uma edição não apaga valores históricos.
+    $_POST = [
+        'section' => 'administrators',
+        'record_id' => '1',
+        'name' => 'Administrador atualizado',
+        'login' => 'admin-principal-editado',
+        'email' => 'admin-editado@example.invalid',
+        'notes' => 'Observação atualizada',
+        'password' => '',
+    ];
+    $adminEdit = $controller->saveChild(1);
+    $assert($adminEdit->status === 303, 'edição de administrador sem campos de supervisor conclui');
+    $legacyAdminValues = $pdo->query(
+        'SELECT supervisor_login, supervisor_email FROM newbot_administrators WHERE id = 1'
+    )->fetch();
+    $assert(
+        $legacyAdminValues['supervisor_login'] === 'sup-legado'
+        && $legacyAdminValues['supervisor_email'] === 'sup-legado@example.invalid',
+        'edição preserva os valores legados de supervisor'
+    );
+
+    // Ao criar um administrador novo, as colunas opcionais permanecem NULL.
+    $_POST = [
+        'section' => 'administrators',
+        'record_id' => '',
+        'name' => 'Administrador novo',
+        'login' => 'admin-novo',
+        'email' => 'admin-novo@example.invalid',
+        'notes' => 'Observação nova',
+        'password' => '',
+    ];
+    $adminCreate = $controller->saveChild(1);
+    $assert($adminCreate->status === 303, 'criação sem campos de supervisor conclui');
+    $newAdminValues = $pdo->query(
+        "SELECT supervisor_login, supervisor_email FROM newbot_administrators WHERE login = 'admin-novo'"
+    )->fetch();
+    $assert(
+        is_array($newAdminValues)
+        && $newAdminValues['supervisor_login'] === null
+        && $newAdminValues['supervisor_email'] === null,
+        'criação deixa colunas opcionais de supervisor como NULL'
     );
     $_POST = ['section' => 'channels', 'record_id' => '', 'activation_date' => 'data-inválida'];
     $invalidChannel = $controller->saveChild(1);
