@@ -40,11 +40,10 @@ try {
     MigrationRunner::migrate($pdo);
 
     $now = '2026-12-29 12:00:00';
-    $user = $pdo->prepare(
+    $pdo->prepare(
         'INSERT INTO users (id, name, email, password_hash, role, active, created_at, updated_at)
          VALUES (1, :name, :email, :password_hash, :role, 1, :created_at, :updated_at)'
-    );
-    $user->execute([
+    )->execute([
         'name' => 'Administrador XLSX',
         'email' => 'xlsx@example.invalid',
         'password_hash' => 'hash-de-teste',
@@ -52,24 +51,22 @@ try {
         'created_at' => $now,
         'updated_at' => $now,
     ]);
-    $company = $pdo->prepare(
+    $pdo->prepare(
         "INSERT INTO companies (id, name, cnpj, contract_status, created_at, updated_at, created_by, updated_by)
          VALUES (1, 'Empresa XLSX', '12345678000199', 'ativo', :created_at, :updated_at, 1, 1)"
-    );
-    $company->execute(['created_at' => $now, 'updated_at' => $now]);
+    )->execute(['created_at' => $now, 'updated_at' => $now]);
 
     $newsicSecret = 'NEWSIC_SECRET_MUST_NOT_EXPORT';
     $extensionSecret = 'EXTENSION_SECRET_MUST_NOT_EXPORT';
     $newbotSecret = 'NEWBOT_SECRET_MUST_NOT_EXPORT';
 
-    $newsic = $pdo->prepare(
+    $pdo->prepare(
         'INSERT INTO newsic_instances
             (id, company_id, server_name, web_username, web_password_encrypted, ssh_password_encrypted,
              status, created_at, updated_at, created_by, updated_by)
          VALUES (1, 1, :server_name, :web_username, :web_password, :ssh_password,
                  :status, :created_at, :updated_at, 1, 1)'
-    );
-    $newsic->execute([
+    )->execute([
         'server_name' => 'PBX principal',
         'web_username' => 'operador',
         'web_password' => $newsicSecret,
@@ -104,28 +101,150 @@ try {
     ]);
     $secondExtensionId = (int) $pdo->lastInsertId();
 
-    $newbot = $pdo->prepare(
-        'INSERT INTO newbot_instances (id, company_id, instance_name, status, created_at, updated_at, created_by, updated_by)
+    $pdo->prepare(
+        'INSERT INTO newsic_trunks
+            (newsic_instance_id, pilot_number, trunk_type, carrier, status, created_at, updated_at)
+         VALUES (1, :pilot, :type, :carrier, :status, :created_at, :updated_at)'
+    )->execute([
+        'pilot' => '2130001000',
+        'type' => 'sip',
+        'carrier' => 'Operadora Teste',
+        'status' => 'ativo',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    $pdo->prepare(
+        'INSERT INTO newsic_ura_options
+            (newsic_instance_id, ura_type, "option", schedule, destination, created_at, updated_at)
+         VALUES (1, :type, :option, :schedule, :destination, :created_at, :updated_at)'
+    )->execute([
+        'type' => 'Principal',
+        'option' => '1',
+        'schedule' => 'Comercial',
+        'destination' => 'Ramal 101',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    $pdo->prepare(
+        'INSERT INTO newsic_routings
+            (newsic_instance_id, number, name, forwarding, recording, destination, created_at, updated_at)
+         VALUES (1, :number, :name, :forwarding, :recording, :destination, :created_at, :updated_at)'
+    )->execute([
+        'number' => '200',
+        'name' => 'Rota principal',
+        'forwarding' => 'nao',
+        'recording' => 'sim',
+        'destination' => 'Ramal 101',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    $pdo->prepare(
+        'INSERT INTO newsic_networks
+            (newsic_instance_id, device_ip, device_name, network_ip, gateway, created_at, updated_at)
+         VALUES (1, :device_ip, :device_name, :network_ip, :gateway, :created_at, :updated_at)'
+    )->execute([
+        'device_ip' => '10.0.0.2',
+        'device_name' => 'PABX',
+        'network_ip' => '10.0.0.0',
+        'gateway' => '10.0.0.1',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
+    $pdo->prepare(
+        'INSERT INTO newbot_instances
+            (id, company_id, instance_name, status, created_at, updated_at, created_by, updated_by)
          VALUES (1, 1, :instance_name, :status, :created_at, :updated_at, 1, 1)'
-    );
-    $newbot->execute([
+    )->execute([
         'instance_name' => 'Bot principal',
         'status' => 'ativo',
         'created_at' => $now,
         'updated_at' => $now,
     ]);
-    $admin = $pdo->prepare(
+    $pdo->prepare(
         'INSERT INTO newbot_administrators
             (newbot_instance_id, login, password_encrypted, name, created_at, updated_at)
          VALUES (1, :login, :password, :name, :created_at, :updated_at)'
-    );
-    $admin->execute([
+    )->execute([
         'login' => 'admin-bot',
         'password' => $newbotSecret,
         'name' => 'Administrador Bot',
         'created_at' => $now,
         'updated_at' => $now,
     ]);
+    $pdo->prepare(
+        'INSERT INTO newbot_channels
+            (newbot_instance_id, external_id, channel_name, activation_time, status, created_at, updated_at)
+         VALUES (1, :external_id, :channel_name, :activation_time, :status, :created_at, :updated_at)'
+    )->execute([
+        'external_id' => 'canal-principal',
+        'channel_name' => 'WhatsApp',
+        'activation_time' => '09:15',
+        'status' => 'ativo',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    $pdo->prepare(
+        'INSERT INTO newbot_responsibles
+            (newbot_instance_id, name, contact, email, department, notes, created_at, updated_at)
+         VALUES (1, :name, :contact, :email, :department, :notes, :created_at, :updated_at)'
+    )->execute([
+        'name' => 'Responsável Bot',
+        'contact' => '21999990000',
+        'email' => 'responsavel@example.invalid',
+        'department' => 'Operações',
+        'notes' => 'Responsável principal',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    $pdo->prepare(
+        'INSERT INTO newbot_authentications
+            (newbot_instance_id, platform, status, created_at, updated_at)
+         VALUES (1, :platform, :status, :created_at, :updated_at)'
+    )->execute([
+        'platform' => 'whatsapp',
+        'status' => 'ativo',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    $pdo->prepare(
+        'INSERT INTO newbot_integrations
+            (newbot_instance_id, name, username, password_encrypted, status, created_at, updated_at)
+         VALUES (1, :name, :username, :password, :status, :created_at, :updated_at)'
+    )->execute([
+        'name' => 'Integração principal',
+        'username' => 'integracao.bot',
+        'password' => 'INTEGRATION_SECRET_MUST_NOT_EXPORT',
+        'status' => 'ativo',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    $pdo->prepare(
+        'INSERT INTO newbot_attendants
+            (newbot_instance_id, name, username, email, department, attendant_type, created_at, updated_at)
+         VALUES (1, :name, :username, :email, :department, :type, :created_at, :updated_at)'
+    )->execute([
+        'name' => 'Atendente Bot',
+        'username' => 'atendente.bot',
+        'email' => 'atendente@example.invalid',
+        'department' => 'Atendimento',
+        'type' => 'Humano',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    $pdo->prepare(
+        'INSERT INTO newbot_supervisors
+            (newbot_instance_id, name, login, email, password_encrypted, created_at, updated_at)
+         VALUES (1, :name, :login, :email, :password, :created_at, :updated_at)'
+    )->execute([
+        'name' => 'Supervisor Bot',
+        'login' => 'supervisor.bot',
+        'email' => 'supervisor@example.invalid',
+        'password' => 'SUPERVISOR_SECRET_MUST_NOT_EXPORT',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+
     $pdo->prepare(
         'INSERT INTO newvoz_lines
             (company_id, phone_number, extension, carrier, plan, minute_limit, due_date, status, notes,
@@ -147,37 +266,99 @@ try {
 
     $xlsx = new CompanySpreadsheetXlsx();
     $service = new CompanySpreadsheet($pdo, $xlsx);
+    $labels = CompanySpreadsheetSchema::sectionLabels();
 
-    $allExport = $service->export(1, ['company', 'newsic', 'newbot', 'newvoz']);
+    $assert(array_values($labels) === [
+        'Dados Empresa',
+        'Newsic - Instâncias',
+        'Newsic - Ramais',
+        'Newsic - Troncos',
+        'Newsic - URA',
+        'Newsic - Roteamentos',
+        'Newsic - Redes',
+        'Newbot - Instâncias',
+        'Newbot - Canais',
+        'Newbot - Administradores',
+        'Newbot - Responsáveis',
+        'Newbot - Autenticações',
+        'Newbot - Integrações',
+        'Newbot - Atendentes',
+        'Newbot - Supervisores',
+        'Newvoz - Linhas',
+    ], 'contrato contém as 16 abas oficiais na ordem solicitada');
+
+    foreach ($labels as $section => $sheetName) {
+        $headers = CompanySpreadsheetSchema::headers($section);
+        $assert($headers !== [], 'aba possui cabeçalhos: ' . $sheetName);
+        $assert(!in_array('record_type', $headers, true), 'aba não expõe record_type: ' . $sheetName);
+        $assert(!in_array('instance_ref', $headers, true), 'referência interna usa rótulo PT-BR: ' . $sheetName);
+        $assert(
+            !array_filter($headers, static fn (string $header): bool => preg_match('/^[a-z][a-z0-9_]*$/D', $header) === 1),
+            'nenhum cabeçalho de coluna está em inglês/chave de banco: ' . $sheetName
+        );
+    }
+    $assert(
+        CompanySpreadsheetSchema::fieldMap('newsic_instances')['Nome do servidor'] === 'server_name'
+        && CompanySpreadsheetSchema::fieldMap('newsic_extensions')['Número do ramal'] === 'extension_number',
+        'mapeamento canônico PT-BR para campos internos está definido'
+    );
+
+    $allExport = $service->export(1, array_keys($labels));
     $assert(str_starts_with($allExport['content'], "PK"), 'exportação gera um pacote ZIP/XLSX');
-    $assert(
-        !str_contains($allExport['content'], $newsicSecret)
-        && !str_contains($allExport['content'], $extensionSecret)
-        && !str_contains($allExport['content'], $newbotSecret)
-        && !str_contains($allExport['content'], 'SSH_SECRET_MUST_NOT_EXPORT')
-        && !str_contains($allExport['content'], 'SECOND_EXTENSION_SECRET'),
-        'nenhuma credencial aparece no XLSX'
-    );
     $sheets = $xlsx->read($allExport['content']);
-    $assert(
-        array_keys($sheets) === ['Informações cadastrais', 'Newsic', 'Newbot', 'Newvoz'],
-        'exportação completa contém exatamente as quatro abas oficiais na ordem prevista'
-    );
-    $assert(count($sheets['Informações cadastrais']) >= 2, 'aba cadastral contém o cabeçalho e uma linha de dados');
-    $assert(count($sheets['Newsic']) >= 4, 'aba Newsic mantém instância e ramais vinculados');
-    $assert(count($sheets['Newbot']) >= 3, 'aba Newbot mantém instância e administrador sem senha');
-    $assert(count($sheets['Newvoz']) >= 2, 'aba Newvoz contém a linha vinculada à empresa');
+    $serializedSheets = serialize($sheets);
+    foreach ([
+        $newsicSecret,
+        $extensionSecret,
+        'SSH_SECRET_MUST_NOT_EXPORT',
+        'SECOND_EXTENSION_SECRET',
+        $newbotSecret,
+        'INTEGRATION_SECRET_MUST_NOT_EXPORT',
+        'SUPERVISOR_SECRET_MUST_NOT_EXPORT',
+    ] as $secret) {
+        $assert(!str_contains($serializedSheets, $secret), 'nenhuma credencial aparece nas células do XLSX');
+    }
+    $assert(array_keys($sheets) === array_values($labels), 'exportação completa contém exatamente as 16 abas oficiais');
+    foreach ($labels as $section => $sheetName) {
+        $assert(
+            array_values($sheets[$sheetName][1] ?? []) === CompanySpreadsheetSchema::headers($section),
+            'exportação escreve cabeçalhos PT-BR na aba ' . $sheetName
+        );
+    }
+    $assert(count($sheets['Newsic - Instâncias']) >= 2, 'aba de instâncias Newsic contém o registro pai');
+    $assert(count($sheets['Newsic - Ramais']) >= 3, 'aba de ramais contém os registros filhos');
+    $assert(count($sheets['Newsic - Troncos']) >= 2, 'aba de troncos exporta registros');
+    $assert(count($sheets['Newsic - URA']) >= 2, 'aba de URA exporta registros');
+    $assert(count($sheets['Newsic - Roteamentos']) >= 2, 'aba de roteamentos exporta registros');
+    $assert(count($sheets['Newsic - Redes']) >= 2, 'aba de redes exporta registros');
+    $assert(count($sheets['Newbot - Instâncias']) >= 2, 'aba de instâncias Newbot contém o registro pai');
+    $assert(count($sheets['Newbot - Canais']) >= 2, 'aba de canais exporta registros');
+    $assert(count($sheets['Newbot - Administradores']) >= 2, 'aba de administradores exporta registros');
+    $assert(count($sheets['Newbot - Responsáveis']) >= 2, 'aba de responsáveis exporta registros');
+    $assert(count($sheets['Newbot - Autenticações']) >= 2, 'aba de autenticações exporta registros');
+    $assert(count($sheets['Newbot - Integrações']) >= 2, 'aba de integrações exporta registros');
+    $assert(count($sheets['Newbot - Atendentes']) >= 2, 'aba de atendentes exporta registros');
+    $assert(count($sheets['Newbot - Supervisores']) >= 2, 'aba de supervisores exporta registros');
+    $assert(count($sheets['Newvoz - Linhas']) >= 2, 'aba de linhas Newvoz exporta registros');
 
-    $onlyNewsic = $service->export(1, ['newsic']);
-    $onlyNewsicSheets = $xlsx->read($onlyNewsic['content']);
-    $assert(array_keys($onlyNewsicSheets) === ['Newsic'], 'exportação seletiva gera somente a aba selecionada');
+    $onlyNewsic = $service->export(1, ['newsic_extensions']);
+    $assert(
+        array_keys($xlsx->read($onlyNewsic['content'])) === ['Newsic - Ramais'],
+        'exportação seletiva cria somente a aba de ramais selecionada'
+    );
+    $selectedTwo = $service->export(1, ['newbot_administrators', 'newvoz_lines']);
+    $assert(
+        array_keys($xlsx->read($selectedTwo['content'])) === ['Newbot - Administradores', 'Newvoz - Linhas'],
+        'exportação seletiva respeita múltiplas abas e a ordem canônica'
+    );
 
     $template = $xlsx->read($service->template(1));
     $assert(
-        array_keys($template) === ['Informações cadastrais', 'Newsic', 'Newbot', 'Newvoz']
-        && (string) ($template['Informações cadastrais'][2][1] ?? '') === '1'
-        && count($template['Newsic']) === 1,
-        'modelo oficial tem quatro abas vazias e identifica a empresa selecionada'
+        array_keys($template) === array_values($labels)
+        && (string) ($template['Dados Empresa'][2][1] ?? '') === '1'
+        && count($template['Newsic - Ramais']) === 1
+        && count($template['Newbot - Supervisores']) === 1,
+        'modelo oficial tem as 16 abas, cabeçalhos e ID da empresa, sem linhas de dados pré-preenchidas nos subtipo'
     );
 
     $rowsFromGrid = static function (array $grid): array {
@@ -198,40 +379,39 @@ try {
 
         return [$headers, $rows];
     };
-    $newsicGrid = $sheets['Newsic'];
-    [$newsicHeaders, $newsicRows] = $rowsFromGrid($newsicGrid);
-    $parentRows = array_values(array_filter($newsicRows, static fn (array $row): bool => $row['record_type'] === 'instance'));
-    $extensionRows = array_values(array_filter($newsicRows, static fn (array $row): bool => $row['record_type'] === 'extensions'));
-    $assert(count($parentRows) === 1 && count($extensionRows) === 2, 'exportação representa a instância e os dois ramais como linhas relacionais');
+    $makeSheet = static function (string $section, array $rows = []): array {
+        return [
+            'name' => CompanySpreadsheetSchema::sectionLabels()[$section],
+            'headers' => CompanySpreadsheetSchema::headers($section),
+            'rows' => $rows,
+            'types' => [],
+            'validations' => [],
+        ];
+    };
+    $blankRow = static fn (string $section): array => array_fill_keys(CompanySpreadsheetSchema::headers($section), '');
 
-    $extensionRows[0]['ip_address'] = '10.0.0.111';
-    $extensionRows[0]['notes'] = CompanySpreadsheetSchema::CLEAR_VALUE;
-
-    $newInstance = array_fill_keys($newsicHeaders, '');
-    $newInstance['record_type'] = 'instance';
-    $newInstance['instance_ref'] = 'novo-pbx-secundario';
-    $newInstance['server_name'] = 'PBX secundário';
-    $newInstance['status'] = 'ativo';
-
-    $newExtension = array_fill_keys($newsicHeaders, '');
-    $newExtension['record_type'] = 'extensions';
-    $newExtension['instance_ref'] = 'novo-pbx-secundario';
-    $newExtension['extension_number'] = '201';
-    $newExtension['ip_address'] = '10.0.0.201';
-    $newExtension['status'] = 'ativo';
-
-    $importWorkbook = $xlsx->create([[
-        'name' => 'Newsic',
-        'headers' => $newsicHeaders,
-        'rows' => [$parentRows[0], $extensionRows[0], $newInstance, $newExtension],
-        'types' => [],
-        'validations' => [],
-    ]]);
-    $summary = $service->import(1, $importWorkbook, ['newsic']);
-    $assert($summary['created'] === 2 && $summary['updated'] >= 1, 'importação cria instância/ramal e atualiza somente a linha enviada');
+    // Atualiza um ramal existente e cria uma instância + ramal novo em abas separadas.
+    [$extensionHeaders, $extensionRows] = $rowsFromGrid($sheets['Newsic - Ramais']);
+    $extensionRows[0]['Endereço IP'] = '10.0.0.111';
+    $extensionRows[0]['Observações'] = CompanySpreadsheetSchema::CLEAR_VALUE;
+    $newInstance = $blankRow('newsic_instances');
+    $newInstance['Referência da instância'] = 'novo-pbx-secundario';
+    $newInstance['Nome do servidor'] = 'PBX secundário';
+    $newInstance['Status'] = 'ativo';
+    $newExtension = $blankRow('newsic_extensions');
+    $newExtension['Referência da instância'] = 'novo-pbx-secundario';
+    $newExtension['Número do ramal'] = '101';
+    $newExtension['Endereço IP'] = '10.0.0.201';
+    $newExtension['Status'] = 'ativo';
+    $newsicImport = $xlsx->create([
+        $makeSheet('newsic_instances', [$newInstance]),
+        $makeSheet('newsic_extensions', [$extensionRows[0], $newExtension]),
+    ]);
+    $summary = $service->import(1, $newsicImport, ['newsic_instances', 'newsic_extensions']);
+    $assert($summary['created'] === 2 && $summary['updated'] >= 1, 'Newsic cria instância/ramal e atualiza o ramal explicitamente enviado');
     $assert(
         (int) $pdo->query('SELECT COUNT(*) FROM newsic_instances WHERE company_id = 1')->fetchColumn() === 2,
-        'múltiplas instâncias ativas da mesma empresa são preservadas'
+        'múltiplas instâncias Newsic da empresa são preservadas'
     );
     $assert(
         (int) $pdo->query('SELECT COUNT(*) FROM newsic_extensions')->fetchColumn() === 3
@@ -250,49 +430,36 @@ try {
     $newExtensionRow = $pdo->query(
         "SELECT e.extension_number, n.server_name
          FROM newsic_extensions e JOIN newsic_instances n ON n.id = e.newsic_instance_id
-         WHERE e.extension_number = '201'"
+         WHERE e.ip_address = '10.0.0.201'"
     )->fetch();
     $assert(
-        is_array($newExtensionRow)
-        && $newExtensionRow['server_name'] === 'PBX secundário',
-        'novo ramal fica associado à nova instância indicada pela referência estável'
-    );
-    $assert(
-        (int) $pdo->query("SELECT COUNT(*) FROM newsic_instances WHERE status = 'ativo'")->fetchColumn() === 2,
-        'duas instâncias Newsic podem permanecer ativas'
+        is_array($newExtensionRow) && $newExtensionRow['server_name'] === 'PBX secundário',
+        'ramal fica associado à nova instância pela referência estável entre abas'
     );
 
-    [$newbotHeaders, $newbotRows] = $rowsFromGrid($sheets['Newbot']);
-    $newbotParentRows = array_values(array_filter($newbotRows, static fn (array $row): bool => $row['record_type'] === 'instance'));
-    $newbotAdminRows = array_values(array_filter($newbotRows, static fn (array $row): bool => $row['record_type'] === 'administrators'));
-    $newbotAdminRows[0]['name'] = 'Administrador atualizado pelo XLSX';
-
-    $newbotParent = array_fill_keys($newbotHeaders, '');
-    $newbotParent['record_type'] = 'instance';
-    $newbotParent['instance_ref'] = 'novo-bot-secundario';
-    $newbotParent['instance_name'] = 'Bot secundário';
-    $newbotParent['status'] = 'ativo';
-
-    $newbotChannel = array_fill_keys($newbotHeaders, '');
-    $newbotChannel['record_type'] = 'channels';
-    $newbotChannel['instance_ref'] = 'novo-bot-secundario';
-    $newbotChannel['channel_name'] = 'WhatsApp';
-    $newbotChannel['external_id'] = 'channel-201';
-    $newbotChannel['status'] = 'ativo';
-
-    $newbotWorkbook = $xlsx->create([[
-        'name' => 'Newbot',
-        'headers' => $newbotHeaders,
-        'rows' => [$newbotParentRows[0], $newbotAdminRows[0], $newbotParent, $newbotChannel],
-        'types' => [],
-        'validations' => [],
-    ]]);
-    $newbotSummary = $service->import(1, $newbotWorkbook, ['newbot']);
-    $assert($newbotSummary['created'] === 2 && $newbotSummary['updated'] >= 1, 'Newbot importa nova instância/canal e atualiza administrador existente');
-    $assert(
-        (int) $pdo->query("SELECT COUNT(*) FROM newbot_instances WHERE company_id = 1 AND status = 'ativo'")->fetchColumn() === 2,
-        'Newbot mantém múltiplas instâncias ativas para a mesma empresa'
+    // Atualiza administrador existente, cria uma instância Newbot e canal ligado a ela.
+    [$adminHeaders, $adminRows] = $rowsFromGrid($sheets['Newbot - Administradores']);
+    $adminRows[0]['Nome do administrador'] = 'Administrador atualizado pelo XLSX';
+    $newBotInstance = $blankRow('newbot_instances');
+    $newBotInstance['Referência da instância'] = 'novo-bot-secundario';
+    $newBotInstance['Nome da instância'] = 'Bot secundário';
+    $newBotInstance['Status'] = 'ativo';
+    $newChannel = $blankRow('newbot_channels');
+    $newChannel['Referência da instância'] = 'novo-bot-secundario';
+    $newChannel['ID externo do canal'] = 'channel-201';
+    $newChannel['Nome do canal'] = 'WhatsApp secundário';
+    $newChannel['Status'] = 'ativo';
+    $newbotImport = $xlsx->create([
+        $makeSheet('newbot_instances', [$newBotInstance]),
+        $makeSheet('newbot_channels', [$newChannel]),
+        $makeSheet('newbot_administrators', [$adminRows[0]]),
+    ]);
+    $newbotSummary = $service->import(
+        1,
+        $newbotImport,
+        ['newbot_instances', 'newbot_channels', 'newbot_administrators']
     );
+    $assert($newbotSummary['created'] === 2 && $newbotSummary['updated'] >= 1, 'Newbot cria instância/canal e atualiza administrador em abas próprias');
     $adminCheck = $pdo->query(
         "SELECT a.name, a.password_encrypted, i.instance_name
          FROM newbot_administrators a
@@ -303,7 +470,7 @@ try {
         $adminCheck['name'] === 'Administrador atualizado pelo XLSX'
         && $adminCheck['password_encrypted'] === $newbotSecret
         && $adminCheck['instance_name'] === 'Bot principal',
-        'Newbot atualiza campos comuns sem tocar na senha criptografada'
+        'aba de administradores atualiza somente os campos exportáveis e preserva senha e vínculo original'
     );
     $newbotChannelCheck = $pdo->query(
         "SELECT c.channel_name, i.instance_name
@@ -311,105 +478,135 @@ try {
          WHERE c.external_id = 'channel-201'"
     )->fetch();
     $assert(
-        $newbotChannelCheck['channel_name'] === 'WhatsApp'
+        $newbotChannelCheck['channel_name'] === 'WhatsApp secundário'
         && $newbotChannelCheck['instance_name'] === 'Bot secundário',
-        'canal Newbot é associado à instância indicada'
+        'canal Newbot é associado à instância criada em outra aba'
     );
 
-    [$newvozHeaders, $newvozRows] = $rowsFromGrid($sheets['Newvoz']);
-    $newvozRows[0]['notes'] = 'Observação atualizada pelo XLSX';
-    $newvozNewLine = array_fill_keys($newvozHeaders, '');
-    $newvozNewLine['phone_number'] = '+55 21 3000-2000';
-    $newvozNewLine['extension'] = '2000';
-    $newvozNewLine['carrier'] = 'Operadora Teste';
-    $newvozNewLine['plan'] = 'Corporativo';
-    $newvozNewLine['minute_limit'] = '700';
-    $newvozNewLine['due_date'] = '2027-02-10';
-    $newvozNewLine['status'] = 'ativo';
-    $newvozWorkbook = $xlsx->create([[
-        'name' => 'Newvoz',
-        'headers' => $newvozHeaders,
-        'rows' => [$newvozRows[0], $newvozNewLine],
-        'types' => [],
-        'validations' => [],
-    ]]);
-    $newvozSummary = $service->import(1, $newvozWorkbook, ['newvoz']);
-    $assert($newvozSummary['created'] === 1 && $newvozSummary['updated'] === 1, 'Newvoz atualiza linha existente e cria nova');
+    // Um ID de ramal existente não pode ser reaproveitado com referência a outra instância.
+    $crossInstanceRow = $extensionRows[0];
+    $crossInstanceRow['Referência da instância'] = 'id:2';
+    $crossInstanceRow['Endereço IP'] = '10.0.0.222';
+    $crossInstanceWorkbook = $xlsx->create([
+        $makeSheet('newsic_extensions', [$crossInstanceRow]),
+    ]);
+    try {
+        $service->import(1, $crossInstanceWorkbook, ['newsic_extensions']);
+        $assert(false, 'um registro não pode ser associado a outra instância por alteração de referência');
+    } catch (RuntimeException $exception) {
+        $assert(
+            str_contains($exception->getMessage(), 'não pertence à empresa ou instância indicada'),
+            'o importador rejeita vínculo entre ID de filho e instância pai divergente'
+        );
+    }
+    $assert(
+        (string) $pdo->query('SELECT ip_address FROM newsic_extensions WHERE id = ' . $firstExtensionId)->fetchColumn() === '10.0.0.111',
+        'tentativa de trocar instância pai não altera o registro original'
+    );
+
+    // Importa uma linha de cada subtipo restante, sempre pela aba PT-BR correspondente.
+    foreach ([
+        'newsic_trunks',
+        'newsic_ura',
+        'newsic_routings',
+        'newsic_networks',
+        'newbot_responsibles',
+        'newbot_authentications',
+        'newbot_integrations',
+        'newbot_attendants',
+        'newbot_supervisors',
+    ] as $childSection) {
+        [$childHeaders, $childRows] = $rowsFromGrid($sheets[CompanySpreadsheetSchema::sectionLabels()[$childSection]]);
+        $assert(count($childRows) === 1, 'exportação fornece registro para importação: ' . $childSection);
+        $childRows[0]['Observações'] = 'Atualizado pela aba ' . CompanySpreadsheetSchema::sectionLabels()[$childSection];
+        $childWorkbook = $xlsx->create([$makeSheet($childSection, [$childRows[0]])]);
+        $childResult = $service->import(1, $childWorkbook, [$childSection]);
+        $assert($childResult['updated'] === 1, 'importação atualiza o subtipo sem trocar a instância pai: ' . $childSection);
+    }
+
+    $orphanCheck = $pdo->query(
+        "SELECT COUNT(*) FROM newsic_extensions WHERE newsic_instance_id = 1 AND id = " . $firstExtensionId
+    )->fetchColumn();
+    $assert((int) $orphanCheck === 1, 'importações em outras abas não movem registros entre instâncias');
+
+    // Atualiza e cria linha Newvoz sem remover linhas omitidas.
+    [$newvozHeaders, $newvozRows] = $rowsFromGrid($sheets['Newvoz - Linhas']);
+    $newvozRows[0]['Observações'] = 'Observação atualizada pelo XLSX';
+    $newvozNewLine = $blankRow('newvoz_lines');
+    $newvozNewLine['Número telefônico'] = '+55 21 3000-2000';
+    $newvozNewLine['Ramal'] = '2000';
+    $newvozNewLine['Operadora'] = 'Operadora Teste';
+    $newvozNewLine['Plano'] = 'Corporativo';
+    $newvozNewLine['Limite de minutos'] = '700';
+    $newvozNewLine['Vencimento'] = '2027-02-10';
+    $newvozNewLine['Status'] = 'ativo';
+    $newvozWorkbook = $xlsx->create([
+        $makeSheet('newvoz_lines', [$newvozRows[0], $newvozNewLine]),
+    ]);
+    $newvozSummary = $service->import(1, $newvozWorkbook, ['newvoz_lines']);
+    $assert($newvozSummary['created'] === 1 && $newvozSummary['updated'] === 1, 'Newvoz atualiza a linha existente e cria nova');
     $assert(
         (int) $pdo->query('SELECT COUNT(*) FROM newvoz_lines WHERE company_id = 1')->fetchColumn() === 2
         && (string) $pdo->query("SELECT notes FROM newvoz_lines WHERE phone_number = '+55 21 3000-1000'")->fetchColumn() === 'Observação atualizada pelo XLSX',
-        'linhas Newvoz permanecem vinculadas à empresa e omissões não removem registros'
+        'linhas Newvoz continuam vinculadas à empresa e omissões não removem registros'
     );
 
-    // Apenas as abas selecionadas podem alterar dados; as demais continuam validadas, mas não aplicadas.
-    [$companyHeadersForSelection, $companyRowsForSelection] = $rowsFromGrid($sheets['Informações cadastrais']);
-    $companyRowsForSelection[0]['name'] = 'Empresa atualizada somente pela aba cadastral';
-
-    [$newsicHeadersForSelection, $newsicRowsForSelection] = $rowsFromGrid($sheets['Newsic']);
-    $newsicParentForSelection = array_values(array_filter(
-        $newsicRowsForSelection,
-        static fn (array $row): bool => $row['record_type'] === 'instance'
-    ))[0];
-    $newsicParentForSelection['server_name'] = 'NOME QUE NAO DEVE SER APLICADO';
-
+    // Abas presentes, mas não selecionadas, são validadas e não aplicadas.
+    [$companyHeaders, $companyRows] = $rowsFromGrid($sheets['Dados Empresa']);
+    $companyRows[0]['Razão social / Nome'] = 'Empresa alterada só pela aba cadastral';
+    [$newsicInstanceHeaders, $newsicInstanceRows] = $rowsFromGrid($sheets['Newsic - Instâncias']);
+    $newsicInstanceRows[0]['Nome do servidor'] = 'ALTERAÇÃO NÃO SELECIONADA';
     $selectedOnlyWorkbook = $xlsx->create([
-        [
-            'name' => 'Informações cadastrais',
-            'headers' => $companyHeadersForSelection,
-            'rows' => $companyRowsForSelection,
-            'types' => [],
-            'validations' => [],
-        ],
-        [
-            'name' => 'Newsic',
-            'headers' => $newsicHeadersForSelection,
-            'rows' => [$newsicParentForSelection],
-            'types' => [],
-            'validations' => [],
-        ],
+        $makeSheet('company', $companyRows),
+        $makeSheet('newsic_instances', $newsicInstanceRows),
     ]);
     $service->import(1, $selectedOnlyWorkbook, ['company']);
     $assert(
-        (string) $pdo->query('SELECT name FROM companies WHERE id = 1')->fetchColumn()
-            === 'Empresa atualizada somente pela aba cadastral'
-        && (string) $pdo->query('SELECT server_name FROM newsic_instances WHERE id = 1')->fetchColumn()
-            === 'PBX principal',
-        'aba presente mas não selecionada é validada e não altera registros'
+        (string) $pdo->query('SELECT name FROM companies WHERE id = 1')->fetchColumn() === 'Empresa alterada só pela aba cadastral'
+        && (string) $pdo->query('SELECT server_name FROM newsic_instances WHERE id = 1')->fetchColumn() === 'PBX principal',
+        'somente a aba selecionada é aplicada'
     );
 
-    $companyGrid = $sheets['Informações cadastrais'];
-    [$companyHeaders, $companyRows] = $rowsFromGrid($companyGrid);
-    $companyRows[0]['name'] = 'Nome que deve sofrer rollback';
-    $badNewsicRow = array_fill_keys($newsicHeaders, '');
-    $badNewsicRow['record_type'] = 'extensions';
-    $badNewsicRow['instance_ref'] = 'id:1';
-    $badNewsicRow['record_id'] = '999999';
-    $badNewsicRow['extension_number'] = 'ramal-inexistente';
+    // Cabeçalho em inglês/chave de banco não é aceito como modelo oficial.
+    $invalidHeaders = CompanySpreadsheetSchema::headers('newsic_instances');
+    $invalidHeaders[2] = 'server_name';
+    $invalidModel = $xlsx->create([[
+        'name' => 'Newsic - Instâncias',
+        'headers' => $invalidHeaders,
+        'rows' => [],
+        'types' => [],
+        'validations' => [],
+    ]]);
+    try {
+        $service->import(1, $invalidModel, ['newsic_instances']);
+        $assert(false, 'modelo com cabeçalho em inglês deveria ser rejeitado');
+    } catch (RuntimeException $exception) {
+        $assert(
+            str_contains($exception->getMessage(), 'Nome do servidor')
+            && str_contains($exception->getMessage(), 'PT-BR'),
+            'importador rejeita cabeçalho não canônico e identifica o título esperado'
+        );
+    }
+
+    // Rollback: atualização cadastral não pode sobreviver a erro posterior em aba de ramais.
+    $companyRows[0]['Razão social / Nome'] = 'Nome que deve sofrer rollback';
+    $badExtension = $blankRow('newsic_extensions');
+    $badExtension['Referência da instância'] = 'id:1';
+    $badExtension['ID do registro'] = '999999';
+    $badExtension['Número do ramal'] = 'ramal-inexistente';
     $rollbackWorkbook = $xlsx->create([
-        [
-            'name' => 'Informações cadastrais',
-            'headers' => $companyHeaders,
-            'rows' => $companyRows,
-            'types' => [],
-            'validations' => [],
-        ],
-        [
-            'name' => 'Newsic',
-            'headers' => $newsicHeaders,
-            'rows' => [$badNewsicRow],
-            'types' => [],
-            'validations' => [],
-        ],
+        $makeSheet('company', $companyRows),
+        $makeSheet('newsic_extensions', [$badExtension]),
     ]);
     $nameBeforeRollback = (string) $pdo->query('SELECT name FROM companies WHERE id = 1')->fetchColumn();
     try {
-        $service->import(1, $rollbackWorkbook, ['company', 'newsic']);
+        $service->import(1, $rollbackWorkbook, ['company', 'newsic_extensions']);
         $assert(false, 'ID de ramal inexistente deveria abortar a importação');
     } catch (RuntimeException $exception) {
         $assert(
-            str_contains($exception->getMessage(), 'Aba "Newsic", linha 2:')
-            && str_contains($exception->getMessage(), 'não pertence à empresa'),
-            'erro de vínculo inválido identifica aba e linha da planilha'
+            str_contains($exception->getMessage(), 'Aba "Newsic - Ramais", linha 2:')
+            && str_contains($exception->getMessage(), 'não pertence à empresa ou instância'),
+            'erro de vínculo inválido identifica aba e linha do modelo PT-BR'
         );
     }
     $assert(
@@ -417,6 +614,21 @@ try {
         && !$pdo->inTransaction(),
         'falha em aba posterior reverte também a atualização cadastral anterior'
     );
+
+    // A compatibilidade com o contrato antigo em inglês é intencionalmente rejeitada.
+    $oldWorkbook = $xlsx->create([[
+        'name' => 'Newsic',
+        'headers' => ['record_type', 'instance_ref', 'record_id'],
+        'rows' => [],
+        'types' => [],
+        'validations' => [],
+    ]]);
+    try {
+        $service->import(1, $oldWorkbook, ['newsic_instances']);
+        $assert(false, 'aba antiga deveria ser rejeitada');
+    } catch (RuntimeException $exception) {
+        $assert(str_contains($exception->getMessage(), 'Aba não reconhecida'), 'nome de aba legado não é aceito');
+    }
 
     try {
         $service->import(1, 'arquivo-nao-xlsx', ['company']);
@@ -427,13 +639,20 @@ try {
 
     try {
         $service->export(1, []);
-        $assert(false, 'exportação sem seções deveria ser rejeitada');
+        $assert(false, 'exportação sem abas deveria ser rejeitada');
     } catch (RuntimeException $exception) {
-        $assert(str_contains($exception->getMessage(), 'ao menos uma seção'), 'exportação exige ao menos uma seção');
+        $assert(str_contains($exception->getMessage(), 'ao menos uma aba'), 'exportação exige ao menos uma aba');
+    }
+
+    try {
+        $service->import(1, $allExport['content'], ['secao-inexistente']);
+        $assert(false, 'seleção de aba desconhecida deveria ser rejeitada');
+    } catch (RuntimeException $exception) {
+        $assert(str_contains($exception->getMessage(), 'aba desconhecida'), 'seleção desconhecida é rejeitada');
     }
 
     $pdo = null;
-    echo "OK: XLSX nativo, quatro abas, exportação seletiva, segredos omitidos, instâncias/filhos associados, preservação de omissões, transação e rollback.\n";
+    echo "OK: XLSX PT-BR com 16 abas, seleção individual/Tudo, mapeamento canônico, vínculos entre abas, preservação de omissões, rejeição de modelo inválido, credenciais omitidas, transação e rollback.\n";
 } finally {
     $_SESSION = $previousSession;
     if ($previousRemoteAddress === null) {
