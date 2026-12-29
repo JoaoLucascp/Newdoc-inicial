@@ -437,12 +437,19 @@ try {
         'ramal fica associado à nova instância pela referência estável entre abas'
     );
 
+    $pdo->exec("UPDATE newsic_instances SET notes = 'Nota manual da instância' WHERE server_name = 'PBX secundário'");
+    $pdo->exec("UPDATE newsic_extensions SET notes = 'Nota manual do ramal' WHERE ip_address = '10.0.0.201'");
     $newsicRepeat = $service->import(1, $newsicImport, ['newsic_instances', 'newsic_extensions']);
     $assert(
         $newsicRepeat['created'] === 0
         && (int) $pdo->query('SELECT COUNT(*) FROM newsic_instances WHERE company_id = 1')->fetchColumn() === 2
         && (int) $pdo->query('SELECT COUNT(*) FROM newsic_extensions')->fetchColumn() === 3,
         'reimportar a mesma planilha Newsic reconhece instância e ramal criados, sem duplicar'
+    );
+    $assert(
+        (string) $pdo->query("SELECT notes FROM newsic_instances WHERE server_name = 'PBX secundário'")->fetchColumn() === 'Nota manual da instância'
+        && (string) $pdo->query("SELECT notes FROM newsic_extensions WHERE ip_address = '10.0.0.201'")->fetchColumn() === 'Nota manual do ramal',
+        'células vazias em referências novo-* preservam valores existentes durante reimportação'
     );
 
     // Atualiza administrador existente, cria uma instância Newbot e canal ligado a ela.
@@ -491,6 +498,8 @@ try {
         'canal Newbot é associado à instância criada em outra aba'
     );
 
+    $pdo->exec("UPDATE newbot_instances SET notes = 'Nota manual da instância Bot' WHERE instance_name = 'Bot secundário'");
+    $pdo->exec("UPDATE newbot_channels SET notes = 'Nota manual do canal' WHERE external_id = 'channel-201'");
     $newbotRepeat = $service->import(
         1,
         $newbotImport,
@@ -501,6 +510,11 @@ try {
         && (int) $pdo->query('SELECT COUNT(*) FROM newbot_instances WHERE company_id = 1')->fetchColumn() === 2
         && (int) $pdo->query('SELECT COUNT(*) FROM newbot_channels')->fetchColumn() === 2,
         'reimportar a mesma planilha Newbot reconhece instância e canal criados, sem duplicar'
+    );
+    $assert(
+        (string) $pdo->query("SELECT notes FROM newbot_instances WHERE instance_name = 'Bot secundário'")->fetchColumn() === 'Nota manual da instância Bot'
+        && (string) $pdo->query("SELECT notes FROM newbot_channels WHERE external_id = 'channel-201'")->fetchColumn() === 'Nota manual do canal',
+        'campos vazios não limpam dados após reimportar instância ou canal Newbot'
     );
 
     // Um ID de ramal existente não pode ser reaproveitado com referência a outra instância.
@@ -569,6 +583,15 @@ try {
         (int) $pdo->query('SELECT COUNT(*) FROM newvoz_lines WHERE company_id = 1')->fetchColumn() === 2
         && (string) $pdo->query("SELECT notes FROM newvoz_lines WHERE phone_number = '+55 21 3000-1000'")->fetchColumn() === 'Observação atualizada pelo XLSX',
         'linhas Newvoz continuam vinculadas à empresa e omissões não removem registros'
+    );
+
+    $pdo->exec("UPDATE newvoz_lines SET notes = 'Nota manual da linha' WHERE phone_number = '+55 21 3000-2000'");
+    $newvozRepeat = $service->import(1, $newvozWorkbook, ['newvoz_lines']);
+    $assert(
+        $newvozRepeat['created'] === 0
+        && (int) $pdo->query('SELECT COUNT(*) FROM newvoz_lines WHERE company_id = 1')->fetchColumn() === 2
+        && (string) $pdo->query("SELECT notes FROM newvoz_lines WHERE phone_number = '+55 21 3000-2000'")->fetchColumn() === 'Nota manual da linha',
+        'reimportação Newvoz reconhece a linha pelo telefone e preserva células vazias'
     );
 
     // Abas presentes, mas não selecionadas, são validadas e não aplicadas.
