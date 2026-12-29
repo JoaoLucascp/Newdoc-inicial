@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - main
+      - feat/company-xlsx-import-export
   push:
     branches:
       - main
