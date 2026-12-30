@@ -227,7 +227,8 @@ final class CompanySpreadsheetSchema
                 'name' => 'Nome do supervisor',
                 'login' => 'Login do supervisor',
                 'email' => 'E-mail',
-                'notes' => 'Observações',
+                'password' => 'Senha',
+                'notes' => 'Observação',
             ],
             'newvoz_lines' => [
                 'phone_number' => 'Número telefônico',
