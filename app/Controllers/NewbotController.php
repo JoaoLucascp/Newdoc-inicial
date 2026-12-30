@@ -236,16 +236,6 @@ final class NewbotController
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
-            if ($this->isActiveInstanceConflict($exception)) {
-                return $this->renderInstanceForm(
-                    $company,
-                    $data,
-                    ['status' => 'Esta empresa já possui uma instância Newbot ativa.'],
-                    'create',
-                    422,
-                    $pendingChildren
-                );
-            }
             throw $exception;
         } catch (\Throwable $exception) {
             if ($this->pdo->inTransaction()) {
@@ -869,8 +859,4 @@ final class NewbotController
         return $statement->fetchAll();
     }
 
-    private function isActiveInstanceConflict(PDOException $exception): bool
-    {
-        return str_contains($exception->getMessage(), 'UNIQUE constraint failed: newbot_instances.company_id');
-    }
 }
