@@ -77,6 +77,15 @@ try {
     $assert(str_contains($html, 'cod-a'), 'ID exibido no detalhe');
     $assert(str_contains($html, 'a.invalid/x'), 'link exibido no detalhe');
     $assert(!str_contains($html, 'x"y'), 'aspas do link escapadas');
+    $responsibleTitle = strpos($html, '>Responsável</h2>');
+    $responsibleTableStart = $responsibleTitle === false ? false : strpos($html, '<table class="nbi-table">', $responsibleTitle);
+    $responsibleTableEnd = $responsibleTableStart === false ? false : strpos($html, '</thead>', $responsibleTableStart);
+    $responsibleHead = $responsibleTableStart === false || $responsibleTableEnd === false ? '' : substr($html, $responsibleTableStart, $responsibleTableEnd - $responsibleTableStart);
+    $responsibleLabels = array_map(static fn (string $label): int|false => strpos($responsibleHead, '>' . $label . '</th>'), ['Nome', 'Contato', 'E-mail', 'Setor', 'Observação', 'Ações']);
+    $sortedResponsibleLabels = $responsibleLabels;
+    sort($sortedResponsibleLabels);
+    $assert(!in_array(false, $responsibleLabels, true) && $responsibleLabels === $sortedResponsibleLabels, 'colunas do Responsável na ordem exata');
+    $assert(!str_contains($html, '>Responsáveis</h2>'), 'título plural Responsáveis removido');
     $assert(substr_count($html, 'role="tab"') === 4 && str_contains($html, 'role="tablist"'), 'quatro abas acessíveis na gestão');
     $assert(str_contains($html, 'data-active-tab="overview"') && str_contains($html, 'id="nbi-panel-overview"'), 'visão geral ativa por padrão');
     $channelsPanel = strpos($html, 'id="nbi-panel-channels"');
