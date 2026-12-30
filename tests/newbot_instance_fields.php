@@ -22,7 +22,9 @@ $assert = static function (bool $ok, string $label): void {
 $at = '2026-01-01 00:00:00';
 $previousSession = $_SESSION ?? [];
 $previousPost = $_POST ?? [];
+$previousKey = getenv('CREDENTIALS_KEY');
 try {
+    putenv('CREDENTIALS_KEY=' . base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)));
     $_SESSION = ['user' => ['id' => 1, 'role' => 'technician']];
     $pdo = new PDO('sqlite::memory:', null, null, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -39,6 +41,11 @@ try {
     $pdo->exec("INSERT INTO newbot_instances (id, company_id, instance_name, status, created_at, updated_at) VALUES (1, 1, 'A', 'ativo', '$at', '$at'), (2, 1, 'B', 'inativo', '$at', '$at')");
     $pdo->exec("INSERT INTO newbot_channels (id, newbot_instance_id, channel_name, status, created_at, updated_at) VALUES (1, 1, 'Canal A', 'ativo', '$at', '$at')");
     $pdo->exec("INSERT INTO newbot_supervisors (id, newbot_instance_id, login, created_at, updated_at) VALUES (1, 1, 'sup-sem-nome', '$at', '$at')");
+    $pdo->exec("INSERT INTO newbot_attendants (id, newbot_instance_id, name, notes, created_at, updated_at) VALUES (1, 1, 'Atendente legado', 'Observação que deve permanecer', '$at', '$at')");
+    $legacyAttendantNotes = $pdo->query('SELECT notes FROM newbot_attendants WHERE id = 1')->fetchColumn();
+    $pdo->exec((string) file_get_contents(dirname(__DIR__) . '/database/migrations/019_newbot_attendant_password.sql'));
+    $pdo->prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)')->execute(['019_newbot_attendant_password.sql', $at]);
+    $assert($pdo->query('SELECT notes FROM newbot_attendants WHERE id = 1')->fetchColumn() === $legacyAttendantNotes, 'migration 019 preserva Observações existentes');
     $controller = new NewbotController($pdo);
     $assert(!method_exists($controller, 'edit'), 'tela antiga de edição removida do controller');
     $assert(!str_contains((string) file_get_contents(dirname(__DIR__) . '/app/Application.php'), '/newbot/([1-9][0-9]*)/editar'), 'rota antiga /newbot/{id}/editar removida');
@@ -168,6 +175,46 @@ try {
         && $newAdmin['supervisor_email'] === null,
         'novo administrador grava NULL para campos supervisor ausentes'
     );
+    $attendantSecret = 'Senha-Atendente-987';
+    $_POST = [
+        'section' => 'attendants', 'record_id' => '',
+        'name' => 'Atendente Novo', 'username' => 'atendente.novo',
+        'password' => $attendantSecret, 'email' => 'atendente@example.invalid',
+        'department' => 'Suporte', 'attendant_type' => 'Humano',
+        'notes' => 'Observação não pode ser sobrescrita',
+    ];
+    $assert($controller->saveChild(1)->status === 303, 'criação de atendente com senha');
+    $attendant = $pdo->query("SELECT id, password_encrypted, notes FROM newbot_attendants WHERE name = 'Atendente Novo'")->fetch();
+    $assert(is_array($attendant) && $attendant['password_encrypted'] !== $attendantSecret
+        && NewDoc\\CredentialCipher::decrypt((string) $attendant['password_encrypted']) === $attendantSecret,
+        'senha do atendente armazenada criptografada e recuperável');
+    $assert($attendant['notes'] === 'Observação não pode ser sobrescrita', 'Observações do novo atendente preservadas');
+    $secretAudit = $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE table_name = 'newbot_attendants' AND record_id = " . (int) $attendant['id'] . " AND field_name = 'password' AND sensitive_field = 1")->fetchColumn();
+    $secretLeak = $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE COALESCE(old_value, '') LIKE '%" . $attendantSecret . "%' OR COALESCE(new_value, '') LIKE '%" . $attendantSecret . "%'")->fetchColumn();
+    $assert((int) $secretAudit === 1 && (int) $secretLeak === 0, 'auditoria registra senha como sensível sem revelar o valor');
+    $attendantHtml = $controller->show(1)->body;
+    $attendantTitle = strpos($attendantHtml, '>Atendente</h2>');
+    $attendantTableStart = $attendantTitle === false ? false : strpos($attendantHtml, '<table class="nbi-table">', $attendantTitle);
+    $attendantTableEnd = $attendantTableStart === false ? false : strpos($attendantHtml, '</thead>', $attendantTableStart);
+    $attendantHead = $attendantTableStart === false || $attendantTableEnd === false ? '' : substr($attendantHtml, $attendantTableStart, $attendantTableEnd - $attendantTableStart);
+    $attendantPositions = array_map(static fn (string $label): int|false => strpos($attendantHead, '>' . $label . '</th>'), ['Nome', 'Usuário', 'Senha', 'E-mail', 'Departamento', 'Tipo', 'Observações', 'Ações']);
+    $sortedAttendantPositions = $attendantPositions;
+    sort($sortedAttendantPositions);
+    $assert(!in_array(false, $attendantPositions, true) && $attendantPositions === $sortedAttendantPositions, 'colunas de Atendente na ordem exata');
+    $assert(str_contains($attendantHtml, '••••••••') && !str_contains($attendantHtml, $attendantSecret), 'senha do atendente aparece mascarada');
+    $_POST = [
+        'section' => 'attendants', 'record_id' => (string) $attendant['id'],
+        'name' => 'Atendente Novo', 'username' => 'atendente.novo',
+        'password' => '', 'email' => 'atendente@example.invalid',
+        'department' => 'Suporte', 'attendant_type' => 'Humano',
+        'notes' => 'Observação editada',
+    ];
+    $assert($controller->saveChild(1)->status === 303, 'edição sem substituir senha mantém credencial');
+    $updatedAttendant = $pdo->query('SELECT password_encrypted, notes FROM newbot_attendants WHERE id = ' . (int) $attendant['id'])->fetch();
+    $assert(NewDoc\\CredentialCipher::decrypt((string) $updatedAttendant['password_encrypted']) === $attendantSecret
+        && $updatedAttendant['notes'] === 'Observação editada',
+        'senha anterior e Observações permanecem independentes na edição');
+
     $_SESSION['user']['role'] = 'viewer';
     $assert(!str_contains($controller->show(1)->body, '/dados/excluir'), 'viewer não vê o botão Excluir');
     $_SESSION['user']['role'] = 'technician';
@@ -181,4 +228,9 @@ try {
 } finally {
     $_SESSION = $previousSession;
     $_POST = $previousPost;
+    if ($previousKey === false) {
+        putenv('CREDENTIALS_KEY');
+    } else {
+        putenv('CREDENTIALS_KEY=' . $previousKey);
+    }
 }
