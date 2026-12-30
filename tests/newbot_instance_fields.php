@@ -186,7 +186,7 @@ try {
     $assert($controller->saveChild(1)->status === 303, 'criação de atendente com senha');
     $attendant = $pdo->query("SELECT id, password_encrypted, notes FROM newbot_attendants WHERE name = 'Atendente Novo'")->fetch();
     $assert(is_array($attendant) && $attendant['password_encrypted'] !== $attendantSecret
-        && NewDoc\\CredentialCipher::decrypt((string) $attendant['password_encrypted']) === $attendantSecret,
+        && NewDoc\CredentialCipher::decrypt((string) $attendant['password_encrypted']) === $attendantSecret,
         'senha do atendente armazenada criptografada e recuperável');
     $assert($attendant['notes'] === 'Observação não pode ser sobrescrita', 'Observações do novo atendente preservadas');
     $secretAudit = $pdo->query("SELECT COUNT(*) FROM audit_logs WHERE table_name = 'newbot_attendants' AND record_id = " . (int) $attendant['id'] . " AND field_name = 'password' AND sensitive_field = 1")->fetchColumn();
@@ -211,7 +211,7 @@ try {
     ];
     $assert($controller->saveChild(1)->status === 303, 'edição sem substituir senha mantém credencial');
     $updatedAttendant = $pdo->query('SELECT password_encrypted, notes FROM newbot_attendants WHERE id = ' . (int) $attendant['id'])->fetch();
-    $assert(NewDoc\\CredentialCipher::decrypt((string) $updatedAttendant['password_encrypted']) === $attendantSecret
+    $assert(NewDoc\CredentialCipher::decrypt((string) $updatedAttendant['password_encrypted']) === $attendantSecret
         && $updatedAttendant['notes'] === 'Observação editada',
         'senha anterior e Observações permanecem independentes na edição');
 
