@@ -132,7 +132,8 @@ try {
     $adminHtml = $controller->show(1)->body;
     $assert(str_contains($adminHtml, '>Administrador</h2>'), 'seção usa título singular Administrador');
     $assert(!str_contains($adminHtml, '>Administradores</h2>'), 'título plural removido da seção da interface');
-    $tableStart = strpos($adminHtml, '<table class="nbi-table">');
+    $administratorTitlePosition = strpos($adminHtml, '>Administrador</h2>');
+    $tableStart = $administratorTitlePosition === false ? false : strpos($adminHtml, '<table class="nbi-table">', $administratorTitlePosition);
     $tableEnd = $tableStart === false ? false : strpos($adminHtml, '</thead>', $tableStart);
     $tableHead = $tableStart === false || $tableEnd === false ? '' : substr($adminHtml, $tableStart, $tableEnd - $tableStart);
     $positions = array_map(static fn (string $label): int|false => strpos($tableHead, '>' . $label . '</th>'), ['Nome', 'Login', 'Senha', 'E-mail', 'Observação', 'Ações']);
