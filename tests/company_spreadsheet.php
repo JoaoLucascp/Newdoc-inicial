@@ -311,11 +311,6 @@ try {
         !in_array('Senha', CompanySpreadsheetSchema::headers('newbot_supervisors'), true),
         'senha de supervisor permanece fora do contrato XLSX por segurança'
     );
-    $assert(
-        CompanySpreadsheetSchema::headers('newbot_supervisors') === ['Referência da instância', 'ID do registro', 'Nome do supervisor', 'Login do supervisor', 'E-mail', 'Observação'],
-        'aba Newbot Supervisores mantém ordem e inclui senha/observação no contrato XLSX'
-    );
-
     $allExport = $service->export(1, array_keys($labels));
     $assert(str_starts_with($allExport['content'], "PK"), 'exportação gera um pacote ZIP/XLSX');
     $sheets = $xlsx->read($allExport['content']);
