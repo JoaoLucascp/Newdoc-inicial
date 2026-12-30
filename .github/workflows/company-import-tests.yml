@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/company-xlsx-import-export
+      - feat/company-xlsx-multi-tabs-ptbr
   push:
     branches:
       - feat/company-import-planner
