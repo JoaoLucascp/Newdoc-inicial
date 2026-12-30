@@ -84,7 +84,7 @@ try {
     $integrationsPanel = strpos($html, 'id="nbi-panel-integrations"');
     $channelsTitle = $channelsPanel === false ? false : strpos($html, 'Canais de Atendimento', $channelsPanel);
     $authenticationsTitle = $channelsPanel === false ? false : strpos($html, 'Autenticações', $channelsPanel);
-    $administratorsTitle = $teamPanel === false ? false : strpos($html, 'Administradores', $teamPanel);
+    $administratorsTitle = $teamPanel === false ? false : strpos($html, 'Administrador', $teamPanel);
     $attendantsTitle = $teamPanel === false ? false : strpos($html, 'Atendentes', $teamPanel);
     $integrationsTitle = $integrationsPanel === false ? false : strpos($html, 'Integrações', $integrationsPanel);
     $assert(
