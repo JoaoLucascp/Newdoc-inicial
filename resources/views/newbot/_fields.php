@@ -8,7 +8,9 @@
     <?php if ($field['type'] === 'secret'): ?>
         <div class="form-field field-wide"><label for="<?= h($id) ?>"><span><?= h($field['label']) ?></span></label>
             <input class="form-input" id="<?= h($id) ?>" name="<?= h($name) ?>" type="password" autocomplete="new-password">
-            <small class="field-help"><?= !empty($secretFields[$name]) ? 'Configurada. Deixe em branco para manter. Use o olho para consultar a senha salva.' : 'Será criptografada antes de ser gravada.' ?></small>
+            <small class="field-help"><?= !empty($secretFields[$name])
+                ? 'Configurada. Deixe em branco para manter.' . ($section['type'] === 'attendants' ? '' : ' Use o olho para consultar a senha salva.')
+                : 'Será criptografada antes de ser gravada.' ?></small>
             <?php if (!empty($secretFields[$name])): ?>
                 <?php
                 $credentialTarget = match ($section['type']) {
