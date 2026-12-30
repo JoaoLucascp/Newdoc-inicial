@@ -37,9 +37,10 @@ $tables = [
         ['name' => 'email', 'label' => 'E-mail'],
         ['name' => 'status', 'label' => 'Status', 'kind' => 'status'],
     ]],
-    'attendants' => ['title' => 'Atendentes', 'singular' => 'atendente', 'add' => 'Adicionar', 'columns' => [
+    'attendants' => ['title' => 'Atendente', 'singular' => 'atendente', 'add' => 'Adicionar', 'columns' => [
         ['name' => 'name', 'label' => 'Nome'],
         ['name' => 'username', 'label' => 'Usuário'],
+        ['name' => 'password', 'label' => 'Senha', 'kind' => 'secret'],
         ['name' => 'email', 'label' => 'E-mail'],
         ['name' => 'department', 'label' => 'Departamento'],
         ['name' => 'attendant_type', 'label' => 'Tipo'],
