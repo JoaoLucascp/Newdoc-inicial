@@ -302,7 +302,11 @@ try {
         && CompanySpreadsheetSchema::fieldMap('newsic_extensions')['Número do ramal'] === 'extension_number',
         'mapeamento canônico PT-BR para campos internos está definido'
     );
+
     $assert(
+        CompanySpreadsheetSchema::headers('newbot_supervisors') === ['Referência da instância', 'ID do registro', 'Nome do supervisor', 'Login do supervisor', 'E-mail', 'Senha', 'Observação'],
+        'aba Newbot - Supervisores mantém ordem e campos canônicos de importação/exportação'
+    );    $assert(
         CompanySpreadsheetSchema::headers('newbot_supervisors') === ['Referência da instância', 'ID do registro', 'Nome do supervisor', 'Login do supervisor', 'E-mail', 'Senha', 'Observação'],
         'aba Newbot Supervisores mantém ordem e inclui senha/observação no contrato XLSX'
     );
