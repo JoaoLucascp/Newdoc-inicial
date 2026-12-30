@@ -23,11 +23,12 @@ $tables = [
         ['name' => 'password', 'label' => 'Senha', 'kind' => 'secret'],
         ['name' => 'notes', 'label' => 'Observação'],
     ]],
-    'responsibles' => ['title' => 'Responsáveis', 'singular' => 'responsável', 'add' => 'Adicionar', 'columns' => [
+    'responsibles' => ['title' => 'Responsável', 'singular' => 'responsável', 'add' => 'Adicionar', 'columns' => [
         ['name' => 'name', 'label' => 'Nome'],
         ['name' => 'contact', 'label' => 'Contato'],
         ['name' => 'email', 'label' => 'E-mail'],
         ['name' => 'department', 'label' => 'Setor'],
+        ['name' => 'notes', 'label' => 'Observação'],
     ]],
     'integrations' => ['title' => 'Integrações', 'singular' => 'integração', 'add' => 'Adicionar', 'columns' => [
         ['name' => 'name', 'label' => 'Nome'],
