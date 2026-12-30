@@ -152,8 +152,13 @@ try {
 
     $_POST = ['section' => 'administrators', 'record_id' => '', 'login' => '  novo admin  ', 'name' => 'Novo Administrador', 'email' => '', 'password' => '', 'notes' => ''];
     $assert($controller->saveChild(1)->status === 303, 'criação de administrador sem campos supervisor');
-    $newAdmin = $pdo->query("SELECT supervisor_login, supervisor_email FROM newbot_administrators WHERE login = '  novo admin '")->fetch();
-    $assert($newAdmin['supervisor_login'] === null && $newAdmin['supervisor_email'] === null, 'novo administrador grava NULL para campos supervisor ausentes');
+    $newAdmin = $pdo->query("SELECT supervisor_login, supervisor_email FROM newbot_administrators WHERE newbot_instance_id = 1 AND name = 'Novo Administrador' ORDER BY id DESC LIMIT 1")->fetch();
+    $assert(
+        is_array($newAdmin)
+        && $newAdmin['supervisor_login'] === null
+        && $newAdmin['supervisor_email'] === null,
+        'novo administrador grava NULL para campos supervisor ausentes'
+    );
     $_SESSION['user']['role'] = 'viewer';
     $assert(!str_contains($controller->show(1)->body, '/dados/excluir'), 'viewer não vê o botão Excluir');
     $_SESSION['user']['role'] = 'technician';
