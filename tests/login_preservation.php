@@ -158,6 +158,27 @@ try {
         }
     }
 
+    // Os campos legados continuam aceitos pelo backend quando enviados explicitamente.
+    $adminLegacy = $pdo->query("SELECT id FROM newbot_administrators ORDER BY id LIMIT 1")->fetch();
+    loginPost([
+        'section' => 'administrators',
+        'record_id' => (string) $adminLegacy['id'],
+        'login' => '  Admin.Login atualizado  ',
+        'supervisor_login' => ' supervisor atualizado ',
+        'supervisor_email' => 'supervisor.atualizado@example.test',
+        'name' => 'Maria atualizada',
+        'email' => '',
+        'password' => '',
+        'notes' => '',
+    ]);
+    loginExpectRedirect($newbot->saveChild($newbotId), 'editar administrador com campos legados');
+    $legacyValues = $pdo->query('SELECT supervisor_login, supervisor_email FROM newbot_administrators WHERE id = ' . (int) $adminLegacy['id'])->fetch();
+    loginAssert(
+        $legacyValues['supervisor_login'] === ' supervisor atualizado '
+        && $legacyValues['supervisor_email'] === 'supervisor.atualizado@example.test',
+        'backend continua aceitando supervisor_login e supervisor_email'
+    );
+
     // Limites no Newbot: 160 aceito com espaços nas pontas; 161 recusado e devolvido sem alteração.
     $childValidate = new ReflectionMethod(NewbotController::class, 'validatedChildInput');
     $administrators = (new ReflectionClassConstant(NewbotController::class, 'CHILD_SECTIONS'))->getValue()['administrators'];
