@@ -90,6 +90,7 @@ try {
     $before = [$count('newbot_instances'), $count('newbot_channels'), $count('audit_logs')];
     $_POST = $post([
         'instance_name' => 'Segunda ativa',
+        'source_document_id' => '',
         'status' => 'ativo',
         'children' => ['channels' => [['channel_name' => 'Canal segunda ativa']]],
     ]);
