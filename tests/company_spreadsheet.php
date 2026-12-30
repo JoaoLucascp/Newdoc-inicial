@@ -529,6 +529,51 @@ try {
         'campos vazios não limpam dados após reimportar instância ou canal Newbot'
     );
 
+    // Uma identidade parcial precisa ser reconhecida, mas nunca pode escolher entre duplicados.
+    $partialSupervisor = $blankRow('newbot_supervisors');
+    $partialSupervisor['Referência da instância'] = 'id:1';
+    $partialSupervisor['Nome do supervisor'] = 'Supervisor Bot';
+    $partialSupervisor['Observação'] = 'Atualizado pela identidade parcial';
+    $partialWorkbook = $xlsx->create([$makeSheet('newbot_supervisors', [$partialSupervisor])]);
+    $partialResult = $service->import(1, $partialWorkbook, ['newbot_supervisors']);
+    $assert(
+        $partialResult['updated'] === 1
+        && (string) $pdo->query('SELECT notes FROM newbot_supervisors WHERE id = 1')->fetchColumn()
+            === 'Atualizado pela identidade parcial',
+        'identidade parcial única atualiza o registro correto'
+    );
+
+    $pdo->prepare(
+        'INSERT INTO newbot_supervisors
+            (newbot_instance_id, name, login, email, created_at, updated_at)
+         VALUES (1, :name, :login, :email, :created_at, :updated_at)'
+    )->execute([
+        'name' => 'Outro Supervisor',
+        'login' => 'outro.supervisor',
+        'email' => 'supervisor@example.invalid',
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    $ambiguousSupervisor = $blankRow('newbot_supervisors');
+    $ambiguousSupervisor['Referência da instância'] = 'id:1';
+    $ambiguousSupervisor['E-mail'] = 'supervisor@example.invalid';
+    $ambiguousSupervisor['Observação'] = 'Não deve atualizar ninguém';
+    $ambiguousWorkbook = $xlsx->create([$makeSheet('newbot_supervisors', [$ambiguousSupervisor])]);
+    try {
+        $service->import(1, $ambiguousWorkbook, ['newbot_supervisors']);
+        $assert(false, 'identidade parcial ambígua deveria ser rejeitada');
+    } catch (RuntimeException $exception) {
+        $assert(
+            str_contains($exception->getMessage(), 'corresponde a mais de um registro'),
+            'identidade parcial ambígua exige ID explícito'
+        );
+    }
+    $assert(
+        (string) $pdo->query('SELECT notes FROM newbot_supervisors WHERE id = 1')->fetchColumn()
+            === 'Atualizado pela identidade parcial',
+        'ambiguidade não altera o supervisor original'
+    );
+
     // Um ID de ramal existente não pode ser reaproveitado com referência a outra instância.
     $crossInstanceRow = $extensionRows[0];
     $crossInstanceRow['Referência da instância'] = 'id:2';

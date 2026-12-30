@@ -1000,18 +1000,26 @@ final class CompanySpreadsheet
         return true;
     }
 
+    /**
+     * Reconhece por qualquer identificador preenchido. O chamador rejeita
+     * resultados ambíguos antes de atualizar ou criar um novo registro.
+     */
     private function findByIdentity(array $definition, int $foreignId, array $data): array
     {
         $identity = $definition['identity'] ?? [];
-        if (!$this->hasCompleteIdentity($definition, $data)) {
+        $providedIdentity = array_values(array_filter(
+            $identity,
+            static fn (string $field): bool => isset($data[$field]) && trim((string) $data[$field]) !== ''
+        ));
+        if ($providedIdentity === []) {
             return [];
         }
         $conditions = [];
         $parameters = [];
-        foreach ($identity as $index => $field) {
+        foreach ($providedIdentity as $index => $field) {
             $parameter = 'identity_' . $index;
             $conditions[] = $field . ' IS :' . $parameter;
-            $parameters[$parameter] = $data[$field] ?? null;
+            $parameters[$parameter] = $data[$field];
         }
         $sql = 'SELECT id FROM ' . $definition['table'] . ' WHERE ' . $definition['foreign_key'] . ' = :foreign_id AND ('
             . implode(' OR ', $conditions) . ') ORDER BY id LIMIT 3';
