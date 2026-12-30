@@ -383,13 +383,8 @@ try {
     testNewbot($pdo, $firstCompanyId, $secondCompanyId, $now, $secret);
 
     $suites = [
-        'newsic_extension_csv.php',
-        'newsic_extension_import.php',
+        'company_spreadsheet.php',
         'newsic_extension_delete.php',
-        'newsic_export.php',
-        'newsic_pdf_report.php',
-        'newsic_export_http.php',
-        'newsic_pdf_pagination.php',
         'newbot_migration_004.php',
         'newbot_child_delete.php',
         'newbot_instance_fields.php',
@@ -430,7 +425,7 @@ try {
         fwrite(STDOUT, runSubSuite($suite) . "\n");
     }
 
-    fwrite(STDOUT, "OK: migrations, Newsic, Newbot, Newvoz, homônimos, hash de senha, criptografia, auditoria sensível, CSRF e suítes Newsic de CSV, importação, exclusão, exportação, PDF e rotas.\n");
+    fwrite(STDOUT, "OK: migrations, Newsic, Newbot, Newvoz, homônimos, hash de senha, criptografia, auditoria sensível, CSRF, exclusão de ramais e suítes atuais.\n");
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) {
         NewDoc\Session::destroy();

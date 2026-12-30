@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace NewDoc\Controllers;
 
 use NewDoc\Audit;
+use NewDoc\CompanySpreadsheetSchema;
 use NewDoc\Auth;
 use NewDoc\Database;
 use NewDoc\Flash;
@@ -173,31 +174,14 @@ final class CompanyController
         $newvozStatement->execute(['company_id' => $id]);
         Audit::record($this->pdo, 'consulta', 'companies', $id, null, $id);
 
-        $auditEvents = [];
         $canViewAudit = Auth::can('audit', 'view');
-        if ($canViewAudit) {
-            $auditStatement = $this->pdo->prepare(
-                'SELECT a.id, a.action, a.table_name, a.record_id, a.field_name,
-                        CASE WHEN a.sensitive_field = 0 THEN a.old_value ELSE NULL END AS old_value,
-                        CASE WHEN a.sensitive_field = 0 THEN a.new_value ELSE NULL END AS new_value,
-                        a.sensitive_field, a.created_at, u.name AS user_name
-                 FROM audit_logs a
-                 LEFT JOIN users u ON u.id = a.user_id
-                 WHERE a.company_id = :company_id
-                 ORDER BY a.created_at DESC, a.id DESC
-                 LIMIT 8'
-            );
-            $auditStatement->execute(['company_id' => $id]);
-            $auditEvents = $auditStatement->fetchAll();
-            foreach ($auditEvents as &$auditEvent) {
-                if ((int) $auditEvent['sensitive_field'] === 1 || Audit::isSensitiveField(is_string($auditEvent['field_name'] ?? null) ? $auditEvent['field_name'] : null)) {
-                    $auditEvent['old_value'] = null;
-                    $auditEvent['new_value'] = null;
-                    $auditEvent['field_name'] = null;
-                    $auditEvent['sensitive_field'] = 1;
-                }
-            }
-            unset($auditEvent);
+        $spreadsheetExportPermissions = [];
+        $spreadsheetImportPermissions = [];
+        foreach (CompanySpreadsheetSchema::sectionModules() as $section => $module) {
+            $spreadsheetExportPermissions[$section] = Auth::can($module, 'view');
+            $spreadsheetImportPermissions[$section] = $module === 'companies'
+                ? Auth::can('companies', 'edit')
+                : (Auth::can($module, 'add') || Auth::can($module, 'edit'));
         }
 
         return View::render('companies/show', [
@@ -206,9 +190,10 @@ final class CompanyController
             'newsicInstances' => $newsicStatement->fetchAll(),
             'newbotActive' => $newbotStatement->fetchColumn() !== false,
             'newvozActive' => (int) $newvozStatement->fetchColumn() > 0,
-            'auditEvents' => $auditEvents,
             'canViewAudit' => $canViewAudit,
-            'canManage' => Auth::canWrite('companies'),
+            'canManage' => Auth::can('companies', 'edit'),
+            'spreadsheetExportPermissions' => $spreadsheetExportPermissions,
+            'spreadsheetImportPermissions' => $spreadsheetImportPermissions,
         ]);
     }
 

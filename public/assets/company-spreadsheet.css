@@ -1,0 +1,138 @@
+.company-spreadsheet-action {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+    padding: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.company-spreadsheet-action svg,
+.company-sheet-model svg,
+.company-sheet-dialog-heading svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.company-sheet-dialog {
+    width: min(560px, calc(100vw - 32px));
+    max-width: 560px;
+    max-height: min(86vh, 820px);
+    overflow: auto;
+    border: 1px solid var(--border-color, #d8dee8);
+    border-radius: 16px;
+    padding: 24px;
+    color: var(--text-color, #172033);
+    background: var(--panel-background, #fff);
+    box-shadow: 0 24px 70px rgb(15 23 42 / 22%);
+}
+.company-sheet-dialog::backdrop {
+    background: rgb(15 23 42 / 52%);
+    backdrop-filter: blur(2px);
+}
+.company-sheet-dialog[open] {
+    animation: company-sheet-dialog-in 140ms ease-out;
+}
+@keyframes company-sheet-dialog-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.company-sheet-dialog-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 12px;
+}
+.company-sheet-dialog-heading h2 {
+    margin: 4px 0 0;
+}
+.company-sheet-help,
+.company-sheet-note {
+    color: var(--muted-color, #5f6b7a);
+    font-size: .92rem;
+    line-height: 1.55;
+}
+.company-sheet-model {
+    margin: 8px 0 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+.company-sheet-form fieldset {
+    min-width: 0;
+    margin: 8px 0 18px;
+    padding: 0;
+    border: 0;
+}
+.company-sheet-form legend {
+    margin-bottom: 8px;
+    font-weight: 650;
+}
+.company-sheet-option {
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-color, #d8dee8);
+    border-radius: 9px;
+    margin-bottom: 7px;
+    cursor: pointer;
+}
+.company-sheet-option input {
+    width: 17px;
+    height: 17px;
+    flex: 0 0 auto;
+}
+.company-sheet-option span {
+    display: grid;
+    gap: 2px;
+}
+.company-sheet-option small {
+    color: var(--muted-color, #5f6b7a);
+    font-size: .8rem;
+}
+.company-sheet-option-all {
+    background: var(--subtle-background, #f5f7fa);
+}
+.company-sheet-file {
+    display: grid;
+    gap: 8px;
+    font-weight: 650;
+}
+.company-sheet-file input {
+    width: 100%;
+    font-weight: 400;
+}
+.company-sheet-note {
+    margin: 14px 0;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--subtle-background, #f5f7fa);
+}
+.company-sheet-note code {
+    overflow-wrap: anywhere;
+}
+.company-sheet-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+}
+.company-sheet-status {
+    min-height: 1.3em;
+    margin: 10px 0 0;
+    color: var(--muted-color, #5f6b7a);
+    font-size: .88rem;
+}
+@media (max-width: 540px) {
+    .company-sheet-dialog { padding: 18px; }
+    .company-sheet-actions { flex-direction: column-reverse; }
+    .company-sheet-actions .button { width: 100%; }
+}

@@ -321,14 +321,6 @@ final class NewsicController
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
-            if ($this->isActiveInstanceConflict($exception)) {
-                return $this->renderInstanceForm(
-                    $company,
-                    $values,
-                    ['status' => 'Esta empresa já possui uma instância Newsic ativa.'],
-                    422
-                );
-            }
 
             throw $exception;
         } catch (\Throwable $exception) {
@@ -499,15 +491,6 @@ final class NewsicController
         } catch (PDOException $exception) {
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
-            }
-            if ($this->isActiveInstanceConflict($exception)) {
-                return $this->show(
-                    $id,
-                    ['Esta empresa já possui outra instância Newsic ativa.'],
-                    422,
-                    false,
-                    ['section' => 'server', 'values' => $values, 'field_errors' => ['status' => 'Esta empresa já possui outra instância Newsic ativa.']]
-                );
             }
 
             throw $exception;
@@ -1134,11 +1117,4 @@ final class NewsicController
         return $statement->fetchAll();
     }
 
-    private function isActiveInstanceConflict(PDOException $exception): bool
-    {
-        return str_contains(
-            $exception->getMessage(),
-            'UNIQUE constraint failed: newsic_instances.company_id'
-        );
-    }
 }

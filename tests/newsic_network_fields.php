@@ -7,8 +7,6 @@ require dirname(__DIR__) . '/bootstrap.php';
 use NewDoc\CredentialCipher;
 use NewDoc\Controllers\NewsicController;
 use NewDoc\MigrationRunner;
-use NewDoc\NewsicExport;
-use NewDoc\NewsicPdfReport;
 
 $assert = static function (bool $condition, string $label): void {
     if (!$condition) {
@@ -113,30 +111,7 @@ try {
         'auditoria da senha sensível sem valores'
     );
 
-    $export = (new NewsicExport($pdo))->generate(1, 'csv', true);
-    $assert(
-        str_contains($export['content'], 'device_password')
-        && str_contains($export['content'], $secret)
-        && !str_contains($export['content'], $created['device_password_encrypted']),
-        'CSV autorizado exporta o valor legível e não o ciphertext'
-    );
-    $safeRecord = NewsicExport::redact($created);
-    $pdfHtml = (new NewsicPdfReport())->html(
-        ['name' => 'Empresa fictícia'],
-        ['id' => 1, 'server_name' => 'Servidor fictício', 'status' => 'ativo'],
-        ['redes' => [$safeRecord]],
-        new DateTimeImmutable('2026-01-01 00:00:00')
-    );
-    $assert(
-        str_contains($pdfHtml, 'Gateway do dispositivo')
-        && str_contains($pdfHtml, 'Informações da rede do PABX')
-        && str_contains($pdfHtml, 'Senha')
-        && str_contains($pdfHtml, '••••••••')
-        && !str_contains($pdfHtml, $secret),
-        'PDF agrupa os campos e mascara a senha'
-    );
-
-    echo "OK: blocos de Redes, migração sem perda, credencial criptografada e exportação CSV/PDF.\n";
+    echo "OK: blocos de Redes, migração sem perda, credencial criptografada e auditoria sensível.\n";
 } finally {
     if ($previousKey === false) {
         putenv('CREDENTIALS_KEY');

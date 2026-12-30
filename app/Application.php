@@ -141,6 +141,21 @@ final class Application
                 ? (new CompanyController($this->pdo))->edit((int) $matches[1])
                 : View::render('errors/403', [], 403);
         }
+        if (preg_match('#^/empresas/([1-9][0-9]*)/planilha/(modelo|exportar|importar)$#', $path, $matches) === 1) {
+            $spreadsheetController = new \NewDoc\Controllers\CompanySpreadsheetController($this->pdo);
+            $companyId = (int) $matches[1];
+            if ($matches[2] === 'modelo' && $method === 'GET') {
+                return $spreadsheetController->template($companyId);
+            }
+            if ($matches[2] === 'exportar' && $method === 'POST') {
+                return $spreadsheetController->export($companyId);
+            }
+            if ($matches[2] === 'importar' && $method === 'POST') {
+                return $spreadsheetController->import($companyId);
+            }
+
+            return new Response(405, '', ['Allow' => $matches[2] === 'modelo' ? 'GET' : 'POST']);
+        }
         if (preg_match('#^/empresas/([1-9][0-9]*)$#', $path, $matches) === 1) {
             $controller = new CompanyController($this->pdo);
             if ($method === 'GET') {
@@ -164,12 +179,6 @@ final class Application
         }
         if (preg_match('#^/empresas/([1-9][0-9]*)/newsic/nova$#', $path, $matches) === 1 && $method === 'GET') {
             return (new NewsicController($this->pdo))->create((int) $matches[1]);
-        }
-        if (preg_match('#^/newsic/([1-9][0-9]*)/exportar$#', $path, $matches) === 1) {
-            return (new \NewDoc\Controllers\NewsicExportController($this->pdo))->handle((int) $matches[1]);
-        }
-        if (preg_match('#^/newsic/([1-9][0-9]*)/ramais/lote$#', $path, $matches) === 1) {
-            return (new \NewDoc\Controllers\NewsicImportController($this->pdo))->handle((int) $matches[1]);
         }
         if (preg_match('#^/newsic/([1-9][0-9]*)/ramais/excluir$#', $path, $matches) === 1) {
             return (new \NewDoc\Controllers\NewsicDeleteController($this->pdo))->handle((int) $matches[1]);

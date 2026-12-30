@@ -119,7 +119,6 @@ function runActionPermissionsBody(): void
     $page = $send('GET', '/newsic/1')->body;
     $assert(str_contains($page, 'data-extension-toggle disabled hidden'), 'Editar oculta o botão Novo ramal');
     $assert(preg_match('/id="extension-1-ip_address"[^>]*\sdisabled/', $page) !== 1, 'Editar mantém campos habilitados');
-    $assert(str_contains($page, 'data-extension-batch-open disabled hidden'), 'Editar oculta o cadastro em lote');
 
     // 3. Newsic com Excluir: só a exclusão passa.
     $as(['newsic' => ['view', 'delete']]);
@@ -162,6 +161,11 @@ function runActionPermissionsBody(): void
 
     // 7. Somente visualizar.
     $as(['newsic' => ['view'], 'newbot' => ['view']]);
+    $assert($send('GET', '/newsic/1/exportar')->status === 404, 'rota antiga de exportação CSV/PDF Newsic removida');
+    $assert($send('POST', '/newsic/1/ramais/lote')->status === 404, 'rota antiga de importação CSV de ramais removida');
+    $assert($send('GET', '/empresas/1/planilha/modelo')->status === 403, 'sem companies:view não baixa modelo XLSX');
+    $assert($send('POST', '/empresas/1/planilha/exportar', ['sections' => ['company']])->status === 403, 'sem companies:view não exporta XLSX');
+    $assert($send('POST', '/empresas/1/planilha/importar', ['confirm_import' => '1', 'sections' => ['company']])->status === 403, 'sem companies:view não importa XLSX');
     foreach (['/newsic/1/dados' => $editExtension, '/newbot/1/dados' => $editChannel] as $uri => $payload) {
         $assert($send('POST', $uri, $payload)->status === 403, 'somente visualizar não grava em ' . $uri);
     }
@@ -170,12 +174,41 @@ function runActionPermissionsBody(): void
     $assert(str_contains($page, 'data-extension-toggle disabled hidden'), 'somente visualizar não tem Novo ramal');
     $assert(str_contains($page, 'data-extension-save disabled hidden') && str_contains($page, 'data-extension-delete-form hidden'), 'somente visualizar não tem Salvar nem Excluir');
     $assert(preg_match('/id="extension-1-ip_address"[^>]*\sdisabled/', $page) === 1, 'somente visualizar não edita os campos');
-    $assert(!str_contains($page, '/newsic/1/exportar'), 'somente visualizar não vê Exportar');
     $page = $send('GET', '/newbot/1')->body;
     $assert(str_contains($page, 'Canal editado') && !str_contains($page, 'Dados técnicos restritos'), 'somente visualizar enxerga os registros do Newbot');
     $assert(!str_contains($page, 'class="nbi-add"') && !str_contains($page, 'nbi-icon-edit') && !str_contains($page, '/dados/excluir'), 'somente visualizar não adiciona, edita nem exclui no Newbot');
     $as([]);
     $assert($send('GET', '/newsic/1')->status === 403 && $send('GET', '/newbot/1')->status === 403, 'sem Visualizar não há acesso aos módulos');
+
+    $as(['companies' => ['view']]);
+    $templateResponse = $send('GET', '/empresas/1/planilha/modelo');
+    $assert(
+        $templateResponse->status === 200
+        && str_contains($templateResponse->headers['Content-Type'] ?? '', 'spreadsheetml.sheet')
+        && str_starts_with($templateResponse->body, 'PK'),
+        'companies:view pode baixar o modelo XLSX oficial'
+    );
+    $exportResponse = $send('POST', '/empresas/1/planilha/exportar', ['sections' => ['company']]);
+    $assert(
+        $exportResponse->status === 200
+        && str_contains($exportResponse->headers['Content-Type'] ?? '', 'spreadsheetml.sheet'),
+        'companies:view pode exportar somente a aba cadastral'
+    );
+    $companyPage = $send('GET', '/empresas/1')->body;
+    $assert(
+        str_contains($companyPage, 'data-company-dialog-open="export"')
+        && !str_contains($companyPage, 'data-company-dialog-open="import"')
+        && !str_contains($companyPage, 'Histórico de alterações'),
+        'ficha exibe exportação permitida, oculta importação sem edição e remove o histórico visual'
+    );
+    $as(['companies' => ['view', 'edit']]);
+    $companyPage = $send('GET', '/empresas/1')->body;
+    $assert(
+        str_contains($companyPage, 'data-company-dialog-open="import"')
+        && str_contains($companyPage, 'Baixar modelo oficial')
+        && str_contains($companyPage, 'Enviar arquivo local'),
+        'companies:edit pode abrir o modal de importação'
+    );
     $as(['newsic' => ['view'], 'newbot' => ['view']]);
 
     // 8. Usuário sem matriz mantém o comportamento anterior.

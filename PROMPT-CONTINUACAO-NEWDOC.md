@@ -30,6 +30,15 @@ documentos permanentemente ilegíveis.
 - **Newsic:** telefonia.
 - **Newbot:** instâncias de bot.
 
+## Regra de negócio — instâncias Newsic e Newbot
+
+- Uma empresa pode possuir múltiplas instâncias Newsic ativas simultaneamente.
+- Uma empresa pode possuir múltiplas instâncias Newbot ativas simultaneamente.
+- Não há limite por categoria entre instâncias ativas ou inativas.
+- Empresas homônimas/filiais continuam independentes por `company_id`.
+- Registros filhos continuam associados ao ID individual da instância.
+- Migration `018_multiple_active_instances.sql` remove os índices parciais antigos. Não executar migration sem backup operacional e autorização explícita.
+
 ## Banco de dados
 
 - SQLite. O caminho vem de `DB_PATH` no `.env`.

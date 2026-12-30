@@ -102,6 +102,25 @@ function importIntegrationRun(array $workspace, array $arguments): array
         'CREDENTIALS_KEY' => base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)),
         'APP_TIMEZONE' => 'UTC',
     ];
+
+    // Windows PowerShell requires SystemRoot to initialize its managed host.
+    // proc_open replaces the child environment when an explicit array is supplied,
+    // so preserve the Windows runtime variables used by BackupService validation.
+    $systemRoot = getenv('SystemRoot');
+    if (!is_string($systemRoot) || $systemRoot === '') {
+        $systemRoot = getenv('WINDIR');
+    }
+    if (is_string($systemRoot) && $systemRoot !== '') {
+        $environment['SystemRoot'] = $systemRoot;
+        $environment['WINDIR'] = $systemRoot;
+    }
+    foreach (['TEMP', 'TMP', 'USERPROFILE', 'HOMEDRIVE', 'HOMEPATH', 'COMSPEC', 'PATHEXT'] as $variable) {
+        $value = getenv($variable);
+        if (is_string($value) && $value !== '') {
+            $environment[$variable] = $value;
+        }
+    }
+
     $process = proc_open($command, $descriptors, $pipes, dirname(__DIR__), $environment);
     importIntegrationAssert(is_resource($process), 'não foi possível iniciar o processo CLI.');
 
