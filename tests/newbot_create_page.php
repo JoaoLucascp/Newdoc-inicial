@@ -33,7 +33,7 @@ try {
     ]);
     $pdo->exec('PRAGMA foreign_keys = ON');
     $pdo->exec('CREATE TABLE schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');
-    foreach (['001_initial_schema.sql', '002_newsic_schema.sql', '003_newbot_schema.sql', '004_newbot_management.sql'] as $migration) {
+    foreach (['001_initial_schema.sql', '002_newsic_schema.sql', '003_newbot_schema.sql', '004_newbot_management.sql', '018_multiple_active_instances.sql'] as $migration) {
         $pdo->exec((string) file_get_contents(dirname(__DIR__) . '/database/migrations/' . $migration));
         $pdo->prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)')->execute([$migration, $at]);
     }
@@ -88,19 +88,26 @@ try {
 
     $pdo->exec("INSERT INTO newbot_instances (id, company_id, instance_name, status, created_at, updated_at) VALUES (1, 1, 'Ativa', 'ativo', '$at', '$at'), (2, 1, 'Historica', 'inativo', '$at', '$at')");
     $before = [$count('newbot_instances'), $count('newbot_channels'), $count('audit_logs')];
-    $_POST = $post(['status' => 'ativo', 'children' => ['channels' => [['channel_name' => 'Canal conflito']]]]);
-    $conflict = $controller->store(1);
-    $assert($conflict->status === 422 && str_contains($conflict->body, 'possui uma'), 'conflito de instância ativa na criação');
-    $assert(str_contains($conflict->body, 'name="children[channels][0][channel_name]" value="Canal conflito"'), 'filhos preservados no conflito');
-    $assert($before === [$count('newbot_instances'), $count('newbot_channels'), $count('audit_logs')], 'nada gravado no conflito');
+    $_POST = $post([
+        'instance_name' => 'Segunda ativa',
+        'status' => 'ativo',
+        'children' => ['channels' => [['channel_name' => 'Canal segunda ativa']]],
+    ]);
+    $created = $controller->store(1);
+    $assert($created->status === 303, 'segunda instância ativa é criada');
+    $thirdId = (int) $pdo->query("SELECT id FROM newbot_instances WHERE instance_name = 'Segunda ativa'")->fetchColumn();
+    $assert($thirdId > 0, 'segunda instância ativa foi gravada');
+    $assert($count('newbot_instances') === $before[0] + 1, 'criação adiciona uma instância');
+    $assert($count('newbot_channels') === $before[1] + 1, 'canal da segunda instância é gravado');
+    $childOwner = $pdo->query("SELECT newbot_instance_id FROM newbot_channels WHERE channel_name = 'Canal segunda ativa'")->fetchColumn();
+    $assert((int) $childOwner === $thirdId, 'filho permanece vinculado à nova instância');
 
     $_POST = $post(['instance_name' => 'Historica', 'status' => 'ativo']);
-    $updateConflict = $controller->update(2);
-    $assert($updateConflict->status === 422 && str_contains($updateConflict->body, 'possui outra'), 'conflito da atualização informado');
-    $assert(str_contains($updateConflict->body, 'nbi-instance-form') && !str_contains($updateConflict->body, 'Gerado ao salvar'), 'conflito da atualização volta à página da instância');
-    $assert($pdo->query('SELECT status FROM newbot_instances WHERE id = 2')->fetchColumn() === 'inativo', 'atualização em conflito não grava');
-    $assert(!str_contains($controller->show(1)->body, 'audit-company-panel'), 'página da instância sem painel de histórico');
+    $updated = $controller->update(2);
+    $assert($updated->status === 303, 'instância histórica pode ser ativada mesmo com outra ativa');
+    $assert($pdo->query('SELECT status FROM newbot_instances WHERE id = 2')->fetchColumn() === 'ativo', 'atualização grava o status ativo');
 
+    $assert(!str_contains($controller->show(1)->body, 'audit-company-panel'), 'página da instância sem painel de histórico');
     echo "OK: página de criação Newbot no padrão da instância, filhos preservados após erro, senhas fora do HTML, escape, limite de 50 e conflito de instância ativa.\n";
 } finally {
     $_SESSION = $previousSession;
