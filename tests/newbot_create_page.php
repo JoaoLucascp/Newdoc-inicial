@@ -108,7 +108,7 @@ try {
     $assert($pdo->query('SELECT status FROM newbot_instances WHERE id = 2')->fetchColumn() === 'ativo', 'atualização grava o status ativo');
 
     $assert(!str_contains($controller->show(1)->body, 'audit-company-panel'), 'página da instância sem painel de histórico');
-    echo "OK: página de criação Newbot no padrão da instância, filhos preservados após erro, senhas fora do HTML, escape, limite de 50 e conflito de instância ativa.\n";
+    echo "OK: página de criação Newbot no padrão da instância, filhos preservados após erro, senhas fora do HTML, escape, limite de 50 e múltiplas instâncias ativas.\n";
 } finally {
     $_SESSION = $previousSession;
     $_POST = $previousPost;
