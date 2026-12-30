@@ -163,12 +163,14 @@ try {
     ]);
     $pdo->prepare(
         'INSERT INTO newbot_administrators
-            (newbot_instance_id, login, password_encrypted, name, created_at, updated_at)
-         VALUES (1, :login, :password, :name, :created_at, :updated_at)'
+            (newbot_instance_id, login, password_encrypted, name, supervisor_login, supervisor_email, created_at, updated_at)
+         VALUES (1, :login, :password, :name, :supervisor_login, :supervisor_email, :created_at, :updated_at)'
     )->execute([
         'login' => 'admin-bot',
         'password' => $newbotSecret,
         'name' => 'Administrador Bot',
+        'supervisor_login' => 'supervisor.bot',
+        'supervisor_email' => 'supervisor.bot@example.invalid',
         'created_at' => $now,
         'updated_at' => $now,
     ]);
@@ -327,6 +329,25 @@ try {
         $assert(!str_contains($serializedSheets, $secret), 'nenhuma credencial aparece nas células do XLSX');
     }
     $assert(array_keys($sheets) === array_values($labels), 'exportação completa contém exatamente as 16 abas oficiais');
+    $adminSheet = $sheets['Newbot - Administradores'];
+    $adminHeaders = array_values($adminSheet[1] ?? []);
+    $supervisorLoginColumn = array_search('Login do supervisor', $adminHeaders, true);
+    $supervisorEmailColumn = array_search('E-mail do supervisor', $adminHeaders, true);
+    $adminFieldDefinitions = CompanySpreadsheetSchema::fieldDefinitions('newbot_administrators');
+    $assert(
+        $supervisorLoginColumn !== false
+        && $supervisorEmailColumn !== false
+        && ($adminSheet[2][$supervisorLoginColumn + 1] ?? null) === 'supervisor.bot'
+        && ($adminSheet[2][$supervisorEmailColumn + 1] ?? null) === 'supervisor.bot@example.invalid',
+        'exportação XLSX mantém os campos legados opcionais do supervisor'
+    );
+    $assert(
+        empty($adminFieldDefinitions['supervisor_login']['required'])
+        && empty($adminFieldDefinitions['supervisor_email']['required'])
+        && ($adminFieldDefinitions['supervisor_login']['nullable'] ?? true)
+        && ($adminFieldDefinitions['supervisor_email']['nullable'] ?? true),
+        'campos legados do supervisor continuam opcionais e anuláveis no parser XLSX'
+    );
     foreach ($labels as $section => $sheetName) {
         $assert(
             array_values($sheets[$sheetName][1] ?? []) === CompanySpreadsheetSchema::headers($section),
@@ -467,6 +488,14 @@ try {
     // Atualiza administrador existente, cria uma instância Newbot e canal ligado a ela.
     [$adminHeaders, $adminRows] = $rowsFromGrid($sheets['Newbot - Administradores']);
     $adminRows[0]['Nome do administrador'] = 'Administrador atualizado pelo XLSX';
+    $adminRows[0]['Login do supervisor'] = 'supervisor.bot.atualizado';
+    $adminRows[0]['E-mail do supervisor'] = 'supervisor.bot.atualizado@example.invalid';
+    $newAdminRow = $blankRow('newbot_administrators');
+    $newAdminRow['Referência da instância'] = 'id:1';
+    $newAdminRow['Login do administrador'] = 'admin-sem-supervisor';
+    $newAdminRow['Nome do administrador'] = 'Administrador sem supervisor';
+    $newAdminRow['E-mail do administrador'] = 'admin-sem-supervisor@example.invalid';
+    $adminRows[] = $newAdminRow;
     $newBotInstance = $blankRow('newbot_instances');
     $newBotInstance['Referência da instância'] = 'novo-bot-secundario';
     $newBotInstance['Nome da instância'] = 'Bot secundário';
@@ -479,16 +508,16 @@ try {
     $newbotImport = $xlsx->create([
         $makeSheet('newbot_instances', [$newBotInstance]),
         $makeSheet('newbot_channels', [$newChannel]),
-        $makeSheet('newbot_administrators', [$adminRows[0]]),
+        $makeSheet('newbot_administrators', $adminRows),
     ]);
     $newbotSummary = $service->import(
         1,
         $newbotImport,
         ['newbot_instances', 'newbot_channels', 'newbot_administrators']
     );
-    $assert($newbotSummary['created'] === 2 && $newbotSummary['updated'] >= 1, 'Newbot cria instância/canal e atualiza administrador em abas próprias');
+    $assert($newbotSummary['created'] === 3 && $newbotSummary['updated'] >= 1, 'Newbot cria instância/canal/administrador sem supervisor e atualiza administrador em abas próprias');
     $adminCheck = $pdo->query(
-        "SELECT a.name, a.password_encrypted, i.instance_name
+        "SELECT a.name, a.password_encrypted, a.supervisor_login, a.supervisor_email, i.instance_name
          FROM newbot_administrators a
          JOIN newbot_instances i ON i.id = a.newbot_instance_id
          WHERE a.login = 'admin-bot'"
@@ -496,8 +525,19 @@ try {
     $assert(
         $adminCheck['name'] === 'Administrador atualizado pelo XLSX'
         && $adminCheck['password_encrypted'] === $newbotSecret
-        && $adminCheck['instance_name'] === 'Bot principal',
-        'aba de administradores atualiza somente os campos exportáveis e preserva senha e vínculo original'
+        && $adminCheck['instance_name'] === 'Bot principal'
+        && $adminCheck['supervisor_login'] === 'supervisor.bot.atualizado'
+        && $adminCheck['supervisor_email'] === 'supervisor.bot.atualizado@example.invalid',
+        'aba de administradores mantém importação/exportação dos campos legados e preserva senha/vínculo'
+    );
+    $newAdminCheck = $pdo->query(
+        "SELECT supervisor_login, supervisor_email FROM newbot_administrators WHERE login = 'admin-sem-supervisor'"
+    )->fetch();
+    $assert(
+        is_array($newAdminCheck)
+        && $newAdminCheck['supervisor_login'] === null
+        && $newAdminCheck['supervisor_email'] === null,
+        'importação XLSX de administrador sem dados de supervisor deixa colunas opcionais em NULL'
     );
     $newbotChannelCheck = $pdo->query(
         "SELECT c.channel_name, i.instance_name
