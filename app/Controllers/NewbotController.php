@@ -106,6 +106,7 @@ final class NewbotController
                 'attendant_type' => ['label' => 'Tipo', 'type' => 'text', 'max' => 120],
                 'notes' => ['label' => 'Observações', 'type' => 'textarea', 'max' => 2000],
             ],
+        ],
         'supervisors' => [
             'table' => 'newbot_supervisors',
             'label' => 'Supervisores',
