@@ -302,6 +302,10 @@ try {
         && CompanySpreadsheetSchema::fieldMap('newsic_extensions')['Número do ramal'] === 'extension_number',
         'mapeamento canônico PT-BR para campos internos está definido'
     );
+    $assert(
+        CompanySpreadsheetSchema::headers('newbot_supervisors') === ['Referência da instância', 'ID do registro', 'Nome do supervisor', 'Login do supervisor', 'E-mail', 'Senha', 'Observação'],
+        'aba Newbot Supervisores mantém ordem e inclui senha/observação no contrato XLSX'
+    );
 
     $allExport = $service->export(1, array_keys($labels));
     $assert(str_starts_with($allExport['content'], "PK"), 'exportação gera um pacote ZIP/XLSX');
@@ -339,6 +343,10 @@ try {
     $assert(count($sheets['Newbot - Integrações']) >= 2, 'aba de integrações exporta registros');
     $assert(count($sheets['Newbot - Atendentes']) >= 2, 'aba de atendentes exporta registros');
     $assert(count($sheets['Newbot - Supervisores']) >= 2, 'aba de supervisores exporta registros');
+    $assert(
+        array_slice($sheets['Newbot - Supervisores'][1], 2) === ['Nome do supervisor', 'Login do supervisor', 'E-mail', 'Senha', 'Observação'],
+        'exportação Newbot Supervisores usa a ordem canônica de colunas'
+    );
     $assert(count($sheets['Newvoz - Linhas']) >= 2, 'aba de linhas Newvoz exporta registros');
 
     $onlyNewsic = $service->export(1, ['newsic_extensions']);
