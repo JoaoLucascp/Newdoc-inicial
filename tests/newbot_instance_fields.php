@@ -101,7 +101,7 @@ try {
     $channelsTitle = $channelsPanel === false ? false : strpos($html, 'Canais de Atendimento', $channelsPanel);
     $authenticationsTitle = $channelsPanel === false ? false : strpos($html, 'Autenticações', $channelsPanel);
     $administratorsTitle = $teamPanel === false ? false : strpos($html, 'Administrador', $teamPanel);
-    $attendantsTitle = $teamPanel === false ? false : strpos($html, 'Atendentes', $teamPanel);
+    $attendantsTitle = $teamPanel === false ? false : strpos($html, 'Atendente</h2>', $teamPanel);
     $integrationsTitle = $integrationsPanel === false ? false : strpos($html, 'Integrações', $integrationsPanel);
     $assert(
         $channelsPanel !== false && $teamPanel !== false && $integrationsPanel !== false
