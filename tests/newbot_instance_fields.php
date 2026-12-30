@@ -141,7 +141,8 @@ try {
     sort($sortedPositions);
     $assert(!in_array(false, $positions, true) && $positions === $sortedPositions, 'colunas do administrador na ordem exata');
     $assert(!str_contains($adminHtml, 'name="supervisor_login"') && !str_contains($adminHtml, 'name="supervisor_email"'), 'inputs de supervisor ausentes nos formulários de inclusão e edição');
-    $assert(str_contains($adminHtml, 'supervisor@example.invalid'), 'dados legados seguem carregados sem campo editável na interface');
+    $legacyAdmin = $pdo->query('SELECT supervisor_login, supervisor_email FROM newbot_administrators WHERE id = ' . $adminId)->fetch();
+    $assert($legacyAdmin['supervisor_login'] === '  supervisor legado  ' && $legacyAdmin['supervisor_email'] === 'supervisor@example.invalid', 'dados legados permanecem persistidos no banco');
 
     $_POST = ['section' => 'administrators', 'record_id' => (string) $adminId, 'login' => '  admin legado atualizado  ', 'name' => 'Administrador editado', 'email' => 'admin@example.invalid', 'password' => '', 'notes' => 'Nota editada'];
     $assert($controller->saveChild(1)->status === 303, 'edição de administrador sem campos supervisor');
