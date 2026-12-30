@@ -584,6 +584,16 @@ final class NewbotController
         foreach ($definition['fields'] as $name => $field) {
             $type = $field['type'];
             $column = $field['column'] ?? $name;
+            // Os campos legados do supervisor não são enviados pela interface atual.
+            // Em edição, ausência no POST significa preservar; em criação, manter NULL.
+            if (
+                $definition['table'] === 'newbot_administrators'
+                && in_array($name, ['supervisor_login', 'supervisor_email'], true)
+                && !array_key_exists($name, $_POST)
+            ) {
+                $data[$column] = $existing[$column] ?? null;
+                continue;
+            }
             if ($type === 'secret') {
                 $raw = $_POST[$name] ?? '';
                 unset($_POST[$name]);
