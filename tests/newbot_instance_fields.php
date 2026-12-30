@@ -84,7 +84,7 @@ try {
     $integrationsPanel = strpos($html, 'id="nbi-panel-integrations"');
     $channelsTitle = $channelsPanel === false ? false : strpos($html, 'Canais de Atendimento', $channelsPanel);
     $authenticationsTitle = $channelsPanel === false ? false : strpos($html, 'Autenticações', $channelsPanel);
-    $administratorsTitle = $teamPanel === false ? false : strpos($html, 'Administradores', $teamPanel);
+    $administratorsTitle = $teamPanel === false ? false : strpos($html, 'Administrador', $teamPanel);
     $attendantsTitle = $teamPanel === false ? false : strpos($html, 'Atendentes', $teamPanel);
     $integrationsTitle = $integrationsPanel === false ? false : strpos($html, 'Integrações', $integrationsPanel);
     $assert(
@@ -112,6 +112,53 @@ try {
     $bad = $controller->update(1);
     $assert($bad->status === 422 && str_contains($bad->body, 'Informe um link iniciado') && str_contains($bad->body, 'nbi-instance-form'), 'erro de link permanece na página única');
     $assert(str_contains($html, 'nbi-title-icon') && !str_contains($html, '<span class="nb-tag">Newbot</span>'), 'ícones nos títulos e sem etiqueta Newbot');
+
+    // A interface de administradores oculta os campos legados de supervisor,
+    // mas a persistência continua preservando os valores existentes.
+    $pdo->prepare(
+        'INSERT INTO newbot_administrators (newbot_instance_id, login, name, email, supervisor_login, supervisor_email, notes, created_at, updated_at)
+         VALUES (1, :login, :name, :email, :supervisor_login, :supervisor_email, :notes, :created, :updated)'
+    )->execute([
+        'login' => '  admin legado  ',
+        'name' => 'Administrador',
+        'email' => 'admin@example.invalid',
+        'supervisor_login' => '  supervisor legado  ',
+        'supervisor_email' => 'supervisor@example.invalid',
+        'notes' => 'Nota atual',
+        'created' => $at,
+        'updated' => $at,
+    ]);
+    $adminId = (int) $pdo->lastInsertId();
+    $adminHtml = $controller->show(1)->body;
+    $assert(str_contains($adminHtml, '>Administrador</h2>'), 'seção usa título singular Administrador');
+    $assert(!str_contains($adminHtml, '>Administradores</h2>'), 'título plural removido da seção da interface');
+    $administratorTitlePosition = strpos($adminHtml, '>Administrador</h2>');
+    $tableStart = $administratorTitlePosition === false ? false : strpos($adminHtml, '<table class="nbi-table">', $administratorTitlePosition);
+    $tableEnd = $tableStart === false ? false : strpos($adminHtml, '</thead>', $tableStart);
+    $tableHead = $tableStart === false || $tableEnd === false ? '' : substr($adminHtml, $tableStart, $tableEnd - $tableStart);
+    $positions = array_map(static fn (string $label): int|false => strpos($tableHead, '>' . $label . '</th>'), ['Nome', 'Login', 'Senha', 'E-mail', 'Observação', 'Ações']);
+    $sortedPositions = $positions;
+    sort($sortedPositions);
+    $assert(!in_array(false, $positions, true) && $positions === $sortedPositions, 'colunas do administrador na ordem exata');
+    $assert(!str_contains($adminHtml, 'name="supervisor_login"') && !str_contains($adminHtml, 'name="supervisor_email"'), 'inputs de supervisor ausentes nos formulários de inclusão e edição');
+    $legacyAdmin = $pdo->query('SELECT supervisor_login, supervisor_email FROM newbot_administrators WHERE id = ' . $adminId)->fetch();
+    $assert($legacyAdmin['supervisor_login'] === '  supervisor legado  ' && $legacyAdmin['supervisor_email'] === 'supervisor@example.invalid', 'dados legados permanecem persistidos no banco');
+
+    $_POST = ['section' => 'administrators', 'record_id' => (string) $adminId, 'login' => '  admin legado atualizado  ', 'name' => 'Administrador editado', 'email' => 'admin@example.invalid', 'password' => '', 'notes' => 'Nota editada'];
+    $assert($controller->saveChild(1)->status === 303, 'edição de administrador sem campos supervisor');
+    $preservedAdmin = $pdo->query('SELECT supervisor_login, supervisor_email, login, name FROM newbot_administrators WHERE id = ' . $adminId)->fetch();
+    $assert($preservedAdmin['supervisor_login'] === '  supervisor legado  ' && $preservedAdmin['supervisor_email'] === 'supervisor@example.invalid', 'edição pela interface preserva valores legados do supervisor');
+    $assert($preservedAdmin['login'] === '  admin legado atualizado  ' && $preservedAdmin['name'] === 'Administrador editado', 'edição atualiza os campos apresentados');
+
+    $_POST = ['section' => 'administrators', 'record_id' => '', 'login' => '  novo admin  ', 'name' => 'Novo Administrador', 'email' => '', 'password' => '', 'notes' => ''];
+    $assert($controller->saveChild(1)->status === 303, 'criação de administrador sem campos supervisor');
+    $newAdmin = $pdo->query("SELECT supervisor_login, supervisor_email FROM newbot_administrators WHERE newbot_instance_id = 1 AND name = 'Novo Administrador' ORDER BY id DESC LIMIT 1")->fetch();
+    $assert(
+        is_array($newAdmin)
+        && $newAdmin['supervisor_login'] === null
+        && $newAdmin['supervisor_email'] === null,
+        'novo administrador grava NULL para campos supervisor ausentes'
+    );
     $_SESSION['user']['role'] = 'viewer';
     $assert(!str_contains($controller->show(1)->body, '/dados/excluir'), 'viewer não vê o botão Excluir');
     $_SESSION['user']['role'] = 'technician';

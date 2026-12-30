@@ -236,16 +236,6 @@ final class NewbotController
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
-            if ($this->isActiveInstanceConflict($exception)) {
-                return $this->renderInstanceForm(
-                    $company,
-                    $data,
-                    ['status' => 'Esta empresa já possui uma instância Newbot ativa.'],
-                    'create',
-                    422,
-                    $pendingChildren
-                );
-            }
             throw $exception;
         } catch (\Throwable $exception) {
             if ($this->pdo->inTransaction()) {
@@ -584,6 +574,16 @@ final class NewbotController
         foreach ($definition['fields'] as $name => $field) {
             $type = $field['type'];
             $column = $field['column'] ?? $name;
+            // Os campos legados do supervisor não são enviados pela interface atual.
+            // Em edição, ausência no POST significa preservar; em criação, manter NULL.
+            if (
+                $definition['table'] === 'newbot_administrators'
+                && in_array($name, ['supervisor_login', 'supervisor_email'], true)
+                && !array_key_exists($name, $_POST)
+            ) {
+                $data[$column] = $existing[$column] ?? null;
+                continue;
+            }
             if ($type === 'secret') {
                 $raw = $_POST[$name] ?? '';
                 unset($_POST[$name]);
@@ -768,10 +768,15 @@ final class NewbotController
                 'type' => $type,
                 'label' => $definition['label'],
                 'summary_field' => $definition['summary_field'],
+                // Campos legados de supervisor continuam no backend, mas não são exibidos nos formulários.
                 'fields' => $includeRecords ? array_map(
                     static fn (string $name, array $field): array => ['name' => $name] + $field,
-                    array_keys($definition['fields']),
-                    array_values($definition['fields'])
+                    array_keys($type === 'administrators'
+                        ? array_diff_key($definition['fields'], ['supervisor_login' => true, 'supervisor_email' => true])
+                        : $definition['fields']),
+                    array_values($type === 'administrators'
+                        ? array_diff_key($definition['fields'], ['supervisor_login' => true, 'supervisor_email' => true])
+                        : $definition['fields'])
                 ) : [],
                 'records' => $records,
                 'record_count' => count($rows),
@@ -854,8 +859,4 @@ final class NewbotController
         return $statement->fetchAll();
     }
 
-    private function isActiveInstanceConflict(PDOException $exception): bool
-    {
-        return str_contains($exception->getMessage(), 'UNIQUE constraint failed: newbot_instances.company_id');
-    }
 }

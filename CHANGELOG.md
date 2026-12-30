@@ -2,6 +2,12 @@
 
 ## Em desenvolvimento
 
+### Múltiplas instâncias ativas por empresa
+
+- Regra de negócio: cada empresa pode ter múltiplas instâncias Newsic e múltiplas instâncias Newbot ativas ao mesmo tempo.
+- A migration `018_multiple_active_instances.sql` remove as restrições de unicidade parcial por empresa; registros dependentes continuam isolados pelo ID da instância.
+- Controladores deixam de tratar a antiga restrição de uma instância ativa por empresa como conflito de negócio.
+
 ### Ações granulares em Newsic e Newbot
 
 - Adicionar, editar e excluir passam a ser conferidos separadamente nos controladores e nas rotas; o endpoint que grava registros exige Adicionar para criar e Editar para alterar.

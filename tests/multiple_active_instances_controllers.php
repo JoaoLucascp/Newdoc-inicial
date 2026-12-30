@@ -21,7 +21,16 @@ $keyBefore = getenv('CREDENTIALS_KEY');
 
 try {
     putenv('CREDENTIALS_KEY=' . base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)));
-    $_SESSION = ['user' => ['id' => 1, 'name' => 'Técnico de teste', 'role' => 'technician']];
+    $_SESSION = ['user' => [
+        'id' => 1,
+        'name' => 'Técnico de teste',
+        'role' => 'technician',
+        'permissions' => [
+            'newsic' => ['view' => true, 'add' => true, 'edit' => true, 'delete' => true],
+            'newbot' => ['view' => true, 'add' => true, 'edit' => true, 'delete' => true],
+            'companies' => ['view' => true],
+        ],
+    ]];
     $_POST = [];
     $_GET = [];
 

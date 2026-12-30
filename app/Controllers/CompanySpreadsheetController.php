@@ -11,6 +11,7 @@ use NewDoc\Flash;
 use NewDoc\Response;
 use NewDoc\View;
 use NewDoc\CompanySpreadsheet;
+use NewDoc\CompanySpreadsheetSchema;
 use PDO;
 use RuntimeException;
 use Throwable;
@@ -140,12 +141,12 @@ final class CompanySpreadsheetController
     private function postedSections(): array
     {
         $raw = $_POST['sections'] ?? null;
-        if (!is_array($raw) || $raw === [] || count($raw) > 4) {
-            throw new RuntimeException('Selecione ao menos uma seção para continuar.');
+        if (!is_array($raw) || $raw === [] || count($raw) > count(CompanySpreadsheetSchema::sectionLabels())) {
+            throw new RuntimeException('Selecione ao menos uma aba para continuar.');
         }
         foreach ($raw as $value) {
             if (!is_string($value)) {
-                throw new RuntimeException('A seleção de seções é inválida.');
+                throw new RuntimeException('A seleção de abas é inválida.');
             }
         }
 

@@ -1,16 +1,12 @@
 <?php
 
 use NewDoc\Csrf;
+use NewDoc\CompanySpreadsheetSchema;
 
 $title = $company['name'];
 $active = 'companies';
 $statusLabels = ['ativo' => 'Ativo', 'inativo' => 'Inativo', 'inexistente' => 'Sem contrato'];
-$spreadsheetLabels = [
-    'company' => 'Informações cadastrais',
-    'newsic' => 'Newsic',
-    'newbot' => 'Newbot',
-    'newvoz' => 'Newvoz',
-];
+$spreadsheetLabels = CompanySpreadsheetSchema::sectionLabels();
 $canExportSpreadsheet = in_array(true, $spreadsheetExportPermissions, true);
 $canImportSpreadsheet = in_array(true, $spreadsheetImportPermissions, true);
 $newsicStatus = null;
@@ -115,7 +111,7 @@ foreach ($newsicInstances as $newsicInstance) {
         </button>
     </div>
     <p class="company-sheet-help">A importação funciona somente com o modelo oficial baixado do NewDOC. Não use planilhas criadas manualmente ou modelos de terceiros.</p>
-    <p class="company-sheet-help">Nas abas Newsic e Newbot, cada instância usa uma linha <code>record_type=instance</code>. As linhas filhas repetem o mesmo <code>instance_ref</code>. Para atualizar use <code>record_id</code>; para criar uma instância use <code>instance_ref=novo-codigo</code> e deixe <code>record_id</code> vazio.</p>
+    <p class="company-sheet-help">Cada subtipo tem uma aba própria. Nas abas de registros filhos, use a coluna <strong>Referência da instância</strong> para vincular cada linha à instância Newsic ou Newbot. Para atualizar, mantenha o <strong>ID do registro</strong>; para criar uma instância, informe uma referência iniciada por <code>novo-</code> na aba de instâncias e repita-a nas abas filhas correspondentes.</p>
     <a class="button button-secondary company-sheet-model" href="/empresas/<?= h($company['id']) ?>/planilha/modelo">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m0 0 5-5m-5 5-5-5"/><path d="M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
         Baixar modelo oficial
@@ -124,10 +120,10 @@ foreach ($newsicInstances as $newsicInstance) {
         <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
         <input type="hidden" name="confirm_import" value="1">
         <fieldset>
-            <legend>Seções que serão importadas</legend>
+            <legend>Abas que serão importadas</legend>
             <label class="company-sheet-option company-sheet-option-all">
                 <input type="checkbox" data-company-select-all="import">
-                <span><strong>Tudo</strong><small>Selecionar ou desmarcar todas as seções disponíveis</small></span>
+                <span><strong>Tudo</strong><small>Selecionar ou desmarcar todas as abas disponíveis</small></span>
             </label>
             <?php foreach ($spreadsheetLabels as $key => $label): ?>
                 <?php if (!empty($spreadsheetImportPermissions[$key])): ?>
@@ -164,10 +160,10 @@ foreach ($newsicInstances as $newsicInstance) {
     <form class="company-sheet-form" action="/empresas/<?= h($company['id']) ?>/planilha/exportar" method="post" data-company-export-form data-filename="empresa-<?= h($company['id']) ?>-newdoc.xlsx">
         <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
         <fieldset>
-            <legend>Seções que serão exportadas</legend>
+            <legend>Abas que serão exportadas</legend>
             <label class="company-sheet-option company-sheet-option-all">
                 <input type="checkbox" data-company-select-all="export" checked>
-                <span><strong>Tudo</strong><small>Selecionar ou desmarcar todas as seções disponíveis</small></span>
+                <span><strong>Tudo</strong><small>Selecionar ou desmarcar todas as abas disponíveis</small></span>
             </label>
             <?php foreach ($spreadsheetLabels as $key => $label): ?>
                 <?php if (!empty($spreadsheetExportPermissions[$key])): ?>
