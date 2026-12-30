@@ -564,7 +564,8 @@ try {
     ] as $childSection) {
         [$childHeaders, $childRows] = $rowsFromGrid($sheets[CompanySpreadsheetSchema::sectionLabels()[$childSection]]);
         $assert(count($childRows) === 1, 'exportação fornece registro para importação: ' . $childSection);
-        $childRows[0]['Observações'] = 'Atualizado pela aba ' . CompanySpreadsheetSchema::sectionLabels()[$childSection];
+        $notesHeader = CompanySpreadsheetSchema::fieldLabel($childSection, 'notes');
+        $childRows[0][$notesHeader] = 'Atualizado pela aba ' . CompanySpreadsheetSchema::sectionLabels()[$childSection];
         $childWorkbook = $xlsx->create([$makeSheet($childSection, [$childRows[0]])]);
         $childResult = $service->import(1, $childWorkbook, [$childSection]);
         $assert($childResult['updated'] === 1, 'importação atualiza o subtipo sem trocar a instância pai: ' . $childSection);
