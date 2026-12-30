@@ -33,7 +33,7 @@ try {
     ]);
     $pdo->exec('PRAGMA foreign_keys = ON');
     $pdo->exec('CREATE TABLE schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');
-    foreach (['001_initial_schema.sql', '002_newsic_schema.sql', '003_newbot_schema.sql', '004_newbot_management.sql', '018_multiple_active_instances.sql'] as $migration) {
+    foreach (['001_initial_schema.sql', '002_newsic_schema.sql', '003_newbot_schema.sql', '004_newbot_management.sql', '019_newbot_attendant_password.sql', '018_multiple_active_instances.sql'] as $migration) {
         $pdo->exec((string) file_get_contents(dirname(__DIR__) . '/database/migrations/' . $migration));
         $pdo->prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)')->execute([$migration, $at]);
     }
