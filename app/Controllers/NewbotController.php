@@ -95,13 +95,14 @@ final class NewbotController
         ],
         'attendants' => [
             'table' => 'newbot_attendants',
-            'label' => 'Atendentes',
+            'label' => 'Atendente',
             'summary_field' => 'name',
             'fields' => [
                 'name' => ['label' => 'Nome', 'type' => 'text', 'max' => 160],
                 'username' => ['label' => 'Usuário', 'type' => 'text', 'max' => 160, 'preserve' => true],
+                'password' => ['label' => 'Senha', 'type' => 'secret', 'column' => 'password_encrypted'],
                 'email' => ['label' => 'E-mail', 'type' => 'email', 'max' => 254],
-                'department' => ['label' => 'Setor', 'type' => 'text', 'max' => 160],
+                'department' => ['label' => 'Departamento', 'type' => 'text', 'max' => 160],
                 'attendant_type' => ['label' => 'Tipo', 'type' => 'text', 'max' => 120],
                 'notes' => ['label' => 'Observações', 'type' => 'textarea', 'max' => 2000],
             ],
