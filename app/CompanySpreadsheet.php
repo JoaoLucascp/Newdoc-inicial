@@ -1008,12 +1008,13 @@ final class CompanySpreadsheet
         }
         $conditions = [];
         $parameters = [];
-        foreach ($identity as $field) {
-            $conditions[] = $field . ' IS :' . $field;
-            $parameters[$field] = $data[$field] ?? null;
+        foreach ($identity as $index => $field) {
+            $parameter = 'identity_' . $index;
+            $conditions[] = $field . ' IS :' . $parameter;
+            $parameters[$parameter] = $data[$field] ?? null;
         }
-        $sql = 'SELECT id FROM ' . $definition['table'] . ' WHERE ' . $definition['foreign_key'] . ' = :foreign_id AND '
-            . implode(' AND ', $conditions) . ' ORDER BY id LIMIT 3';
+        $sql = 'SELECT id FROM ' . $definition['table'] . ' WHERE ' . $definition['foreign_key'] . ' = :foreign_id AND ('
+            . implode(' OR ', $conditions) . ') ORDER BY id LIMIT 3';
         $parameters['foreign_id'] = $foreignId;
         $query = $this->pdo->prepare($sql);
         $query->execute($parameters);
