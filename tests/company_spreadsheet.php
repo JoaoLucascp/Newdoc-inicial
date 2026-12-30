@@ -306,7 +306,8 @@ try {
     $assert(
         CompanySpreadsheetSchema::headers('newbot_supervisors') === ['Referência da instância', 'ID do registro', 'Nome do supervisor', 'Login do supervisor', 'E-mail', 'Senha', 'Observação'],
         'aba Newbot - Supervisores mantém ordem e campos canônicos de importação/exportação'
-    );    $assert(
+    );
+    $assert(
         CompanySpreadsheetSchema::headers('newbot_supervisors') === ['Referência da instância', 'ID do registro', 'Nome do supervisor', 'Login do supervisor', 'E-mail', 'Senha', 'Observação'],
         'aba Newbot Supervisores mantém ordem e inclui senha/observação no contrato XLSX'
     );
@@ -347,6 +348,10 @@ try {
     $assert(count($sheets['Newbot - Integrações']) >= 2, 'aba de integrações exporta registros');
     $assert(count($sheets['Newbot - Atendentes']) >= 2, 'aba de atendentes exporta registros');
     $assert(count($sheets['Newbot - Supervisores']) >= 2, 'aba de supervisores exporta registros');
+    $assert(
+        array_slice($sheets['Newbot - Supervisores'][1], 2) === ['Nome do supervisor', 'Login do supervisor', 'E-mail', 'Senha', 'Observação'],
+        'exportação Newbot Supervisores respeita ordem Nome/Login/E-mail/Senha/Observação'
+    );
     $assert(
         array_slice($sheets['Newbot - Supervisores'][1], 2) === ['Nome do supervisor', 'Login do supervisor', 'E-mail', 'Senha', 'Observação'],
         'exportação Newbot Supervisores usa a ordem canônica de colunas'
