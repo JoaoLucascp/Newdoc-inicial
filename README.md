@@ -76,6 +76,15 @@ A tarefa chama o PHP CLI e o script `bin/backup.php --scheduled`. Se a instalaç
 O registro é feito sem informar `/RU` ou `/RL`: o Agendador usa o contexto de segurança da identidade que registra a tarefa, no modo de logon interativo (`InteractiveToken`). Na instalação típica, essa identidade é a conta que executa o serviço web; em servidor de desenvolvimento, pode ser o usuário que iniciou o PHP. A tarefa depende de essa mesma conta manter uma sessão do Windows iniciada. Bloquear a tela não equivale a encerrar a sessão, mas fazer logoff ou reiniciar o Windows sem login automático pode impedir a execução até que a sessão seja iniciada novamente.
 
 **Pré-requisitos de produção:** a identidade do serviço web precisa ter permissão para criar/alterar a tarefa no Agendador e acesso de leitura ao projeto, ao arquivo `.env`, ao banco SQLite e aos documentos criptografados, além de gravação no diretório de backup configurado. Não é necessário conceder `SYSTEM`/`HIGHEST` nem armazenar senha adicional para o modelo atual. Restrinja o acesso ao `.env` e à chave `CREDENTIALS_KEY`.
+
+## Regra de instâncias Newsic e Newbot
+
+- Cada empresa pode possuir múltiplas instâncias Newsic e múltiplas instâncias Newbot simultaneamente ativas.
+- Não existe limite de quantidade de instâncias ativas ou inativas por categoria e por empresa.
+- O vínculo é feito pelo `company_id`; empresas homônimas e filiais continuam sendo registros distintos.
+- Registros dependentes permanecem vinculados ao ID da instância correspondente, sem compartilhamento automático entre instâncias.
+- A migration `018_multiple_active_instances.sql` remove os índices parciais que impediam mais de uma instância ativa da mesma categoria por empresa. Aplicá-la somente pelo fluxo normal, após backup operacional e autorização explícita.
+
 ## Usuário de teste
 
 | E-mail              | Senha             | Perfil                                                    |
