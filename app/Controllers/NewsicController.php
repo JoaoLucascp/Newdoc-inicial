@@ -492,15 +492,6 @@ final class NewsicController
             if ($this->pdo->inTransaction()) {
                 $this->pdo->rollBack();
             }
-            if ($this->isActiveInstanceConflict($exception)) {
-                return $this->show(
-                    $id,
-                    ['Esta empresa já possui outra instância Newsic ativa.'],
-                    422,
-                    false,
-                    ['section' => 'server', 'values' => $values, 'field_errors' => ['status' => 'Esta empresa já possui outra instância Newsic ativa.']]
-                );
-            }
 
             throw $exception;
         } catch (\Throwable $exception) {
