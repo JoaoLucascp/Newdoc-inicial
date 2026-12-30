@@ -109,8 +109,8 @@ function testMigrationsAndCompanies(PDO $pdo, string $now): array
         '015_system_backup_runs.sql',
         '016_audit_logs_immutable.sql',
         '017_system_backup_restore_source.sql',
-        '019_newbot_attendant_password.sql',
         '018_multiple_active_instances.sql',
+        '019_newbot_attendant_password.sql',
     ];
 
     expect(
