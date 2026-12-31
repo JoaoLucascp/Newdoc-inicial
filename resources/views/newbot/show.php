@@ -45,7 +45,7 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
 $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
 ?>
 <link rel="stylesheet" href="/assets/newbot-form.css?v=2">
-<link rel="stylesheet" href="/assets/newbot-instance.css?v=16">
+<link rel="stylesheet" href="/assets/newbot-instance.css?v=17">
 <script src="/assets/newbot-form.js?v=2" defer></script>
 <script src="/assets/newbot-instance.js?v=8" defer></script>
 <div class="nb-page">
@@ -222,6 +222,12 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                     <div class="nbi-dialog-body">
                         <?php
                         $fields = $section['fields'];
+                        if ($type === 'administrators') {
+                            $adminFieldOrder = ['name' => 0, 'login' => 1, 'email' => 2, 'password' => 3, 'notes' => 4];
+                            usort($fields, static fn (array $a, array $b): int =>
+                                ($adminFieldOrder[$a['name']] ?? 99) <=> ($adminFieldOrder[$b['name']] ?? 99)
+                            );
+                        }
                         $values = $recordValues;
                         $secretFields = $record['secret_fields'];
                         $prefix = 'record-' . $type . '-' . $recordId;
@@ -248,6 +254,12 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                 <div class="nbi-dialog-body">
                     <?php
                     $fields = $section['fields'];
+                    if ($type === 'administrators') {
+                        $adminFieldOrder = ['name' => 0, 'login' => 1, 'email' => 2, 'password' => 3, 'notes' => 4];
+                        usort($fields, static fn (array $a, array $b): int =>
+                            ($adminFieldOrder[$a['name']] ?? 99) <=> ($adminFieldOrder[$b['name']] ?? 99)
+                        );
+                    }
                     $values = $newMatches ? ($formState['values'] ?? []) : [];
                     $secretFields = [];
                     $prefix = 'new-' . $type;
