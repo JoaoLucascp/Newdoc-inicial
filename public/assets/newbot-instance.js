@@ -126,10 +126,11 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
 /* Data grid: resize, sort e paginação client-side para Equipe e acessos. */
 (() => {
     const MIN_WIDTHS = {
-        name: 120, login: 88, username: 88, password: 96,
-        email: 160, notes: 130, contact: 120, department: 120,
+        name: 120, login: 88, username: 88, password: 136,
+        email: 190, notes: 130, contact: 120, department: 120,
         attendant_type: 88
     };
+    const ACTIONS_WIDTH = 104;
     const PAGE_SIZES = [5, 10, 25, 50];
 
     const safeStorage = {
@@ -173,7 +174,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
             const col = document.createElement('col');
             colgroup.appendChild(col);
             if (index === actionsIndex) {
-                col.style.width = '96px';
+                col.style.width = ACTIONS_WIDTH + 'px';
                 return;
             }
             const name = th.dataset.column || String(index);
@@ -186,7 +187,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
 
         const applyWidths = () => {
             const total = headers.reduce((sum, th, index) => {
-                if (index === actionsIndex) return sum + 96;
+                if (index === actionsIndex) return sum + ACTIONS_WIDTH;
                 const name = th.dataset.column || String(index);
                 const width = widths[name] || MIN_WIDTHS[name] || 96;
                 colgroup.children[index].style.width = width + 'px';
@@ -215,6 +216,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
             const kind = th.dataset.columnKind || 'text';
             const resizer = document.createElement('span');
             resizer.className = 'nbi-grid-resizer';
+            resizer.dataset.edge = 'right';
             resizer.setAttribute('role', 'separator');
             resizer.setAttribute('aria-orientation', 'vertical');
             resizer.setAttribute('aria-label', 'Redimensionar coluna ' + th.textContent.trim());

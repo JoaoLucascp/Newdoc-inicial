@@ -263,3 +263,67 @@
         flex-wrap: wrap;
     }
 }
+
+
+/* Ajustes incrementais da grade: rolagem contida, ações sticky e alça na borda direita. */
+.nb-page .nbi-team-grid-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-gutter: stable;
+}
+.nb-page .nbi-team-table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.nb-page .nbi-team-table th[data-column="password"],
+.nb-page .nbi-team-table td[data-column="password"] {
+    min-width: 136px;
+}
+.nb-page .nbi-team-table th[data-column="email"],
+.nb-page .nbi-team-table td[data-column="email"] {
+    min-width: 190px;
+}
+.nb-page .nbi-team-table .nbi-actions-col {
+    position: sticky;
+    right: 0;
+    width: 104px;
+    min-width: 104px;
+    max-width: 104px;
+    z-index: 3;
+    background: #fff;
+    border-left: 1px solid var(--nb-line);
+    box-shadow: -8px 0 12px -12px rgba(16, 36, 66, .55);
+}
+.nb-page .nbi-team-table thead .nbi-actions-col {
+    z-index: 6;
+    background: var(--nb-bg);
+}
+.nb-page .nbi-team-table .nbi-actions-cell {
+    min-width: 104px;
+    justify-content: center;
+}
+
+/* A única área de arraste é uma faixa estreita ancorada no limite direito do TH. */
+.nb-page .nbi-team-table th[data-column] {
+    padding-right: 16px;
+}
+.nb-page .nbi-team-table .nbi-grid-resizer {
+    top: 0;
+    right: 0;
+    left: auto;
+    width: 10px;
+    height: 100%;
+    margin: 0;
+    cursor: col-resize;
+    touch-action: none;
+}
+.nb-page .nbi-team-table .nbi-grid-resizer::after {
+    top: 22%;
+    bottom: 22%;
+    left: 4px;
+    width: 2px;
+}
