@@ -621,27 +621,27 @@
 
 
 /* Modais de administrador: grade e campos com largura integral. */
-.nb-page .nbi-dialog:has(.nbi-dialog-body .nbi-admin-secret-field) .nbi-dialog-body {
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body {
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.nb-page .nbi-dialog-body .nbi-admin-secret-field {
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body .nbi-admin-secret-field {
     grid-column: auto;
     min-width: 0;
     width: 100%;
 }
-.nb-page .nbi-dialog-body .nbi-admin-secret-field .form-input,
-.nb-page .nbi-dialog-body .form-field:not(.nbi-admin-secret-field) .form-input,
-.nb-page .nbi-dialog-body .form-field:not(.nbi-admin-secret-field) .form-select {
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body .nbi-admin-secret-field .form-input,
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body .form-field:not(.nbi-admin-secret-field) .form-input,
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body .form-field:not(.nbi-admin-secret-field) .form-select {
     width: 100% !important;
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
 }
-.nb-page .nbi-dialog-body .nbi-admin-secret-field .field-help {
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body .nbi-admin-secret-field .field-help {
     font-weight: 400;
 }
 @media (max-width: 560px) {
-    .nb-page .nbi-dialog:has(.nbi-admin-secret-field) .nbi-dialog-body {
+    .nb-page .nbi-dialog-body.nbi-admin-dialog-body {
         grid-template-columns: minmax(0, 1fr);
     }
 }
