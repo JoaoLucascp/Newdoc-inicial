@@ -645,3 +645,39 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+/* Grade em duas colunas apenas nos modais de Administrador. */
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field .form-input,
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field .form-select,
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field textarea {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field.field-wide {
+    grid-column: 1 / -1;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .nbi-admin-secret-field {
+    grid-column: auto;
+}
+@media (max-width: 560px) {
+    .nb-page .nbi-dialog-body.nbi-admin-dialog-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
