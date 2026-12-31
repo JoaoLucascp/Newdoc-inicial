@@ -493,3 +493,12 @@
     padding-right: 0;
     gap: 6px;
 }
+
+
+/* Administrador: remover o gutter reservado que afastava o fundo do TH Ações da borda do card. */
+.nb-page .nbi-team-grid-wrap:has(> .nbi-table-administrators) {
+    scrollbar-gutter: auto;
+}
+.nb-page .nbi-table-administrators thead th.nbi-actions-col {
+    background: var(--nb-bg);
+}
