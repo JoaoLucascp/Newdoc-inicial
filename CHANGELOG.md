@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-31 — Entrega concluída
+
+### Newbot — senha de atendentes (migration 019)
+
+- Adicionado o campo `password_encrypted` em `newbot_attendants`, preservando `notes`.
+- Senha armazenada criptografada e mascarada na interface.
+- Edição sem nova senha preserva a credencial existente.
+- Auditoria não registra senha em texto puro.
+- Validação de banco e fluxo funcional concluída; checklist integralmente aprovado em 2026-12-31.
+
 ## Em desenvolvimento
 
 ### Múltiplas instâncias ativas por empresa
