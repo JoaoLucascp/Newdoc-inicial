@@ -569,3 +569,23 @@
     margin: 0;
     padding: 0;
 }
+
+
+/* Administrador: divisórias verticais discretas em todas as colunas. */
+.nb-page .nbi-table-administrators.nbi-team-table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.nb-page .nbi-table-administrators.nbi-team-table th,
+.nb-page .nbi-table-administrators.nbi-team-table td {
+    border-right: 1px solid rgba(15, 23, 42, 0.08);
+}
+.nb-page .nbi-table-administrators.nbi-team-table th.nbi-actions-col,
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col {
+    border-right: 0;
+    border-left: 1px solid rgba(15, 23, 42, 0.08);
+}
+.nb-page .nbi-table-administrators.nbi-team-table th[data-column="name"],
+.nb-page .nbi-table-administrators.nbi-team-table td[data-column="name"] {
+    border-right: 1px solid rgba(15, 23, 42, 0.08);
+}
