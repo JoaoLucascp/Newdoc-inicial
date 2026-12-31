@@ -327,3 +327,35 @@
     left: 4px;
     width: 2px;
 }
+
+
+/* A grade fica contida no card; somente o wrapper pode rolar horizontalmente. */
+.nb-page .nbi-team-grid-wrap {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+}
+.nb-page .nbi-team-table {
+    table-layout: fixed;
+}
+.nb-page .nbi-team-table .nbi-actions-col {
+    position: sticky;
+    right: 0;
+    z-index: 5;
+    width: 104px;
+    min-width: 104px;
+    max-width: 104px;
+    background: #fff;
+}
+.nb-page .nbi-team-table thead .nbi-actions-col {
+    z-index: 7;
+    background: var(--nb-bg);
+}
+.nb-page .nbi-team-table .nbi-grid-resizer {
+    right: 0;
+    left: auto;
+    width: 10px;
+}

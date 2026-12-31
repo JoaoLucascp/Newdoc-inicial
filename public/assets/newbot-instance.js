@@ -133,13 +133,24 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
     const ACTIONS_WIDTH = 104;
     const PAGE_SIZES = [5, 10, 25, 50];
 
-    const safeStorage = {
-        get(key) {
-            try { return window.localStorage.getItem(key); } catch (_) { return null; }
-        },
-        set(key, value) {
-            try { window.localStorage.setItem(key, value); } catch (_) { /* storage opcional */ }
-        }
+    const measureHeaderMinimum = (th) => {
+        const label = Array.from(th.childNodes)
+            .filter((node) => node.nodeType === Node.TEXT_NODE)
+            .map((node) => node.textContent)
+            .join(' ')
+            .trim() || th.textContent.trim();
+        const style = window.getComputedStyle(th);
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        if (context) context.font = style.font;
+        const labelWidth = context ? context.measureText(label).width : label.length * 8;
+        const padding = (Number.parseFloat(style.paddingLeft) || 0) +
+            (Number.parseFloat(style.paddingRight) || 0);
+        const iconStyle = window.getComputedStyle(th, '::after');
+        const iconWidth = iconStyle.content !== 'none' && iconStyle.content !== 'normal'
+            ? (Number.parseFloat(iconStyle.width) || 12) : 0;
+        const handleWidth = 10;
+        return Math.ceil(labelWidth + padding + iconWidth + handleWidth + 12);
     };
 
     const initGrid = (table) => {
@@ -166,9 +177,8 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
         if (actionsIndex < 0) return;
 
         const rows = Array.from(body.querySelectorAll('tr[data-grid-row]'));
-        const gridKey = table.dataset.gridKey || 'newbot-grid';
-        const widthKey = gridKey + '-widths';
         const widths = {};
+        const minimumWidths = {};
         const colgroup = document.createElement('colgroup');
         headers.forEach((th, index) => {
             const col = document.createElement('col');
@@ -178,7 +188,8 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
                 return;
             }
             const name = th.dataset.column || String(index);
-            const minimum = MIN_WIDTHS[name] || 96;
+            const minimum = Math.max(MIN_WIDTHS[name] || 96, measureHeaderMinimum(th));
+            minimumWidths[name] = minimum;
             const measured = Math.max(minimum, Math.round(th.getBoundingClientRect().width));
             widths[name] = measured;
             col.style.width = measured + 'px';
@@ -197,17 +208,6 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
             table.style.minWidth = '940px';
         };
 
-        let savedWidths = {};
-        try {
-            const parsed = JSON.parse(safeStorage.get(widthKey) || '{}');
-            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) savedWidths = parsed;
-        } catch (_) { savedWidths = {}; }
-        Object.keys(widths).forEach((name) => {
-            const saved = Number(savedWidths[name]);
-            if (Number.isFinite(saved) && saved >= (MIN_WIDTHS[name] || 96) && saved <= 900) {
-                widths[name] = Math.round(saved);
-            }
-        });
         applyWidths();
 
         headers.forEach((th, index) => {
@@ -217,6 +217,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
             const resizer = document.createElement('span');
             resizer.className = 'nbi-grid-resizer';
             resizer.dataset.edge = 'right';
+            resizer.setAttribute('data-resize-edge', 'right');
             resizer.setAttribute('role', 'separator');
             resizer.setAttribute('aria-orientation', 'vertical');
             resizer.setAttribute('aria-label', 'Redimensionar coluna ' + th.textContent.trim());
@@ -233,7 +234,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
                 startWidth = widths[name] || th.getBoundingClientRect().width;
                 resizer.setPointerCapture?.(event.pointerId);
                 const move = (moveEvent) => {
-                    const next = Math.max(MIN_WIDTHS[name] || 96, Math.min(900, startWidth + moveEvent.clientX - startX));
+                    const next = Math.max(minimumWidths[name] || MIN_WIDTHS[name] || 96, Math.min(900, startWidth + moveEvent.clientX - startX));
                     widths[name] = Math.round(next);
                     applyWidths();
                 };
@@ -241,7 +242,6 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
                     resizer.removeEventListener('pointermove', move);
                     resizer.removeEventListener('pointerup', finish);
                     resizer.removeEventListener('pointercancel', finish);
-                    safeStorage.set(widthKey, JSON.stringify(widths));
                 };
                 resizer.addEventListener('pointermove', move);
                 resizer.addEventListener('pointerup', finish, { once: true });
@@ -252,9 +252,8 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
                 if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
                 event.preventDefault();
                 const delta = event.key === 'ArrowRight' ? 16 : -16;
-                widths[name] = Math.max(MIN_WIDTHS[name] || 96, Math.min(900, (widths[name] || 120) + delta));
+                widths[name] = Math.max(minimumWidths[name] || MIN_WIDTHS[name] || 96, Math.min(900, (widths[name] || 120) + delta));
                 applyWidths();
-                safeStorage.set(widthKey, JSON.stringify(widths));
             });
 
             if (kind === 'secret') {
