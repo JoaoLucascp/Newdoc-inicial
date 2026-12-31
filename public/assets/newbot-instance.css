@@ -523,3 +523,49 @@
 .nb-page .nbi-table-administrators thead th.nbi-actions-col {
     background: var(--nb-bg);
 }
+
+
+/* Administrador: folga efetiva para os dois controles da coluna Ações. */
+.nb-page .nbi-table-administrators.nbi-team-table th.nbi-actions-col,
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col {
+    position: sticky;
+    right: 0;
+    width: 128px;
+    min-width: 128px;
+    max-width: 128px;
+    box-sizing: border-box;
+    overflow: visible;
+    padding-left: 10px;
+    padding-right: 10px;
+    background: #fff;
+    z-index: 6;
+}
+.nb-page .nbi-table-administrators.nbi-team-table thead th.nbi-actions-col {
+    z-index: 9;
+    background: var(--nb-bg);
+    text-align: center;
+    white-space: nowrap;
+}
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    overflow: visible;
+}
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell > .nbi-icon,
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell > .nbi-inline,
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell > .nbi-inline .nbi-icon {
+    flex: 0 0 auto;
+}
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell > .nbi-inline {
+    display: flex;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
