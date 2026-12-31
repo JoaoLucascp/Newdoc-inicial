@@ -219,7 +219,7 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                     <?php if ($matches && $errors !== []): ?>
                         <ul class="nbi-errors"><?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?></ul>
                     <?php endif; ?>
-                    <div class="nbi-dialog-body">
+                    <div class="nbi-dialog-body<?= $type === 'administrators' ? ' nbi-admin-dialog-body' : '' ?>">
                         <?php
                         $fields = $section['fields'];
                         if ($type === 'administrators') {
@@ -251,7 +251,7 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                 <?php if ($newMatches && $errors !== []): ?>
                     <ul class="nbi-errors"><?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?></ul>
                 <?php endif; ?>
-                <div class="nbi-dialog-body">
+                <div class="nbi-dialog-body<?= $type === 'administrators' ? ' nbi-admin-dialog-body' : '' ?>">
                     <?php
                     $fields = $section['fields'];
                     if ($type === 'administrators') {
