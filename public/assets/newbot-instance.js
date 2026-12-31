@@ -97,11 +97,20 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
             resizeTextarea(field);
         });
 
-        const isAdministratorDialog = dialog.querySelector('.nbi-dialog-body.nbi-admin-dialog-body') !== null;
-        if (isAdministratorDialog) {
-            dialog.querySelectorAll('.nbi-dialog-body.nbi-admin-dialog-body input.form-input').forEach((field) => {
+        const adminBody = dialog.querySelector('.nbi-dialog-body.nbi-admin-dialog-body');
+        if (adminBody) {
+            adminBody.querySelectorAll('input.form-input, select.form-select').forEach((field) => {
                 field.classList.remove('nbi-adaptive-input');
                 field.style.removeProperty('--nbi-input-width');
+                field.style.width = '100%';
+                field.style.minWidth = '0';
+                field.style.maxWidth = '100%';
+                field.style.boxSizing = 'border-box';
+            });
+            adminBody.querySelectorAll('input.form-input, select.form-select').forEach((field) => {
+                field.addEventListener('input', () => {
+                    field.style.width = '100%';
+                });
             });
         } else {
             dialog.querySelectorAll(
@@ -119,7 +128,6 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
             });
         }
     };
-
     document.querySelectorAll('dialog.nbi-dialog[data-open]').forEach(enhanceDialog);
 
     document.querySelectorAll('[data-dialog-open]').forEach((button) => {
