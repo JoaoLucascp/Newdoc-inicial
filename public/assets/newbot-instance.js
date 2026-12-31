@@ -97,19 +97,27 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
             resizeTextarea(field);
         });
 
-        dialog.querySelectorAll(
-            '.nbi-dialog-body input.form-input[type="text"],' +
-            '.nbi-dialog-body input.form-input[type="email"],' +
-            '.nbi-dialog-body input.form-input[type="url"],' +
-            '.nbi-dialog-body input.form-input[type="tel"]'
-        ).forEach((field) => {
-            if (field.dataset.nbiAdaptive !== 'true') {
-                field.dataset.nbiAdaptive = 'true';
-                field.classList.add('nbi-adaptive-input');
-                field.addEventListener('input', () => resizeAdaptiveInput(field));
-            }
-            resizeAdaptiveInput(field);
-        });
+        const isAdministratorDialog = dialog.querySelector('.nbi-dialog-body.nbi-admin-dialog-body') !== null;
+        if (isAdministratorDialog) {
+            dialog.querySelectorAll('.nbi-dialog-body.nbi-admin-dialog-body input.form-input').forEach((field) => {
+                field.classList.remove('nbi-adaptive-input');
+                field.style.removeProperty('--nbi-input-width');
+            });
+        } else {
+            dialog.querySelectorAll(
+                '.nbi-dialog-body input.form-input[type="text"],' +
+                '.nbi-dialog-body input.form-input[type="email"],' +
+                '.nbi-dialog-body input.form-input[type="url"],' +
+                '.nbi-dialog-body input.form-input[type="tel"]'
+            ).forEach((field) => {
+                if (field.dataset.nbiAdaptive !== 'true') {
+                    field.dataset.nbiAdaptive = 'true';
+                    field.classList.add('nbi-adaptive-input');
+                    field.addEventListener('input', () => resizeAdaptiveInput(field));
+                }
+                resizeAdaptiveInput(field);
+            });
+        }
     };
 
     document.querySelectorAll('dialog.nbi-dialog[data-open]').forEach(enhanceDialog);
