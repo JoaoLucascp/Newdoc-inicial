@@ -110,6 +110,28 @@ helper em `tools/NewDoc.Helper`, em C#/.NET 8, distribuído como executável aut
 - Testes automatizados passaram (`php -l` e suítes). Teste manual no navegador e em máquina limpa passou.
 - **PR para a `main` ainda não foi aberto.** Quem clonar a `main` não tem o helper nem o pacote.
 
+## Entrega concluída — Newbot: senha de atendentes (migration 019)
+
+**Status: concluída e validada em 2026-12-31.** PR #84 foi integrado à `main` (merge commit `58e1d096351af174332d288c03bf7e40e1131e24`). A migration 019 foi aplicada no ambiente local após backup validado.
+
+### Checklist de encerramento
+
+- [x] Abrir uma instância Newbot.
+- [x] Criar um atendente de teste com senha fictícia.
+- [x] Confirmar que a senha aparece mascarada na interface.
+- [x] Editar o atendente sem preencher uma nova senha.
+- [x] Confirmar que a credencial anterior continua válida.
+- [x] Verificar que a auditoria não registra a senha em texto puro.
+
+### Verificações de banco
+
+- [x] Migration 019 registrada exatamente uma vez em `schema_migrations.version`.
+- [x] Coluna `password_encrypted` presente em `newbot_attendants`.
+- [x] Campo `notes` preservado.
+- [x] Quatro registros comparados com o backup; IDs e valores de `notes` idênticos.
+
+**Observação operacional:** não reaplicar a migration 019 nem executar novamente `php bin/migrate.php` como parte deste encerramento. Nenhuma alteração de banco é necessária para fechar a entrega.
+
 ## Problemas conhecidos e armadilhas
 
 - **Edição não volta para o sistema.** O helper abre uma cópia local; se o usuário editar e salvar, o
