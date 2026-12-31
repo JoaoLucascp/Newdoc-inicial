@@ -142,6 +142,19 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
     };
 
     const initGrid = (table) => {
+        if (!table.getClientRects().length) {
+            const panel = table.closest('.nbi-tab-panel');
+            if (panel && typeof MutationObserver !== 'undefined') {
+                const observer = new MutationObserver(() => {
+                    if (!panel.hidden && table.getClientRects().length) {
+                        observer.disconnect();
+                        initGrid(table);
+                    }
+                });
+                observer.observe(panel, { attributes: true, attributeFilter: ['hidden'] });
+            }
+            return;
+        }
         const wrapper = table.closest('.nbi-table-wrap');
         const headRow = table.tHead?.rows[0];
         const body = table.tBodies[0];
