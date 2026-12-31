@@ -68,3 +68,56 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
         if (!window.confirm(form.dataset.confirm)) event.preventDefault();
     });
 });
+
+/* Auto-resize limitado e inputs curtos dimensionados pelo conteúdo. */
+(() => {
+    const resizeTextarea = (field) => {
+        field.style.height = 'auto';
+        const styles = window.getComputedStyle(field);
+        const minHeight = Number.parseFloat(styles.minHeight) || 84;
+        const maxHeight = Number.parseFloat(styles.maxHeight) || 240;
+        const contentHeight = field.scrollHeight;
+        const nextHeight = Math.min(maxHeight, Math.max(minHeight, contentHeight));
+        field.style.height = nextHeight + 'px';
+        field.style.overflowY = contentHeight > maxHeight ? 'auto' : 'hidden';
+    };
+
+    const resizeAdaptiveInput = (field) => {
+        const content = field.value || field.placeholder || '';
+        const characters = Math.max(12, Math.min(34, content.length + 2));
+        field.style.setProperty('--nbi-input-width', characters + 'ch');
+    };
+
+    const enhanceDialog = (dialog) => {
+        dialog.querySelectorAll('.nbi-dialog-body textarea.form-input').forEach((field) => {
+            if (field.dataset.nbiAutoResize !== 'true') {
+                field.dataset.nbiAutoResize = 'true';
+                field.addEventListener('input', () => resizeTextarea(field));
+            }
+            resizeTextarea(field);
+        });
+
+        dialog.querySelectorAll(
+            '.nbi-dialog-body input.form-input[type="text"],' +
+            '.nbi-dialog-body input.form-input[type="email"],' +
+            '.nbi-dialog-body input.form-input[type="url"],' +
+            '.nbi-dialog-body input.form-input[type="tel"]'
+        ).forEach((field) => {
+            if (field.dataset.nbiAdaptive !== 'true') {
+                field.dataset.nbiAdaptive = 'true';
+                field.classList.add('nbi-adaptive-input');
+                field.addEventListener('input', () => resizeAdaptiveInput(field));
+            }
+            resizeAdaptiveInput(field);
+        });
+    };
+
+    document.querySelectorAll('dialog.nbi-dialog[data-open]').forEach(enhanceDialog);
+
+    document.querySelectorAll('[data-dialog-open]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const dialog = document.getElementById(button.dataset.dialogOpen);
+            if (dialog && dialog.open) enhanceDialog(dialog);
+        });
+    });
+})();

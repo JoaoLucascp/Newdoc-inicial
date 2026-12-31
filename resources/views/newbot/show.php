@@ -45,9 +45,9 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
 $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
 ?>
 <link rel="stylesheet" href="/assets/newbot-form.css?v=2">
-<link rel="stylesheet" href="/assets/newbot-instance.css?v=3">
+<link rel="stylesheet" href="/assets/newbot-instance.css?v=4">
 <script src="/assets/newbot-form.js?v=2" defer></script>
-<script src="/assets/newbot-instance.js?v=2" defer></script>
+<script src="/assets/newbot-instance.js?v=3" defer></script>
 <div class="nb-page">
 <nav class="nb-crumbs" aria-label="Trilha de navegação"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/newbot">Newbot</a><span aria-hidden="true">›</span><a href="/empresas/<?= $companyId ?>/newbot">Instâncias</a><span aria-hidden="true">›</span><span aria-current="page"><?= h($instance['instance_name'] ?: 'Instância #' . $instanceId) ?></span></nav>
 <header class="nb-head"><div><h1><?= h($instance['company_name']) ?></h1><p>Cadastre e gerencie a instância do Newbot.</p></div></header>
@@ -133,10 +133,10 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                             <div class="nbi-note"><?= (int) $section['record_count'] > 0 ? 'Dados técnicos restritos a técnicos e administradores.' : 'Nenhum registro cadastrado.' ?></div>
                         <?php else: ?>
                             <div class="nbi-table-wrap">
-                                <table class="nbi-table">
+                                <table class="nbi-table nbi-team-table nbi-table-<?= h($type) ?>">
                                     <thead>
                                         <tr>
-                                            <?php foreach ($spec['columns'] as $column): ?><th><?= h($column['label']) ?></th><?php endforeach; ?>
+                                            <?php foreach ($spec['columns'] as $column): ?><th data-column="<?= h($column['name']) ?>"><?= h($column['label']) ?></th><?php endforeach; ?>
                                             <th class="nbi-actions-col">Ações</th>
                                         </tr>
                                     </thead>
@@ -148,8 +148,14 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                                             <?php $recordId = (int) $record['values']['id']; ?>
                                             <tr>
                                                 <?php foreach ($spec['columns'] as $column): ?>
-                                                    <?php $revealTarget = ['administrators' => 'newbot_administrator', 'integrations' => 'newbot_integration'][$type] ?? null; ?>
-                                                    <td>
+                                                    <?php
+                                                    $revealTarget = ['administrators' => 'newbot_administrator', 'integrations' => 'newbot_integration'][$type] ?? null;
+                                                    $columnValue = $record['values'][$column['name']] ?? null;
+                                                    $cellTitle = ($column['kind'] ?? 'text') === 'text' && is_scalar($columnValue)
+                                                        ? trim((string) $columnValue)
+                                                        : '';
+                                                    ?>
+                                                    <td data-column="<?= h($column['name']) ?>"<?= $cellTitle !== '' ? ' title="' . h($cellTitle) . '"' : '' ?>>
                                                     <?php if ($newbotReveal && ($column['kind'] ?? '') === 'secret' && $revealTarget !== null && !empty($record['secret_fields'][$column['name']])): ?>
                                                         <?php
                                                         $credentialTarget = $revealTarget;

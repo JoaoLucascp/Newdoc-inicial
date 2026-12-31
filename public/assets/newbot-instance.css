@@ -63,3 +63,95 @@
 .nb-page .nbi-status{padding:0;border-radius:0;background:none;color:var(--nb-navy);font-weight:500}
 .nb-page .nbi-open-link{display:inline-flex;align-items:center;gap:6px}
 .nb-page .nbi-open-link svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Refinamento específico das tabelas da aba Equipe e acessos. */
+.nb-page .nbi-team-table {
+    table-layout: fixed;
+    min-width: 940px;
+}
+.nb-page .nbi-team-table th,
+.nb-page .nbi-team-table td {
+    box-sizing: border-box;
+    padding: 11px 10px;
+    vertical-align: middle;
+}
+.nb-page .nbi-team-table th[data-column],
+.nb-page .nbi-team-table td[data-column] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.nb-page .nbi-team-table .nbi-actions-col {
+    width: 96px;
+    min-width: 96px;
+    max-width: 96px;
+    text-align: center;
+    white-space: nowrap;
+}
+.nb-page .nbi-team-table .nbi-actions-cell {
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+.nb-page .nbi-team-table .nbi-inline {
+    display: inline-flex;
+}
+.nb-page .nbi-team-table .nbi-secret-field {
+    min-width: 0;
+}
+.nb-page .nbi-team-table .nbi-secret-field .form-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* As percentagens deixam a coluna de ações reservada e dão prioridade aos dados. */
+.nb-page .nbi-table-administrators [data-column="name"] { width: 18%; }
+.nb-page .nbi-table-administrators [data-column="login"] { width: 10%; }
+.nb-page .nbi-table-administrators [data-column="password"] { width: 10%; }
+.nb-page .nbi-table-administrators [data-column="email"] { width: 25%; }
+.nb-page .nbi-table-administrators [data-column="notes"] { width: 27%; }
+
+.nb-page .nbi-table-supervisors [data-column="name"] { width: 18%; }
+.nb-page .nbi-table-supervisors [data-column="login"] { width: 10%; }
+.nb-page .nbi-table-supervisors [data-column="email"] { width: 24%; }
+.nb-page .nbi-table-supervisors [data-column="password"] { width: 10%; }
+.nb-page .nbi-table-supervisors [data-column="notes"] { width: 28%; }
+
+.nb-page .nbi-table-responsibles [data-column="name"] { width: 20%; }
+.nb-page .nbi-table-responsibles [data-column="contact"] { width: 17%; }
+.nb-page .nbi-table-responsibles [data-column="email"] { width: 25%; }
+.nb-page .nbi-table-responsibles [data-column="department"] { width: 28%; }
+
+.nb-page .nbi-table-attendants [data-column="name"] { width: 14%; }
+.nb-page .nbi-table-attendants [data-column="username"] { width: 9%; }
+.nb-page .nbi-table-attendants [data-column="password"] { width: 9%; }
+.nb-page .nbi-table-attendants [data-column="email"] { width: 17%; }
+.nb-page .nbi-table-attendants [data-column="department"] { width: 12%; }
+.nb-page .nbi-table-attendants [data-column="attendant_type"] { width: 9%; }
+.nb-page .nbi-table-attendants [data-column="notes"] { width: 20%; }
+
+/* Controles dos modais: largura limitada ao campo e textarea autoajustável. */
+.nb-page .nbi-dialog-body .form-field {
+    min-width: 0;
+    max-width: 100%;
+}
+.nb-page .nbi-dialog-body .form-input,
+.nb-page .nbi-dialog-body .form-select {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+}
+.nb-page .nbi-dialog-body input.form-input.nbi-adaptive-input {
+    width: min(100%, var(--nbi-input-width, 34ch));
+    min-width: min(100%, 12ch);
+    max-width: 100%;
+}
+.nb-page .nbi-dialog-body textarea.form-input {
+    min-height: 84px;
+    max-height: 240px;
+    height: auto;
+    overflow-y: hidden;
+    resize: none;
+}
