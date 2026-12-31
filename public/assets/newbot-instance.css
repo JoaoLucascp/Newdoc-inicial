@@ -466,13 +466,28 @@
 .nb-page .nbi-table-administrators td[data-column="notes"] {
     min-width: 180px;
 }
-.nb-page .nbi-table-administrators .nbi-actions-col {
-    width: 100px;
-    min-width: 100px;
-    max-width: 100px;
+.nb-page .nbi-table-administrators th.nbi-actions-col,
+.nb-page .nbi-table-administrators td.nbi-actions-col {
+    width: 120px;
+    min-width: 120px;
+    max-width: 120px;
+    box-sizing: border-box;
+    padding-left: 8px;
+    padding-right: 8px;
 }
 .nb-page .nbi-table-administrators .nbi-actions-cell {
-    min-width: 100px;
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+}
+.nb-page .nbi-table-administrators .nbi-actions-cell > .nbi-icon,
+.nb-page .nbi-table-administrators .nbi-actions-cell > .nbi-inline {
+    flex: 0 0 auto;
 }
 
 
@@ -489,9 +504,15 @@
     text-align: right;
 }
 .nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell {
+    width: 100%;
+    min-width: 0;
     justify-content: flex-end;
-    padding-right: 0;
-    gap: 6px;
+    padding: 0;
+    gap: 8px;
+}
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell > .nbi-icon,
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell > .nbi-inline {
+    flex: 0 0 auto;
 }
 
 

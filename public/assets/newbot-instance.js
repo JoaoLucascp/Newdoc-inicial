@@ -176,7 +176,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
 
         const headers = Array.from(headRow.cells);
         const isAdministrator = table.classList.contains('nbi-table-administrators');
-        const actionsWidth = isAdministrator ? 110 : ACTIONS_WIDTH;
+        const actionsWidth = isAdministrator ? 120 : ACTIONS_WIDTH;
         const actionsIndex = headers.findIndex((th) => th.classList.contains('nbi-actions-col'));
         if (actionsIndex < 0) return;
 
