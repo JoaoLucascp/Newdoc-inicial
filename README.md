@@ -85,6 +85,14 @@ O registro é feito sem informar `/RU` ou `/RL`: o Agendador usa o contexto de s
 - Registros dependentes permanecem vinculados ao ID da instância correspondente, sem compartilhamento automático entre instâncias.
 - A migration `018_multiple_active_instances.sql` remove os índices parciais que impediam mais de uma instância ativa da mesma categoria por empresa. Aplicá-la somente pelo fluxo normal, após backup operacional e autorização explícita.
 
+## Atendentes Newbot
+
+- A migration `019_newbot_attendant_password.sql` adiciona o campo `password_encrypted` à tabela `newbot_attendants`, sem remover nem alterar o campo `notes`.
+- A senha do atendente é armazenada criptografada; a interface apresenta o valor mascarado.
+- Ao editar um atendente sem informar uma nova senha, a credencial existente é preservada.
+- A auditoria não registra a senha em texto puro nem o valor criptografado.
+- **Validação concluída em 2026-12-31:** migration registrada uma única vez; coluna `password_encrypted` presente; os quatro registros e seus valores de `notes` preservados em relação ao backup; fluxo funcional aprovado (criação, mascaramento, edição sem nova senha, preservação da credencial e auditoria sem segredo em texto puro).
+
 ## Usuário de teste
 
 | E-mail              | Senha             | Perfil                                                    |
