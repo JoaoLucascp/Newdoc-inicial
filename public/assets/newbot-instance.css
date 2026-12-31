@@ -359,3 +359,35 @@
     left: auto;
     width: 10px;
 }
+
+
+/* Colunas fixas da grade Equipe e acessos: Nome à esquerda e Ações à direita. */
+.nb-page .nbi-team-table th[data-column="name"],
+.nb-page .nbi-team-table td[data-column="name"] {
+    position: sticky;
+    left: 0;
+    background: #fff;
+    border-right: 1px solid var(--nb-line);
+    box-shadow: 7px 0 10px -12px rgba(16, 36, 66, .65);
+}
+.nb-page .nbi-team-table th[data-column="name"] {
+    z-index: 8;
+    background: var(--nb-bg);
+}
+.nb-page .nbi-team-table td[data-column="name"] {
+    z-index: 4;
+}
+.nb-page .nbi-team-table th.nbi-actions-col,
+.nb-page .nbi-team-table td.nbi-actions-col {
+    position: sticky;
+    right: 0;
+    width: 104px;
+    min-width: 104px;
+    max-width: 104px;
+    background: #fff;
+    z-index: 5;
+}
+.nb-page .nbi-team-table th.nbi-actions-col {
+    z-index: 7;
+    background: var(--nb-bg);
+}
