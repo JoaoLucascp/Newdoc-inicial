@@ -47,7 +47,7 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
 <link rel="stylesheet" href="/assets/newbot-form.css?v=2">
 <link rel="stylesheet" href="/assets/newbot-instance.css?v=5">
 <script src="/assets/newbot-form.js?v=2" defer></script>
-<script src="/assets/newbot-instance.js?v=5" defer></script>
+<script src="/assets/newbot-instance.js?v=4" defer></script>
 <div class="nb-page">
 <nav class="nb-crumbs" aria-label="Trilha de navegação"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/newbot">Newbot</a><span aria-hidden="true">›</span><a href="/empresas/<?= $companyId ?>/newbot">Instâncias</a><span aria-hidden="true">›</span><span aria-current="page"><?= h($instance['instance_name'] ?: 'Instância #' . $instanceId) ?></span></nav>
 <header class="nb-head"><div><h1><?= h($instance['company_name']) ?></h1><p>Cadastre e gerencie a instância do Newbot.</p></div></header>

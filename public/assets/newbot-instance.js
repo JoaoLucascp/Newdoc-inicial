@@ -319,7 +319,6 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
         headers.forEach((th, columnIndex) => {
             if (th.dataset.sortable !== 'true') return;
             th.tabIndex = 0;
-            th.setAttribute('role', 'button');
             th.setAttribute('aria-label', 'Ordenar por ' + th.textContent.replace(/▲|▼/g, '').trim());
             const sortByColumn = (event) => {
                 if (event?.target?.closest?.('.nbi-grid-resizer')) return;
