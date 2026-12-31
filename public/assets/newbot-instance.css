@@ -474,3 +474,22 @@
 .nb-page .nbi-table-administrators .nbi-actions-cell {
     min-width: 100px;
 }
+
+
+/* Administrador: alinhar Ações ao limite direito do card sem cortar os ícones. */
+.nb-page .nbi-table-administrators.nbi-team-table {
+    margin-right: 0;
+}
+.nb-page .nbi-table-administrators.nbi-team-table .nbi-actions-col {
+    right: 0;
+    padding-right: 0;
+    box-sizing: border-box;
+}
+.nb-page .nbi-table-administrators.nbi-team-table th.nbi-actions-col {
+    text-align: right;
+}
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell {
+    justify-content: flex-end;
+    padding-right: 0;
+    gap: 6px;
+}

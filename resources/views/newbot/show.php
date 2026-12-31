@@ -45,7 +45,7 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
 $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
 ?>
 <link rel="stylesheet" href="/assets/newbot-form.css?v=2">
-<link rel="stylesheet" href="/assets/newbot-instance.css?v=10">
+<link rel="stylesheet" href="/assets/newbot-instance.css?v=11">
 <script src="/assets/newbot-form.js?v=2" defer></script>
 <script src="/assets/newbot-instance.js?v=7" defer></script>
 <div class="nb-page">
