@@ -681,3 +681,41 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+/* Administrador: cada controle ocupa toda a célula da grade do modal. */
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field,
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > label.form-field {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    align-self: stretch;
+    box-sizing: border-box;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field:not(.field-wide) {
+    grid-column: auto;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field.field-wide {
+    grid-column: 1 / -1;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body .form-input,
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body .form-select {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .nbi-admin-secret-field {
+    grid-column: auto;
+    width: 100%;
+}
+@media (max-width: 560px) {
+    .nb-page .nbi-dialog-body.nbi-admin-dialog-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
