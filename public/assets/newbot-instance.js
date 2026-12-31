@@ -130,8 +130,8 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
         email: 190, notes: 130, contact: 120, department: 120,
         attendant_type: 88
     };
-    const ACTIONS_WIDTH = 104;
-    const ADMIN_INITIAL_WIDTHS = { name: 200, login: 150, password: 160, email: 240 };
+    const ACTIONS_WIDTH = 100;
+    const ADMIN_INITIAL_WIDTHS = { name: 200, login: 200, password: 200, email: 240 };
     const ADMIN_MIN_WIDTHS = { name: 160, login: 120, password: 140, email: 200, notes: 180 };
     const PAGE_SIZES = [5, 10, 25, 50];
 
