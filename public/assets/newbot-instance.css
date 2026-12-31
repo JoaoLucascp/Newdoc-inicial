@@ -437,3 +437,40 @@
     z-index: 7;
     background: var(--nb-bg);
 }
+
+
+/* Larguras e colunas fixas exclusivas do card Administrador. */
+.nb-page .nbi-table-administrators {
+    table-layout: fixed;
+}
+.nb-page .nbi-table-administrators th[data-column="name"],
+.nb-page .nbi-table-administrators td[data-column="name"] {
+    min-width: 160px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+.nb-page .nbi-table-administrators th[data-column="login"],
+.nb-page .nbi-table-administrators td[data-column="login"] {
+    min-width: 120px;
+}
+.nb-page .nbi-table-administrators th[data-column="password"],
+.nb-page .nbi-table-administrators td[data-column="password"] {
+    min-width: 140px;
+}
+.nb-page .nbi-table-administrators th[data-column="email"],
+.nb-page .nbi-table-administrators td[data-column="email"] {
+    min-width: 200px;
+}
+.nb-page .nbi-table-administrators th[data-column="notes"],
+.nb-page .nbi-table-administrators td[data-column="notes"] {
+    min-width: 180px;
+}
+.nb-page .nbi-table-administrators .nbi-actions-col {
+    width: 110px;
+    min-width: 110px;
+    max-width: 110px;
+}
+.nb-page .nbi-table-administrators .nbi-actions-cell {
+    min-width: 110px;
+}

@@ -131,6 +131,8 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
         attendant_type: 88
     };
     const ACTIONS_WIDTH = 104;
+    const ADMIN_INITIAL_WIDTHS = { name: 200, login: 150, password: 160, email: 240 };
+    const ADMIN_MIN_WIDTHS = { name: 160, login: 120, password: 140, email: 200, notes: 180 };
     const PAGE_SIZES = [5, 10, 25, 50];
 
     const measureHeaderMinimum = (th) => {
@@ -173,6 +175,8 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
         if (!wrapper || !headRow || !body) return;
 
         const headers = Array.from(headRow.cells);
+        const isAdministrator = table.classList.contains('nbi-table-administrators');
+        const actionsWidth = isAdministrator ? 110 : ACTIONS_WIDTH;
         const actionsIndex = headers.findIndex((th) => th.classList.contains('nbi-actions-col'));
         if (actionsIndex < 0) return;
 
@@ -184,13 +188,21 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
             const col = document.createElement('col');
             colgroup.appendChild(col);
             if (index === actionsIndex) {
-                col.style.width = ACTIONS_WIDTH + 'px';
+                col.style.width = actionsWidth + 'px';
                 return;
             }
             const name = th.dataset.column || String(index);
-            const minimum = Math.max(MIN_WIDTHS[name] || 96, measureHeaderMinimum(th));
+            const configuredMinimum = isAdministrator ? ADMIN_MIN_WIDTHS[name] : undefined;
+            const minimum = Math.max(configuredMinimum || MIN_WIDTHS[name] || 96, measureHeaderMinimum(th));
             minimumWidths[name] = minimum;
-            const measured = Math.max(minimum, Math.round(th.getBoundingClientRect().width));
+            let measured = Math.max(minimum, Math.round(th.getBoundingClientRect().width));
+            if (isAdministrator && Object.prototype.hasOwnProperty.call(ADMIN_INITIAL_WIDTHS, name)) {
+                measured = Math.max(minimum, ADMIN_INITIAL_WIDTHS[name]);
+            }
+            if (isAdministrator && name === 'notes') {
+                const fixedWidth = Object.values(ADMIN_INITIAL_WIDTHS).reduce((sum, width) => sum + width, 0) + actionsWidth;
+                measured = Math.max(minimum, wrapper.clientWidth - fixedWidth);
+            }
             widths[name] = measured;
             col.style.width = measured + 'px';
         });
@@ -198,14 +210,14 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
 
         const applyWidths = () => {
             const total = headers.reduce((sum, th, index) => {
-                if (index === actionsIndex) return sum + ACTIONS_WIDTH;
+                if (index === actionsIndex) return sum + actionsWidth;
                 const name = th.dataset.column || String(index);
                 const width = widths[name] || MIN_WIDTHS[name] || 96;
                 colgroup.children[index].style.width = width + 'px';
                 return sum + width;
             }, 0);
-            table.style.width = Math.max(total, 940) + 'px';
-            table.style.minWidth = '940px';
+            table.style.width = Math.max(total, isAdministrator ? wrapper.clientWidth : 940) + 'px';
+            table.style.minWidth = isAdministrator ? '0' : '940px';
         };
 
         applyWidths();
