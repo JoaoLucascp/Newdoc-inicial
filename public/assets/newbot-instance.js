@@ -283,7 +283,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
             '<span class="nbi-grid-page"></span>' +
             '<button type="button" data-page="next" aria-label="Próxima página">›</button>' +
             '</nav>';
-        wrapper.appendChild(footer);
+        wrapper.parentNode.insertBefore(footer, wrapper.nextSibling);
 
         const countLabel = footer.querySelector('.nbi-grid-count');
         const pageLabel = footer.querySelector('.nbi-grid-page');
@@ -318,8 +318,11 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
 
         headers.forEach((th, columnIndex) => {
             if (th.dataset.sortable !== 'true') return;
-            th.addEventListener('click', (event) => {
-                if (event.target.closest('.nbi-grid-resizer')) return;
+            th.tabIndex = 0;
+            th.setAttribute('role', 'button');
+            th.setAttribute('aria-label', 'Ordenar por ' + th.textContent.replace(/▲|▼/g, '').trim());
+            const sortByColumn = (event) => {
+                if (event?.target?.closest?.('.nbi-grid-resizer')) return;
                 if (sortColumn === columnIndex) sortDirection *= -1;
                 else { sortColumn = columnIndex; sortDirection = 1; }
                 headers.forEach((header) => {
@@ -334,6 +337,12 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
                 rows.forEach((row) => body.appendChild(row));
                 currentPage = 1;
                 renderPage();
+            };
+            th.addEventListener('click', sortByColumn);
+            th.addEventListener('keydown', (event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return;
+                event.preventDefault();
+                sortByColumn(event);
             });
         });
 
