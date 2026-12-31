@@ -63,3 +63,659 @@
 .nb-page .nbi-status{padding:0;border-radius:0;background:none;color:var(--nb-navy);font-weight:500}
 .nb-page .nbi-open-link{display:inline-flex;align-items:center;gap:6px}
 .nb-page .nbi-open-link svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Refinamento específico das tabelas da aba Equipe e acessos. */
+.nb-page .nbi-team-table {
+    table-layout: fixed;
+    min-width: 940px;
+}
+.nb-page .nbi-team-table th,
+.nb-page .nbi-team-table td {
+    box-sizing: border-box;
+    padding: 11px 10px;
+    vertical-align: middle;
+}
+.nb-page .nbi-team-table th[data-column],
+.nb-page .nbi-team-table td[data-column] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.nb-page .nbi-team-table .nbi-actions-col {
+    width: 96px;
+    min-width: 96px;
+    max-width: 96px;
+    text-align: center;
+    white-space: nowrap;
+}
+.nb-page .nbi-team-table .nbi-actions-cell {
+    justify-content: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+.nb-page .nbi-team-table .nbi-inline {
+    display: inline-flex;
+}
+.nb-page .nbi-team-table .nbi-secret-field {
+    min-width: 0;
+}
+.nb-page .nbi-team-table .nbi-secret-field .form-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* As percentagens deixam a coluna de ações reservada e dão prioridade aos dados. */
+.nb-page .nbi-table-administrators [data-column="name"] { width: 18%; }
+.nb-page .nbi-table-administrators [data-column="login"] { width: 10%; }
+.nb-page .nbi-table-administrators [data-column="password"] { width: 10%; }
+.nb-page .nbi-table-administrators [data-column="email"] { width: 25%; }
+.nb-page .nbi-table-administrators [data-column="notes"] { width: 27%; }
+
+.nb-page .nbi-table-supervisors [data-column="name"] { width: 18%; }
+.nb-page .nbi-table-supervisors [data-column="login"] { width: 10%; }
+.nb-page .nbi-table-supervisors [data-column="email"] { width: 24%; }
+.nb-page .nbi-table-supervisors [data-column="password"] { width: 10%; }
+.nb-page .nbi-table-supervisors [data-column="notes"] { width: 28%; }
+
+.nb-page .nbi-table-responsibles [data-column="name"] { width: 20%; }
+.nb-page .nbi-table-responsibles [data-column="contact"] { width: 17%; }
+.nb-page .nbi-table-responsibles [data-column="email"] { width: 25%; }
+.nb-page .nbi-table-responsibles [data-column="department"] { width: 28%; }
+
+.nb-page .nbi-table-attendants [data-column="name"] { width: 14%; }
+.nb-page .nbi-table-attendants [data-column="username"] { width: 9%; }
+.nb-page .nbi-table-attendants [data-column="password"] { width: 9%; }
+.nb-page .nbi-table-attendants [data-column="email"] { width: 17%; }
+.nb-page .nbi-table-attendants [data-column="department"] { width: 12%; }
+.nb-page .nbi-table-attendants [data-column="attendant_type"] { width: 9%; }
+.nb-page .nbi-table-attendants [data-column="notes"] { width: 20%; }
+
+/* Controles dos modais: largura limitada ao campo e textarea autoajustável. */
+.nb-page .nbi-dialog-body .form-field {
+    min-width: 0;
+    max-width: 100%;
+}
+.nb-page .nbi-dialog-body .form-input,
+.nb-page .nbi-dialog-body .form-select {
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+}
+.nb-page .nbi-dialog-body input.form-input.nbi-adaptive-input {
+    width: min(100%, var(--nbi-input-width, 34ch));
+    min-width: min(100%, 12ch);
+    max-width: 100%;
+}
+.nb-page .nbi-dialog-body textarea.form-input {
+    min-height: 84px;
+    max-height: 240px;
+    height: auto;
+    overflow-y: hidden;
+    resize: none;
+}
+
+
+/* Data grid interativa — somente Equipe e acessos. */
+.nb-page .nbi-team-table {
+    table-layout: fixed;
+}
+.nb-page .nbi-team-table th {
+    position: relative;
+    user-select: none;
+    padding-right: 18px;
+}
+.nb-page .nbi-team-table th[data-column]:not([data-column-kind="secret"]) {
+    cursor: pointer;
+}
+.nb-page .nbi-team-table th[aria-sort="ascending"]::after,
+.nb-page .nbi-team-table th[aria-sort="descending"]::after {
+    display: inline-block;
+    margin-left: 6px;
+    color: #64748b;
+    font-size: 10px;
+    vertical-align: 1px;
+}
+.nb-page .nbi-team-table th[aria-sort="ascending"]::after { content: "▲"; }
+.nb-page .nbi-team-table th[aria-sort="descending"]::after { content: "▼"; }
+.nb-page .nbi-grid-resizer {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    right: -3px;
+    width: 8px;
+    height: 100%;
+    cursor: col-resize;
+    touch-action: none;
+}
+.nb-page .nbi-grid-resizer::after {
+    position: absolute;
+    top: 25%;
+    bottom: 25%;
+    left: 3px;
+    width: 2px;
+    border-radius: 2px;
+    background: transparent;
+    content: "";
+}
+.nb-page .nbi-team-table th:hover .nbi-grid-resizer::after,
+.nb-page .nbi-grid-resizer:focus-visible::after {
+    background: #8ba7df;
+}
+.nb-page .nbi-grid-resizer:focus-visible {
+    outline: 2px solid #315fd5;
+    outline-offset: -2px;
+}
+.nb-page .nbi-grid-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--nb-line);
+    color: var(--nb-muted);
+    font-size: 12px;
+}
+.nb-page .nbi-grid-footer[hidden] { display: none; }
+.nb-page .nbi-grid-page-size {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+.nb-page .nbi-grid-page-size select {
+    min-height: 30px;
+    padding: 3px 26px 3px 8px;
+    border: 1px solid var(--nb-line);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--nb-navy);
+    font: inherit;
+}
+.nb-page .nbi-grid-pagination {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.nb-page .nbi-grid-pagination button {
+    min-width: 30px;
+    min-height: 30px;
+    padding: 3px 8px;
+    border: 1px solid var(--nb-line);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--nb-navy);
+    font: inherit;
+    cursor: pointer;
+}
+.nb-page .nbi-grid-pagination button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+.nb-page .nbi-grid-pagination button:focus-visible,
+.nb-page .nbi-grid-page-size select:focus-visible {
+    outline: 2px solid #315fd5;
+    outline-offset: 2px;
+}
+@media (max-width: 640px) {
+    .nb-page .nbi-grid-footer {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+}
+
+
+/* Ajustes incrementais da grade: rolagem contida, ações sticky e alça na borda direita. */
+.nb-page .nbi-team-grid-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-gutter: stable;
+}
+.nb-page .nbi-team-table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.nb-page .nbi-team-table th[data-column="password"],
+.nb-page .nbi-team-table td[data-column="password"] {
+    min-width: 136px;
+}
+.nb-page .nbi-team-table th[data-column="email"],
+.nb-page .nbi-team-table td[data-column="email"] {
+    min-width: 190px;
+}
+.nb-page .nbi-team-table .nbi-actions-col {
+    position: sticky;
+    right: 0;
+    width: 104px;
+    min-width: 104px;
+    max-width: 104px;
+    z-index: 3;
+    background: #fff;
+    border-left: 1px solid var(--nb-line);
+    box-shadow: -8px 0 12px -12px rgba(16, 36, 66, .55);
+}
+.nb-page .nbi-team-table thead .nbi-actions-col {
+    z-index: 6;
+    background: var(--nb-bg);
+}
+.nb-page .nbi-team-table .nbi-actions-cell {
+    min-width: 104px;
+    justify-content: center;
+}
+
+/* A única área de arraste é uma faixa estreita ancorada no limite direito do TH. */
+.nb-page .nbi-team-table th[data-column] {
+    padding-right: 16px;
+}
+.nb-page .nbi-team-table .nbi-grid-resizer {
+    top: 0;
+    right: 0;
+    left: auto;
+    width: 10px;
+    height: 100%;
+    margin: 0;
+    cursor: col-resize;
+    touch-action: none;
+}
+.nb-page .nbi-team-table .nbi-grid-resizer::after {
+    top: 22%;
+    bottom: 22%;
+    left: 4px;
+    width: 2px;
+}
+
+
+/* A grade fica contida no card; somente o wrapper pode rolar horizontalmente. */
+.nb-page .nbi-team-grid-wrap {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+}
+.nb-page .nbi-team-table {
+    table-layout: fixed;
+}
+.nb-page .nbi-team-table .nbi-actions-col {
+    position: sticky;
+    right: 0;
+    z-index: 5;
+    width: 104px;
+    min-width: 104px;
+    max-width: 104px;
+    background: #fff;
+}
+.nb-page .nbi-team-table thead .nbi-actions-col {
+    z-index: 7;
+    background: var(--nb-bg);
+}
+.nb-page .nbi-team-table .nbi-grid-resizer {
+    right: 0;
+    left: auto;
+    width: 10px;
+}
+
+
+/* Colunas fixas da grade Equipe e acessos: Nome à esquerda e Ações à direita. */
+.nb-page .nbi-team-table th[data-column="name"],
+.nb-page .nbi-team-table td[data-column="name"] {
+    position: sticky;
+    left: 0;
+    background: #fff;
+    border-right: 1px solid var(--nb-line);
+    box-shadow: 7px 0 10px -12px rgba(16, 36, 66, .65);
+}
+.nb-page .nbi-team-table th[data-column="name"] {
+    z-index: 8;
+    background: var(--nb-bg);
+}
+.nb-page .nbi-team-table td[data-column="name"] {
+    z-index: 4;
+}
+.nb-page .nbi-team-table th.nbi-actions-col,
+.nb-page .nbi-team-table td.nbi-actions-col {
+    position: sticky;
+    right: 0;
+    width: 104px;
+    min-width: 104px;
+    max-width: 104px;
+    background: #fff;
+    z-index: 5;
+}
+.nb-page .nbi-team-table th.nbi-actions-col {
+    z-index: 7;
+    background: var(--nb-bg);
+}
+
+
+/* Ajustes exclusivos do card Administrador na grade Equipe e acessos. */
+.nb-page .nbi-table-administrators th[data-column="name"],
+.nb-page .nbi-table-administrators td[data-column="name"] {
+    position: sticky;
+    left: 0;
+    background: #fff;
+    border-right: 1px solid var(--nb-line);
+    box-shadow: 7px 0 10px -12px rgba(16, 36, 66, .65);
+}
+.nb-page .nbi-table-administrators th[data-column="name"] {
+    z-index: 8;
+    background: var(--nb-bg);
+}
+.nb-page .nbi-table-administrators td[data-column="name"] {
+    z-index: 4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    text-overflow: clip;
+}
+.nb-page .nbi-table-administrators th[data-column="name"] {
+    width: 180px;
+}
+.nb-page .nbi-table-administrators th[data-column="login"] {
+    width: 140px;
+}
+.nb-page .nbi-table-administrators th[data-column="password"] {
+    width: 170px;
+}
+.nb-page .nbi-table-administrators th.nbi-actions-col,
+.nb-page .nbi-table-administrators td.nbi-actions-col {
+    position: sticky;
+    right: 0;
+    z-index: 5;
+    width: 104px;
+    min-width: 104px;
+    max-width: 104px;
+    background: #fff;
+    border-left: 1px solid var(--nb-line);
+}
+.nb-page .nbi-table-administrators th.nbi-actions-col {
+    z-index: 7;
+    background: var(--nb-bg);
+}
+
+
+/* Larguras e colunas fixas exclusivas do card Administrador. */
+.nb-page .nbi-table-administrators {
+    table-layout: fixed;
+}
+.nb-page .nbi-table-administrators th[data-column="name"],
+.nb-page .nbi-table-administrators td[data-column="name"] {
+    min-width: 160px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+}
+.nb-page .nbi-table-administrators th[data-column="login"],
+.nb-page .nbi-table-administrators td[data-column="login"] {
+    min-width: 120px;
+}
+.nb-page .nbi-table-administrators th[data-column="password"],
+.nb-page .nbi-table-administrators td[data-column="password"] {
+    min-width: 140px;
+}
+.nb-page .nbi-table-administrators th[data-column="email"],
+.nb-page .nbi-table-administrators td[data-column="email"] {
+    min-width: 200px;
+}
+.nb-page .nbi-table-administrators th[data-column="notes"],
+.nb-page .nbi-table-administrators td[data-column="notes"] {
+    min-width: 180px;
+}
+.nb-page .nbi-table-administrators th.nbi-actions-col,
+.nb-page .nbi-table-administrators td.nbi-actions-col {
+    width: 120px;
+    min-width: 120px;
+    max-width: 120px;
+    box-sizing: border-box;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+.nb-page .nbi-table-administrators .nbi-actions-cell {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+}
+.nb-page .nbi-table-administrators .nbi-actions-cell > .nbi-icon,
+.nb-page .nbi-table-administrators .nbi-actions-cell > .nbi-inline {
+    flex: 0 0 auto;
+}
+
+
+/* Administrador: alinhar Ações ao limite direito do card sem cortar os ícones. */
+.nb-page .nbi-table-administrators.nbi-team-table {
+    margin-right: 0;
+}
+.nb-page .nbi-table-administrators.nbi-team-table .nbi-actions-col {
+    right: 0;
+    padding-right: 0;
+    box-sizing: border-box;
+}
+.nb-page .nbi-table-administrators.nbi-team-table th.nbi-actions-col {
+    text-align: right;
+}
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell {
+    width: 100%;
+    min-width: 0;
+    justify-content: flex-end;
+    padding: 0;
+    gap: 8px;
+}
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell > .nbi-icon,
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell > .nbi-inline {
+    flex: 0 0 auto;
+}
+
+
+/* Administrador: remover o gutter reservado que afastava o fundo do TH Ações da borda do card. */
+.nb-page .nbi-team-grid-wrap:has(> .nbi-table-administrators) {
+    scrollbar-gutter: auto;
+}
+.nb-page .nbi-table-administrators thead th.nbi-actions-col {
+    background: var(--nb-bg);
+}
+
+
+/* Administrador: folga efetiva para os dois controles da coluna Ações. */
+.nb-page .nbi-table-administrators.nbi-team-table th.nbi-actions-col,
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col {
+    position: sticky;
+    right: 0;
+    width: 128px;
+    min-width: 128px;
+    max-width: 128px;
+    box-sizing: border-box;
+    overflow: visible;
+    padding-left: 10px;
+    padding-right: 10px;
+    background: #fff;
+    z-index: 6;
+}
+.nb-page .nbi-table-administrators.nbi-team-table thead th.nbi-actions-col {
+    z-index: 9;
+    background: var(--nb-bg);
+    text-align: center;
+    white-space: nowrap;
+}
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    overflow: visible;
+}
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell > .nbi-icon,
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell > .nbi-inline,
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell > .nbi-inline .nbi-icon {
+    flex: 0 0 auto;
+}
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell > .nbi-inline {
+    display: flex;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+
+/* Administrador: divisórias verticais discretas em todas as colunas. */
+.nb-page .nbi-table-administrators.nbi-team-table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.nb-page .nbi-table-administrators.nbi-team-table th,
+.nb-page .nbi-table-administrators.nbi-team-table td {
+    border-right: 1px solid rgba(15, 23, 42, 0.08);
+}
+.nb-page .nbi-table-administrators.nbi-team-table th.nbi-actions-col,
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col {
+    border-right: 0;
+    border-left: 1px solid rgba(15, 23, 42, 0.08);
+}
+.nb-page .nbi-table-administrators.nbi-team-table th[data-column="name"],
+.nb-page .nbi-table-administrators.nbi-team-table td[data-column="name"] {
+    border-right: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+
+/* Administrador: senha em texto simples e ações centralizadas. */
+.nb-page .nbi-table-administrators.nbi-team-table td[data-column="password"] {
+    white-space: nowrap;
+}
+.nb-page .nbi-table-administrators.nbi-team-table .nbi-admin-secret-value {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+}
+.nb-page .nbi-table-administrators.nbi-team-table th.nbi-actions-col {
+    text-align: center;
+    vertical-align: middle;
+}
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell {
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    text-align: center;
+}
+
+
+/* Modais de administrador: grade e campos com largura integral. */
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body .nbi-admin-secret-field {
+    grid-column: auto;
+    min-width: 0;
+    width: 100%;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body .nbi-admin-secret-field .form-input,
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body .form-field:not(.nbi-admin-secret-field) .form-input,
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body .form-field:not(.nbi-admin-secret-field) .form-select {
+    width: 100% !important;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body .nbi-admin-secret-field .field-help {
+    font-weight: 400;
+}
+@media (max-width: 560px) {
+    .nb-page .nbi-dialog-body.nbi-admin-dialog-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* Grade em duas colunas apenas nos modais de Administrador. */
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field .form-input,
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field .form-select,
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field textarea {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field.field-wide {
+    grid-column: 1 / -1;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .nbi-admin-secret-field {
+    grid-column: auto;
+}
+@media (max-width: 560px) {
+    .nb-page .nbi-dialog-body.nbi-admin-dialog-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* Administrador: cada controle ocupa toda a célula da grade do modal. */
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field,
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > label.form-field {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    align-self: stretch;
+    box-sizing: border-box;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field:not(.field-wide) {
+    grid-column: auto;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .form-field.field-wide {
+    grid-column: 1 / -1;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body .form-input,
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body .form-select {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+.nb-page .nbi-dialog-body.nbi-admin-dialog-body > .nbi-admin-secret-field {
+    grid-column: auto;
+    width: 100%;
+}
+@media (max-width: 560px) {
+    .nb-page .nbi-dialog-body.nbi-admin-dialog-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
