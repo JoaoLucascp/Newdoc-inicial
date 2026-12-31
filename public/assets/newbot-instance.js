@@ -121,3 +121,211 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
         });
     });
 })();
+
+
+/* Data grid: resize, sort e paginação client-side para Equipe e acessos. */
+(() => {
+    const MIN_WIDTHS = {
+        name: 120, login: 88, username: 88, password: 96,
+        email: 160, notes: 130, contact: 120, department: 120,
+        attendant_type: 88
+    };
+    const PAGE_SIZES = [5, 10, 25, 50];
+
+    const safeStorage = {
+        get(key) {
+            try { return window.localStorage.getItem(key); } catch (_) { return null; }
+        },
+        set(key, value) {
+            try { window.localStorage.setItem(key, value); } catch (_) { /* storage opcional */ }
+        }
+    };
+
+    const initGrid = (table) => {
+        const wrapper = table.closest('.nbi-table-wrap');
+        const headRow = table.tHead?.rows[0];
+        const body = table.tBodies[0];
+        if (!wrapper || !headRow || !body) return;
+
+        const headers = Array.from(headRow.cells);
+        const actionsIndex = headers.findIndex((th) => th.classList.contains('nbi-actions-col'));
+        if (actionsIndex < 0) return;
+
+        const rows = Array.from(body.querySelectorAll('tr[data-grid-row]'));
+        const gridKey = table.dataset.gridKey || 'newbot-grid';
+        const widthKey = gridKey + '-widths';
+        const widths = {};
+        const colgroup = document.createElement('colgroup');
+        headers.forEach((th, index) => {
+            const col = document.createElement('col');
+            colgroup.appendChild(col);
+            if (index === actionsIndex) {
+                col.style.width = '96px';
+                return;
+            }
+            const name = th.dataset.column || String(index);
+            const minimum = MIN_WIDTHS[name] || 96;
+            const measured = Math.max(minimum, Math.round(th.getBoundingClientRect().width));
+            widths[name] = measured;
+            col.style.width = measured + 'px';
+        });
+        table.insertBefore(colgroup, table.firstChild);
+
+        const applyWidths = () => {
+            const total = headers.reduce((sum, th, index) => {
+                if (index === actionsIndex) return sum + 96;
+                const name = th.dataset.column || String(index);
+                const width = widths[name] || MIN_WIDTHS[name] || 96;
+                colgroup.children[index].style.width = width + 'px';
+                return sum + width;
+            }, 0);
+            table.style.width = Math.max(total, 940) + 'px';
+            table.style.minWidth = '940px';
+        };
+
+        let savedWidths = {};
+        try {
+            const parsed = JSON.parse(safeStorage.get(widthKey) || '{}');
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) savedWidths = parsed;
+        } catch (_) { savedWidths = {}; }
+        Object.keys(widths).forEach((name) => {
+            const saved = Number(savedWidths[name]);
+            if (Number.isFinite(saved) && saved >= (MIN_WIDTHS[name] || 96) && saved <= 900) {
+                widths[name] = Math.round(saved);
+            }
+        });
+        applyWidths();
+
+        headers.forEach((th, index) => {
+            if (index === actionsIndex) return;
+            const name = th.dataset.column || String(index);
+            const kind = th.dataset.columnKind || 'text';
+            const resizer = document.createElement('span');
+            resizer.className = 'nbi-grid-resizer';
+            resizer.setAttribute('role', 'separator');
+            resizer.setAttribute('aria-orientation', 'vertical');
+            resizer.setAttribute('aria-label', 'Redimensionar coluna ' + th.textContent.trim());
+            resizer.tabIndex = 0;
+            th.appendChild(resizer);
+
+            let startX = 0;
+            let startWidth = 0;
+            const startResize = (event) => {
+                if (event.button !== undefined && event.button !== 0) return;
+                event.preventDefault();
+                event.stopPropagation();
+                startX = event.clientX;
+                startWidth = widths[name] || th.getBoundingClientRect().width;
+                resizer.setPointerCapture?.(event.pointerId);
+                const move = (moveEvent) => {
+                    const next = Math.max(MIN_WIDTHS[name] || 96, Math.min(900, startWidth + moveEvent.clientX - startX));
+                    widths[name] = Math.round(next);
+                    applyWidths();
+                };
+                const finish = () => {
+                    resizer.removeEventListener('pointermove', move);
+                    resizer.removeEventListener('pointerup', finish);
+                    resizer.removeEventListener('pointercancel', finish);
+                    safeStorage.set(widthKey, JSON.stringify(widths));
+                };
+                resizer.addEventListener('pointermove', move);
+                resizer.addEventListener('pointerup', finish, { once: true });
+                resizer.addEventListener('pointercancel', finish, { once: true });
+            };
+            resizer.addEventListener('pointerdown', startResize);
+            resizer.addEventListener('keydown', (event) => {
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+                event.preventDefault();
+                const delta = event.key === 'ArrowRight' ? 16 : -16;
+                widths[name] = Math.max(MIN_WIDTHS[name] || 96, Math.min(900, (widths[name] || 120) + delta));
+                applyWidths();
+                safeStorage.set(widthKey, JSON.stringify(widths));
+            });
+
+            if (kind === 'secret') {
+                th.removeAttribute('aria-sort');
+                th.removeAttribute('data-sortable');
+            } else {
+                th.dataset.sortable = 'true';
+                th.setAttribute('aria-sort', 'none');
+            }
+        });
+
+        let pageSize = 10;
+        let currentPage = 1;
+        let sortColumn = -1;
+        let sortDirection = 1;
+
+        const footer = document.createElement('div');
+        footer.className = 'nbi-grid-footer';
+        footer.hidden = rows.length <= 5;
+        footer.innerHTML =
+            '<label class="nbi-grid-page-size">Itens por página ' +
+            '<select aria-label="Itens por página">' +
+            PAGE_SIZES.map((size) => '<option value="' + size + '"' + (size === pageSize ? ' selected' : '') + '>' + size + '</option>').join('') +
+            '</select></label>' +
+            '<span class="nbi-grid-count" aria-live="polite"></span>' +
+            '<nav class="nbi-grid-pagination" aria-label="Paginação da tabela">' +
+            '<button type="button" data-page="prev" aria-label="Página anterior">‹</button>' +
+            '<span class="nbi-grid-page"></span>' +
+            '<button type="button" data-page="next" aria-label="Próxima página">›</button>' +
+            '</nav>';
+        wrapper.appendChild(footer);
+
+        const countLabel = footer.querySelector('.nbi-grid-count');
+        const pageLabel = footer.querySelector('.nbi-grid-page');
+        const prevButton = footer.querySelector('[data-page="prev"]');
+        const nextButton = footer.querySelector('[data-page="next"]');
+        const sizeSelect = footer.querySelector('select');
+
+        const renderPage = () => {
+            const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+            currentPage = Math.min(currentPage, pageCount);
+            const start = (currentPage - 1) * pageSize;
+            const end = Math.min(start + pageSize, rows.length);
+            rows.forEach((row, index) => {
+                row.hidden = index < start || index >= end;
+            });
+            countLabel.textContent = rows.length
+                ? 'Exibindo ' + (start + 1) + '–' + end + ' de ' + rows.length
+                : '0 registros';
+            pageLabel.textContent = currentPage + ' / ' + pageCount;
+            prevButton.disabled = currentPage <= 1;
+            nextButton.disabled = currentPage >= pageCount;
+            footer.hidden = rows.length <= 5;
+        };
+
+        sizeSelect.addEventListener('change', () => {
+            pageSize = Number(sizeSelect.value) || 10;
+            currentPage = 1;
+            renderPage();
+        });
+        prevButton.addEventListener('click', () => { currentPage--; renderPage(); });
+        nextButton.addEventListener('click', () => { currentPage++; renderPage(); });
+
+        headers.forEach((th, columnIndex) => {
+            if (th.dataset.sortable !== 'true') return;
+            th.addEventListener('click', (event) => {
+                if (event.target.closest('.nbi-grid-resizer')) return;
+                if (sortColumn === columnIndex) sortDirection *= -1;
+                else { sortColumn = columnIndex; sortDirection = 1; }
+                headers.forEach((header) => {
+                    if (header.dataset.sortable === 'true') header.setAttribute('aria-sort', 'none');
+                });
+                th.setAttribute('aria-sort', sortDirection === 1 ? 'ascending' : 'descending');
+                rows.sort((a, b) => {
+                    const aText = (a.cells[columnIndex]?.textContent || '').trim();
+                    const bText = (b.cells[columnIndex]?.textContent || '').trim();
+                    return aText.localeCompare(bText, 'pt-BR', { numeric: true, sensitivity: 'base' }) * sortDirection;
+                });
+                rows.forEach((row) => body.appendChild(row));
+                currentPage = 1;
+                renderPage();
+            });
+        });
+
+        renderPage();
+    };
+
+    document.querySelectorAll('table[data-nbi-grid="true"]').forEach(initGrid);
+})();

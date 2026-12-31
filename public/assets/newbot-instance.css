@@ -155,3 +155,111 @@
     overflow-y: hidden;
     resize: none;
 }
+
+
+/* Data grid interativa — somente Equipe e acessos. */
+.nb-page .nbi-team-table {
+    table-layout: fixed;
+}
+.nb-page .nbi-team-table th {
+    position: relative;
+    user-select: none;
+    padding-right: 18px;
+}
+.nb-page .nbi-team-table th[data-column]:not([data-column-kind="secret"]) {
+    cursor: pointer;
+}
+.nb-page .nbi-team-table th[aria-sort="ascending"]::after,
+.nb-page .nbi-team-table th[aria-sort="descending"]::after {
+    display: inline-block;
+    margin-left: 6px;
+    color: #64748b;
+    font-size: 10px;
+    vertical-align: 1px;
+}
+.nb-page .nbi-team-table th[aria-sort="ascending"]::after { content: "▲"; }
+.nb-page .nbi-team-table th[aria-sort="descending"]::after { content: "▼"; }
+.nb-page .nbi-grid-resizer {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    right: -3px;
+    width: 8px;
+    height: 100%;
+    cursor: col-resize;
+    touch-action: none;
+}
+.nb-page .nbi-grid-resizer::after {
+    position: absolute;
+    top: 25%;
+    bottom: 25%;
+    left: 3px;
+    width: 2px;
+    border-radius: 2px;
+    background: transparent;
+    content: "";
+}
+.nb-page .nbi-team-table th:hover .nbi-grid-resizer::after,
+.nb-page .nbi-grid-resizer:focus-visible::after {
+    background: #8ba7df;
+}
+.nb-page .nbi-grid-resizer:focus-visible {
+    outline: 2px solid #315fd5;
+    outline-offset: -2px;
+}
+.nb-page .nbi-grid-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--nb-line);
+    color: var(--nb-muted);
+    font-size: 12px;
+}
+.nb-page .nbi-grid-footer[hidden] { display: none; }
+.nb-page .nbi-grid-page-size {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+.nb-page .nbi-grid-page-size select {
+    min-height: 30px;
+    padding: 3px 26px 3px 8px;
+    border: 1px solid var(--nb-line);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--nb-navy);
+    font: inherit;
+}
+.nb-page .nbi-grid-pagination {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.nb-page .nbi-grid-pagination button {
+    min-width: 30px;
+    min-height: 30px;
+    padding: 3px 8px;
+    border: 1px solid var(--nb-line);
+    border-radius: 7px;
+    background: #fff;
+    color: var(--nb-navy);
+    font: inherit;
+    cursor: pointer;
+}
+.nb-page .nbi-grid-pagination button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+.nb-page .nbi-grid-pagination button:focus-visible,
+.nb-page .nbi-grid-page-size select:focus-visible {
+    outline: 2px solid #315fd5;
+    outline-offset: 2px;
+}
+@media (max-width: 640px) {
+    .nb-page .nbi-grid-footer {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+}

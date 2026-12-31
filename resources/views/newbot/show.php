@@ -45,9 +45,9 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
 $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
 ?>
 <link rel="stylesheet" href="/assets/newbot-form.css?v=2">
-<link rel="stylesheet" href="/assets/newbot-instance.css?v=4">
+<link rel="stylesheet" href="/assets/newbot-instance.css?v=5">
 <script src="/assets/newbot-form.js?v=2" defer></script>
-<script src="/assets/newbot-instance.js?v=3" defer></script>
+<script src="/assets/newbot-instance.js?v=4" defer></script>
 <div class="nb-page">
 <nav class="nb-crumbs" aria-label="Trilha de navegação"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/newbot">Newbot</a><span aria-hidden="true">›</span><a href="/empresas/<?= $companyId ?>/newbot">Instâncias</a><span aria-hidden="true">›</span><span aria-current="page"><?= h($instance['instance_name'] ?: 'Instância #' . $instanceId) ?></span></nav>
 <header class="nb-head"><div><h1><?= h($instance['company_name']) ?></h1><p>Cadastre e gerencie a instância do Newbot.</p></div></header>
@@ -133,10 +133,10 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                             <div class="nbi-note"><?= (int) $section['record_count'] > 0 ? 'Dados técnicos restritos a técnicos e administradores.' : 'Nenhum registro cadastrado.' ?></div>
                         <?php else: ?>
                             <div class="nbi-table-wrap">
-                                <table class="nbi-table<?= in_array($type, ['administrators', 'supervisors', 'responsibles', 'attendants'], true) ? ' nbi-team-table' : '' ?> nbi-table-<?= h($type) ?>">
+                                <table class="nbi-table<?= in_array($type, ['administrators', 'supervisors', 'responsibles', 'attendants'], true) ? ' nbi-team-table' : '' ?> nbi-table-<?= h($type) ?>"<?= in_array($type, ['administrators', 'supervisors', 'responsibles', 'attendants'], true) ? ' data-nbi-grid="true" data-grid-key="newbot-' . $instanceId . '-' . h($type) . '"' : '' ?>>
                                     <thead>
                                         <tr>
-                                            <?php foreach ($spec['columns'] as $column): ?><th data-column="<?= h($column['name']) ?>"><?= h($column['label']) ?></th><?php endforeach; ?>
+                                            <?php foreach ($spec['columns'] as $column): ?><th data-column="<?= h($column['name']) ?>" data-column-kind="<?= h($column['kind'] ?? 'text') ?>"><?= h($column['label']) ?></th><?php endforeach; ?>
                                             <th class="nbi-actions-col">Ações</th>
                                         </tr>
                                     </thead>
@@ -146,7 +146,7 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                                         <?php endif; ?>
                                         <?php foreach ($section['records'] as $record): ?>
                                             <?php $recordId = (int) $record['values']['id']; ?>
-                                            <tr>
+                                            <tr data-grid-row>
                                                 <?php foreach ($spec['columns'] as $column): ?>
                                                     <?php
                                                     $revealTarget = ['administrators' => 'newbot_administrator', 'integrations' => 'newbot_integration'][$type] ?? null;
@@ -155,7 +155,7 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                                                         ? trim((string) $columnValue)
                                                         : '';
                                                     ?>
-                                                    <td data-column="<?= h($column['name']) ?>"<?= $cellTitle !== '' ? ' title="' . h($cellTitle) . '"' : '' ?>>
+                                                    <td data-column="<?= h($column['name']) ?>" data-grid-cell<?= $cellTitle !== '' ? ' title="' . h($cellTitle) . '"' : '' ?>>
                                                     <?php if ($newbotReveal && ($column['kind'] ?? '') === 'secret' && $revealTarget !== null && !empty($record['secret_fields'][$column['name']])): ?>
                                                         <?php
                                                         $credentialTarget = $revealTarget;
