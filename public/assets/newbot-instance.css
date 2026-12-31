@@ -589,3 +589,32 @@
 .nb-page .nbi-table-administrators.nbi-team-table td[data-column="name"] {
     border-right: 1px solid rgba(15, 23, 42, 0.08);
 }
+
+
+/* Administrador: senha em texto simples e ações centralizadas. */
+.nb-page .nbi-table-administrators.nbi-team-table td[data-column="password"] {
+    white-space: nowrap;
+}
+.nb-page .nbi-table-administrators.nbi-team-table .nbi-admin-secret-value {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+}
+.nb-page .nbi-table-administrators.nbi-team-table th.nbi-actions-col {
+    text-align: center;
+    vertical-align: middle;
+}
+.nb-page .nbi-table-administrators.nbi-team-table td.nbi-actions-col .nbi-actions-cell {
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    text-align: center;
+}
