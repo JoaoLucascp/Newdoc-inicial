@@ -391,3 +391,49 @@
     z-index: 7;
     background: var(--nb-bg);
 }
+
+
+/* Ajustes exclusivos do card Administrador na grade Equipe e acessos. */
+.nb-page .nbi-table-administrators th[data-column="name"],
+.nb-page .nbi-table-administrators td[data-column="name"] {
+    position: sticky;
+    left: 0;
+    background: #fff;
+    border-right: 1px solid var(--nb-line);
+    box-shadow: 7px 0 10px -12px rgba(16, 36, 66, .65);
+}
+.nb-page .nbi-table-administrators th[data-column="name"] {
+    z-index: 8;
+    background: var(--nb-bg);
+}
+.nb-page .nbi-table-administrators td[data-column="name"] {
+    z-index: 4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    text-overflow: clip;
+}
+.nb-page .nbi-table-administrators th[data-column="name"] {
+    width: 180px;
+}
+.nb-page .nbi-table-administrators th[data-column="login"] {
+    width: 140px;
+}
+.nb-page .nbi-table-administrators th[data-column="password"] {
+    width: 170px;
+}
+.nb-page .nbi-table-administrators th.nbi-actions-col,
+.nb-page .nbi-table-administrators td.nbi-actions-col {
+    position: sticky;
+    right: 0;
+    z-index: 5;
+    width: 104px;
+    min-width: 104px;
+    max-width: 104px;
+    background: #fff;
+    border-left: 1px solid var(--nb-line);
+}
+.nb-page .nbi-table-administrators th.nbi-actions-col {
+    z-index: 7;
+    background: var(--nb-bg);
+}
