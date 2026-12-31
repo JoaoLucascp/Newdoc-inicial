@@ -133,7 +133,7 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                             <div class="nbi-note"><?= (int) $section['record_count'] > 0 ? 'Dados técnicos restritos a técnicos e administradores.' : 'Nenhum registro cadastrado.' ?></div>
                         <?php else: ?>
                             <div class="nbi-table-wrap">
-                                <table class="nbi-table nbi-team-table nbi-table-<?= h($type) ?>">
+                                <table class="nbi-table<?= in_array($type, ['administrators', 'supervisors', 'responsibles', 'attendants'], true) ? ' nbi-team-table' : '' ?> nbi-table-<?= h($type) ?>">
                                     <thead>
                                         <tr>
                                             <?php foreach ($spec['columns'] as $column): ?><th data-column="<?= h($column['name']) ?>"><?= h($column['label']) ?></th><?php endforeach; ?>
