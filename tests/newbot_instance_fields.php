@@ -139,7 +139,7 @@ try {
     $assert(str_contains($adminHtml, '>Administrador</h2>'), 'seção usa título singular Administrador');
     $assert(!str_contains($adminHtml, '>Administradores</h2>'), 'título plural removido da seção da interface');
     $administratorTitlePosition = strpos($adminHtml, '>Administrador</h2>');
-    $tableStart = $administratorTitlePosition === false ? false : strpos($adminHtml, '<table class="nbi-table">', $administratorTitlePosition);
+    $tableStart = $administratorTitlePosition === false ? false : strpos($adminHtml, '<table ', $administratorTitlePosition);
     $tableEnd = $tableStart === false ? false : strpos($adminHtml, '</thead>', $tableStart);
     $tableHead = $tableStart === false || $tableEnd === false ? '' : substr($adminHtml, $tableStart, $tableEnd - $tableStart);
     $positions = array_map(static fn (string $label): int|false => strpos($tableHead, '>' . $label . '</th>'), ['Nome', 'Login', 'Senha', 'E-mail', 'Observação', 'Ações']);
@@ -184,7 +184,7 @@ try {
     $assert((int) $secretAudit === 1 && (int) $secretLeak === 0, 'auditoria registra senha como sensível sem revelar o valor');
     $attendantHtml = $controller->show(1)->body;
     $attendantTitle = strpos($attendantHtml, '>Atendente</h2>');
-    $attendantTableStart = $attendantTitle === false ? false : strpos($attendantHtml, '<table class="nbi-table">', $attendantTitle);
+    $attendantTableStart = $attendantTitle === false ? false : strpos($attendantHtml, '<table ', $attendantTitle);
     $attendantTableEnd = $attendantTableStart === false ? false : strpos($attendantHtml, '</thead>', $attendantTableStart);
     $attendantHead = $attendantTableStart === false || $attendantTableEnd === false ? '' : substr($attendantHtml, $attendantTableStart, $attendantTableEnd - $attendantTableStart);
     $attendantPositions = array_map(static fn (string $label): int|false => strpos($attendantHead, '>' . $label . '</th>'), ['Nome', 'Usuário', 'Senha', 'E-mail', 'Departamento', 'Tipo', 'Observações', 'Ações']);
