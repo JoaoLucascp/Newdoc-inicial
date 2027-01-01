@@ -45,7 +45,7 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
 $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
 ?>
 <link rel="stylesheet" href="/assets/newbot-form.css?v=2">
-<link rel="stylesheet" href="/assets/newbot-instance.css?v=23">
+<link rel="stylesheet" href="/assets/newbot-instance.css?v=24">
 <script src="/assets/newbot-form.js?v=2" defer></script>
 <script src="/assets/newbot-instance.js?v=15" defer></script>
 <div class="nb-page">
@@ -233,6 +233,11 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                             usort($fields, static fn (array $a, array $b): int =>
                                 ($adminFieldOrder[$a['name']] ?? 99) <=> ($adminFieldOrder[$b['name']] ?? 99)
                             );
+                        } elseif ($type === 'integrations') {
+                            $integrationFieldOrder = ['name' => 0, 'username' => 1, 'email' => 2, 'password' => 3, 'link' => 4, 'activation_date' => 5, 'status' => 6, 'notes' => 7];
+                            usort($fields, static fn (array $a, array $b): int =>
+                                ($integrationFieldOrder[$a['name']] ?? 99) <=> ($integrationFieldOrder[$b['name']] ?? 99)
+                            );
                         }
                         $values = $recordValues;
                         $secretFields = $record['secret_fields'];
@@ -264,6 +269,11 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                         $adminFieldOrder = ['name' => 0, 'login' => 1, 'email' => 2, 'password' => 3, 'notes' => 4];
                         usort($fields, static fn (array $a, array $b): int =>
                             ($adminFieldOrder[$a['name']] ?? 99) <=> ($adminFieldOrder[$b['name']] ?? 99)
+                        );
+                    } elseif ($type === 'integrations') {
+                        $integrationFieldOrder = ['name' => 0, 'username' => 1, 'email' => 2, 'password' => 3, 'link' => 4, 'activation_date' => 5, 'status' => 6, 'notes' => 7];
+                        usort($fields, static fn (array $a, array $b): int =>
+                            ($integrationFieldOrder[$a['name']] ?? 99) <=> ($integrationFieldOrder[$b['name']] ?? 99)
                         );
                     }
                     $values = $newMatches ? ($formState['values'] ?? []) : [];
