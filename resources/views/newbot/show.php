@@ -149,23 +149,35 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                                             <tr data-grid-row>
                                                 <?php foreach ($spec['columns'] as $column): ?>
                                                     <?php
-                                                    $revealTarget = ['administrators' => 'newbot_administrator', 'supervisors' => 'newbot_supervisor', 'integrations' => 'newbot_integration', 'attendants' => 'newbot_attendant'][$type] ?? null;
+                                                    $revealTarget = ['administrators' => 'newbot_administrator', 'supervisors' => 'newbot_supervisor', 'integrations' => 'newbot_integration'][$type] ?? null;
                                                     $columnValue = $record['values'][$column['name']] ?? null;
                                                     $cellTitle = ($column['kind'] ?? 'text') === 'text' && is_scalar($columnValue)
                                                         ? trim((string) $columnValue)
                                                         : '';
                                                     ?>
                                                     <td data-column="<?= h($column['name']) ?>" data-grid-cell<?= $cellTitle !== '' ? ' title="' . h($cellTitle) . '"' : '' ?>>
-                                                    <?php if ($newbotReveal && ($column['kind'] ?? '') === 'secret' && $revealTarget !== null && !empty($record['secret_fields'][$column['name']])): ?>
+                                                    <?php if ($newbotReveal && $type === 'attendants' && ($column['kind'] ?? '') === 'secret' && !empty($record['secret_fields'][$column['name']])): ?>
                                                         <?php
-                                                        $credentialTarget = $revealTarget;
+                                                        $credentialTarget = 'newbot_attendant';
                                                         $credentialId = $recordId;
-                                                        $credentialInputId = 'nbi-secret-' . $type . '-' . $recordId;
                                                         ?>
                                                         <div class="nbi-admin-secret-value" data-nbi-admin-secret data-credential-url="<?= h('/credenciais/' . $credentialTarget . '/' . $credentialId . '/revelar') ?>">••••••••</div>
                                                         <form class="nbi-credential-form" hidden>
                                                             <input type="hidden" data-nbi-admin-secret-csrf value="<?= h(Csrf::token()) ?>">
                                                         </form>
+                                                    <?php elseif ($newbotReveal && ($column['kind'] ?? '') === 'secret' && $revealTarget !== null && !empty($record['secret_fields'][$column['name']])): ?>
+                                                        <?php
+                                                        $credentialTarget = $revealTarget;
+                                                        $credentialId = $recordId;
+                                                        $credentialInputId = 'nbi-secret-' . $type . '-' . $recordId;
+                                                        ?>
+                                                        <div class="form-field nbi-secret-field">
+                                                            <input class="form-input" id="<?= h($credentialInputId) ?>" type="password" form="nbi-sem-formulario" readonly autocomplete="off" placeholder="********" aria-label="Senha">
+                                                            <form class="nbi-credential-form">
+                                                                <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
+                                                                <?php require dirname(__DIR__) . '/partials/credential.php'; ?>
+                                                            </form>
+                                                        </div>
                                                     <?php else: ?>
                                                         <?= $cell($record, $column) ?>
                                                     <?php endif; ?>
