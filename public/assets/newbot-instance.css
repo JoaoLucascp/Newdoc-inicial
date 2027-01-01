@@ -719,3 +719,62 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+
+/* Supervisor: replica o padrão de grade aprovado no card Administrador. */
+.nb-page .nbi-table-supervisors th,
+.nb-page .nbi-table-supervisors td {
+    border-right: 1px solid var(--nb-line);
+    border-bottom: 1px solid var(--nb-line);
+}
+.nb-page .nbi-table-supervisors th:first-child,
+.nb-page .nbi-table-supervisors td:first-child { border-left: 1px solid var(--nb-line); }
+.nb-page .nbi-table-supervisors tbody tr:last-child td { border-bottom: 0; }
+.nb-page .nbi-table-supervisors th[data-column="name"],
+.nb-page .nbi-table-supervisors td[data-column="name"] {
+    position: sticky;
+    left: 0;
+    background: #fff;
+    border-right: 1px solid var(--nb-line);
+    box-shadow: 7px 0 10px -12px rgba(16, 36, 66, .65);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    text-overflow: clip;
+}
+.nb-page .nbi-table-supervisors th[data-column="name"] { z-index: 8; background: var(--nb-bg); }
+.nb-page .nbi-table-supervisors td[data-column="name"] { z-index: 4; }
+.nb-page .nbi-table-supervisors th.nbi-actions-col,
+.nb-page .nbi-table-supervisors td.nbi-actions-col {
+    position: sticky;
+    right: 0;
+    z-index: 5;
+    width: 128px;
+    min-width: 128px;
+    max-width: 128px;
+    padding-left: 8px;
+    padding-right: 8px;
+    text-align: center;
+    background: #fff;
+    border-left: 1px solid var(--nb-line);
+    box-shadow: -8px 0 12px -12px rgba(16, 36, 66, .55);
+}
+.nb-page .nbi-table-supervisors th.nbi-actions-col { z-index: 9; background: var(--nb-bg); }
+.nb-page .nbi-table-supervisors .nbi-actions-cell {
+    min-width: 0;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+.nb-page .nbi-table-supervisors .nbi-inline { display: inline-flex; }
+.nb-page .nbi-table-supervisors th[data-column] { padding-right: 18px; }
+.nb-page .nbi-table-supervisors .nbi-grid-resizer { top: 0; right: 0; left: auto; width: 10px; height: 100%; margin: 0; }
+.nb-page .nbi-supervisor-dialog-body .form-field { min-width: 0; max-width: 100%; }
+.nb-page .nbi-supervisor-dialog-body .form-input,
+.nb-page .nbi-supervisor-dialog-body .form-select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
