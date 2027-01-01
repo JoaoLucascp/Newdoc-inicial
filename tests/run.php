@@ -62,31 +62,46 @@ function cleanupWorkspace(string $dir, string $dbPath): void
 function runSubSuite(string $suite): string
 {
     $scriptPath = __DIR__ . DIRECTORY_SEPARATOR . $suite;
-    $descriptors = [
-        0 => ['pipe', 'r'],
-        1 => ['pipe', 'w'],
-        2 => ['pipe', 'w'],
-    ];
-
-    $process = proc_open([PHP_BINARY, $scriptPath], $descriptors, $pipes);
-    expect(is_resource($process), 'Não foi possível iniciar a suíte ' . $suite . '.');
-
-    fclose($pipes[0]);
-    $stdout = stream_get_contents($pipes[1]);
-    $stderr = stream_get_contents($pipes[2]);
-    fclose($pipes[1]);
-    fclose($pipes[2]);
-
-    $exitCode = proc_close($process);
-    $outText = trim($stdout === false ? '' : $stdout);
-    $errText = trim($stderr === false ? '' : $stderr);
+    $stdoutPath = tempnam(sys_get_temp_dir(), 'newdoc-test-out-');
+    $stderrPath = tempnam(sys_get_temp_dir(), 'newdoc-test-err-');
 
     expect(
-        $exitCode === 0 && str_starts_with($outText, 'OK:'),
-        'A suíte ' . $suite . ' falhou: ' . trim($errText . "\n" . $outText)
+        $stdoutPath !== false && $stderrPath !== false,
+        'Não foi possível criar arquivos temporários para a suíte ' . $suite . '.'
     );
 
-    return $outText;
+    try {
+        $descriptors = [
+            0 => ['pipe', 'r'],
+            1 => ['file', $stdoutPath, 'w'],
+            2 => ['file', $stderrPath, 'w'],
+        ];
+
+        $process = proc_open([PHP_BINARY, $scriptPath], $descriptors, $pipes);
+        expect(is_resource($process), 'Não foi possível iniciar a suíte ' . $suite . '.');
+
+        fclose($pipes[0]);
+        $exitCode = proc_close($process);
+
+        $stdout = file_get_contents($stdoutPath);
+        $stderr = file_get_contents($stderrPath);
+        $outText = trim($stdout === false ? '' : $stdout);
+        $errText = trim($stderr === false ? '' : $stderr);
+
+        expect(
+            $exitCode === 0 && str_starts_with($outText, 'OK:'),
+            'A suíte ' . $suite . ' falhou (código ' . $exitCode . '): ' . trim($errText . "\n" . $outText)
+        );
+
+        return $outText;
+    } finally {
+        if (is_file($stdoutPath)) {
+            unlink($stdoutPath);
+        }
+        if (is_file($stderrPath)) {
+            unlink($stderrPath);
+        }
+    }
 }
 
 function testMigrationsAndCompanies(PDO $pdo, string $now): array
