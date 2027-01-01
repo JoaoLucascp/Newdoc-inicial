@@ -97,7 +97,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
             resizeTextarea(field);
         });
 
-        const adminBody = dialog.querySelector('.nbi-dialog-body.nbi-admin-dialog-body, .nbi-dialog-body.nbi-supervisor-dialog-body');
+        const adminBody = dialog.querySelector('.nbi-dialog-body.nbi-admin-dialog-body, .nbi-dialog-body.nbi-supervisor-dialog-body, .nbi-dialog-body.nbi-attendant-dialog-body');
         if (adminBody) {
             adminBody.querySelectorAll('input.form-input, select.form-select').forEach((field) => {
                 field.classList.remove('nbi-adaptive-input');
@@ -193,7 +193,8 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
         const headers = Array.from(headRow.cells);
         const isAdministrator = table.classList.contains('nbi-table-administrators');
         const isSupervisor = table.classList.contains('nbi-supervisor-grid');
-        const usesAdministratorGrid = isAdministrator || isSupervisor;
+        const isAttendant = table.classList.contains('nbi-table-attendants');
+        const usesAdministratorGrid = isAdministrator || isSupervisor || isAttendant;
         const actionsWidth = usesAdministratorGrid ? 128 : ACTIONS_WIDTH;
         const actionsIndex = headers.findIndex((th) => th.classList.contains('nbi-actions-col'));
         if (actionsIndex < 0) return;
@@ -210,16 +211,16 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
                 return;
             }
             const name = th.dataset.column || String(index);
-            const configuredMinimum = usesAdministratorGrid ? ADMIN_MIN_WIDTHS[name] : undefined;
+            const configuredMinimum = usesAdministratorGrid ? (isAttendant ? ({name:160,username:120,password:140,email:200,department:120,attendant_type:88,notes:180}[name]) : ADMIN_MIN_WIDTHS[name]) : undefined;
             const minimum = Math.max(configuredMinimum || MIN_WIDTHS[name] || 96, measureHeaderMinimum(th));
             minimumWidths[name] = minimum;
             let measured = Math.max(minimum, Math.round(th.getBoundingClientRect().width));
-            if (isAdministrator && Object.prototype.hasOwnProperty.call(ADMIN_INITIAL_WIDTHS, name)) {
+            if ((isAdministrator || isAttendant) && Object.prototype.hasOwnProperty.call(ADMIN_INITIAL_WIDTHS, name)) {
                 measured = Math.max(minimum, ADMIN_INITIAL_WIDTHS[name]);
             }
-                        if (usesAdministratorGrid && name === 'notes') {
+                        if ((isAdministrator || isAttendant) && name === 'notes') {
                 const initialWidths = ADMIN_INITIAL_WIDTHS;
-                const fixedWidth = Object.values(initialWidths).reduce((sum, width) => sum + width, 0) + actionsWidth;
+                const fixedWidth = Object.values(initialWidths).reduce((sum, width) => sum + width, 0) + actionsWidth + (isAttendant ? 408 : 0);
                 measured = Math.max(minimum, wrapper.clientWidth - fixedWidth);
             }
             widths[name] = measured;
@@ -386,7 +387,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
 
 /* Administrador: consulta automática da credencial autorizada, sem controle de olho. */
 (() => {
-    document.querySelectorAll('.nbi-table-administrators [data-nbi-admin-secret], .nbi-table-supervisors [data-nbi-admin-secret]').forEach(async (valueNode) => {
+    document.querySelectorAll('.nbi-table-administrators [data-nbi-admin-secret], .nbi-table-supervisors [data-nbi-admin-secret], .nbi-table-attendants [data-nbi-admin-secret]').forEach(async (valueNode) => {
         const csrf = valueNode.parentElement?.querySelector('[data-nbi-admin-secret-csrf]')?.value;
         const rawUrl = valueNode.dataset.credentialUrl;
         if (!csrf || !rawUrl) return;
