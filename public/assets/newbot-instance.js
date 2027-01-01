@@ -97,7 +97,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
             resizeTextarea(field);
         });
 
-        const adminBody = dialog.querySelector('.nbi-dialog-body.nbi-admin-dialog-body, .nbi-dialog-body.nbi-supervisor-dialog-body, .nbi-dialog-body.nbi-attendant-dialog-body, .nbi-dialog-body.nbi-integration-dialog-body');
+        const adminBody = dialog.querySelector('.nbi-dialog-body.nbi-admin-dialog-body, .nbi-dialog-body.nbi-supervisor-dialog-body, .nbi-dialog-body.nbi-attendant-dialog-body, .nbi-dialog-body.nbi-integration-dialog-body, .nbi-dialog-body.nbi-responsible-dialog-body');
         if (adminBody) {
             adminBody.querySelectorAll('input.form-input, select.form-select').forEach((field) => {
                 field.classList.remove('nbi-adaptive-input');
