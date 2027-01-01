@@ -149,8 +149,6 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
     const ACTIONS_WIDTH = 100;
     const ADMIN_INITIAL_WIDTHS = { name: 200, login: 200, password: 200, email: 240 };
     const ADMIN_MIN_WIDTHS = { name: 160, login: 120, password: 140, email: 200, notes: 180 };
-    const SUPERVISOR_INITIAL_WIDTHS = { name: 200, login: 150, email: 240, password: 170 };
-    const SUPERVISOR_MIN_WIDTHS = { name: 160, login: 120, email: 200, password: 140, notes: 180 };
     const PAGE_SIZES = [5, 10, 25, 50];
 
     const measureHeaderMinimum = (th) => {
