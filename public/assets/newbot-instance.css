@@ -952,3 +952,127 @@
     min-width: 128px;
     max-width: 128px;
 }
+
+
+/* Integrações: padrão de grade aprovado, isolado dos cards Equipe e acessos. */
+.nb-page .nbi-table-integrations.nbi-team-table {
+    width: 100%;
+    min-width: 100%;
+    max-width: none;
+    margin: 0;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0;
+    box-sizing: border-box;
+}
+.nb-page .nbi-team-grid-wrap:has(> .nbi-table-integrations) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-gutter: auto;
+}
+.nb-page .nbi-table-integrations.nbi-team-table th,
+.nb-page .nbi-table-integrations.nbi-team-table td {
+    box-sizing: border-box;
+    border-right: 1px solid rgba(15, 23, 42, .08);
+    vertical-align: middle;
+}
+.nb-page .nbi-table-integrations.nbi-team-table th[data-column="name"],
+.nb-page .nbi-table-integrations.nbi-team-table td[data-column="name"] {
+    position: sticky;
+    left: 0;
+    z-index: 4;
+    min-width: 160px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    background: #fff;
+    border-right: 1px solid var(--nb-line);
+    box-shadow: 7px 0 10px -12px rgba(16, 36, 66, .65);
+}
+.nb-page .nbi-table-integrations.nbi-team-table thead th[data-column="name"] {
+    z-index: 8;
+    background: var(--nb-bg);
+}
+.nb-page .nbi-table-integrations.nbi-team-table th[data-column="username"],
+.nb-page .nbi-table-integrations.nbi-team-table td[data-column="username"] { min-width: 120px; }
+.nb-page .nbi-table-integrations.nbi-team-table th[data-column="password"],
+.nb-page .nbi-table-integrations.nbi-team-table td[data-column="password"] { min-width: 140px; white-space: nowrap; }
+.nb-page .nbi-table-integrations.nbi-team-table th[data-column="email"],
+.nb-page .nbi-table-integrations.nbi-team-table td[data-column="email"] { min-width: 200px; }
+.nb-page .nbi-table-integrations.nbi-team-table th[data-column="status"],
+.nb-page .nbi-table-integrations.nbi-team-table td[data-column="status"] {
+    min-width: 120px;
+    white-space: nowrap;
+}
+.nb-page .nbi-table-integrations.nbi-team-table th.nbi-actions-col,
+.nb-page .nbi-table-integrations.nbi-team-table td.nbi-actions-col {
+    position: sticky;
+    right: 0;
+    z-index: 6;
+    width: 128px;
+    min-width: 128px;
+    max-width: 128px;
+    padding: 8px 10px;
+    overflow: visible;
+    text-align: center;
+    white-space: nowrap;
+    background: #fff;
+    border-left: 1px solid var(--nb-line);
+    border-right: 0;
+}
+.nb-page .nbi-table-integrations.nbi-team-table thead th.nbi-actions-col {
+    z-index: 9;
+    background: var(--nb-bg);
+}
+.nb-page .nbi-table-integrations.nbi-team-table td.nbi-actions-col .nbi-actions-cell {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    overflow: visible;
+}
+.nb-page .nbi-table-integrations.nbi-team-table td.nbi-actions-col .nbi-actions-cell > * { flex: 0 0 auto; }
+.nb-page .nbi-table-integrations.nbi-team-table .nbi-inline { display: inline-flex; }
+.nb-page .nbi-table-integrations.nbi-team-table th[data-column] { padding-right: 18px; }
+.nb-page .nbi-table-integrations.nbi-team-table .nbi-grid-resizer {
+    top: 0; right: 0; left: auto; width: 10px; height: 100%;
+}
+.nb-page .nbi-table-integrations.nbi-team-table td[data-column="password"] .nbi-admin-secret-value {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+    font: inherit;
+    color: inherit;
+}
+.nb-page .nbi-dialog-body.nbi-integration-dialog-body {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.nb-page .nbi-dialog-body.nbi-integration-dialog-body > .form-field {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.nb-page .nbi-dialog-body.nbi-integration-dialog-body .form-input,
+.nb-page .nbi-dialog-body.nbi-integration-dialog-body .form-select {
+    display: block;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+@media (max-width: 560px) {
+    .nb-page .nbi-dialog-body.nbi-integration-dialog-body { grid-template-columns: minmax(0, 1fr); }
+}
