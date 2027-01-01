@@ -929,3 +929,26 @@
 @media(max-width:560px) {
     .nb-page .nbi-dialog-body.nbi-attendant-dialog-body { grid-template-columns:minmax(0,1fr); }
 }
+
+
+/* Responsáveis: a última coluna de dados absorve a largura livre até Ações. */
+.nb-page .nbi-table-responsibles.nbi-team-table {
+    width: 100%;
+    min-width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+}
+.nb-page .nbi-team-grid-wrap:has(> .nbi-table-responsibles) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding-right: 0;
+    margin-right: 0;
+    scrollbar-gutter: auto;
+}
+.nb-page .nbi-table-responsibles.nbi-team-table th.nbi-actions-col,
+.nb-page .nbi-table-responsibles.nbi-team-table td.nbi-actions-col {
+    width: 128px;
+    min-width: 128px;
+    max-width: 128px;
+}
