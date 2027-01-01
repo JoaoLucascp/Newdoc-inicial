@@ -149,14 +149,14 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                                             <tr data-grid-row>
                                                 <?php foreach ($spec['columns'] as $column): ?>
                                                     <?php
-                                                    $revealTarget = ['administrators' => 'newbot_administrator', 'integrations' => 'newbot_integration'][$type] ?? null;
+                                                    $revealTarget = ['administrators' => 'newbot_administrator', 'supervisors' => 'newbot_supervisor', 'integrations' => 'newbot_integration'][$type] ?? null;
                                                     $columnValue = $record['values'][$column['name']] ?? null;
                                                     $cellTitle = ($column['kind'] ?? 'text') === 'text' && is_scalar($columnValue)
                                                         ? trim((string) $columnValue)
                                                         : '';
                                                     ?>
                                                     <td data-column="<?= h($column['name']) ?>" data-grid-cell<?= $cellTitle !== '' ? ' title="' . h($cellTitle) . '"' : '' ?>>
-                                                    <?php if ($type === 'administrators' && $newbotReveal && ($column['kind'] ?? '') === 'secret' && $revealTarget !== null && !empty($record['secret_fields'][$column['name']])): ?>
+                                                    <?php if (in_array($type, ['administrators', 'supervisors'], true) && $newbotReveal && ($column['kind'] ?? '') === 'secret' && $revealTarget !== null && !empty($record['secret_fields'][$column['name']])): ?>
                                                         <span class="nbi-admin-secret-value" data-nbi-admin-secret data-credential-url="<?= h('/credenciais/' . $revealTarget . '/' . $recordId . '/revelar') ?>" title="Carregando credencial">••••••••</span>
                                                         <input type="hidden" data-nbi-admin-secret-csrf value="<?= h(Csrf::token()) ?>">
                                                     <?php elseif ($newbotReveal && ($column['kind'] ?? '') === 'secret' && $revealTarget !== null && !empty($record['secret_fields'][$column['name']])): ?>
@@ -219,7 +219,7 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                     <?php if ($matches && $errors !== []): ?>
                         <ul class="nbi-errors"><?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?></ul>
                     <?php endif; ?>
-                    <div class="nbi-dialog-body<?= $type === 'administrators' ? ' nbi-admin-dialog-body' : '' ?>">
+                    <div class="nbi-dialog-body<?= $type === 'administrators' ? ' nbi-admin-dialog-body' : ($type === 'supervisors' ? ' nbi-supervisor-dialog-body' : '') ?>">
                         <?php
                         $fields = $section['fields'];
                         if ($type === 'administrators') {
@@ -251,7 +251,7 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                 <?php if ($newMatches && $errors !== []): ?>
                     <ul class="nbi-errors"><?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?></ul>
                 <?php endif; ?>
-                <div class="nbi-dialog-body<?= $type === 'administrators' ? ' nbi-admin-dialog-body' : '' ?>">
+                <div class="nbi-dialog-body<?= $type === 'administrators' ? ' nbi-admin-dialog-body' : ($type === 'supervisors' ? ' nbi-supervisor-dialog-body' : '') ?>">
                     <?php
                     $fields = $section['fields'];
                     if ($type === 'administrators') {
