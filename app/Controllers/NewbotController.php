@@ -114,8 +114,8 @@ final class NewbotController
             'fields' => [
                 'name' => ['label' => 'Nome', 'type' => 'text', 'max' => 160],
                 'login' => ['label' => 'Login', 'type' => 'text', 'max' => 160, 'preserve' => true],
-                'email' => ['label' => 'E-mail', 'type' => 'email', 'max' => 254],
                 'password' => ['label' => 'Senha', 'type' => 'secret', 'column' => 'password_encrypted'],
+                'email' => ['label' => 'E-mail', 'type' => 'email', 'max' => 254],
                 'notes' => ['label' => 'Observações', 'type' => 'textarea', 'max' => 2000],
             ],
         ],
