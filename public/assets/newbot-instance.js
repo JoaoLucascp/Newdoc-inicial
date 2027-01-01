@@ -97,7 +97,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
             resizeTextarea(field);
         });
 
-        const adminBody = dialog.querySelector('.nbi-dialog-body.nbi-admin-dialog-body, .nbi-dialog-body.nbi-supervisor-dialog-body, .nbi-dialog-body.nbi-attendant-dialog-body');
+        const adminBody = dialog.querySelector('.nbi-dialog-body.nbi-admin-dialog-body, .nbi-dialog-body.nbi-supervisor-dialog-body, .nbi-dialog-body.nbi-attendant-dialog-body, .nbi-dialog-body.nbi-integration-dialog-body');
         if (adminBody) {
             adminBody.querySelectorAll('input.form-input, select.form-select').forEach((field) => {
                 field.classList.remove('nbi-adaptive-input');
@@ -195,8 +195,9 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
         const isSupervisor = table.classList.contains('nbi-supervisor-grid');
         const isAttendant = table.classList.contains('nbi-table-attendants');
         const isResponsible = table.classList.contains('nbi-table-responsibles');
+        const isIntegration = table.classList.contains('nbi-table-integrations');
         const usesAdministratorGrid = isAdministrator || isSupervisor || isAttendant;
-        const actionsWidth = usesAdministratorGrid || isResponsible ? 128 : ACTIONS_WIDTH;
+        const actionsWidth = usesAdministratorGrid || isResponsible || isIntegration ? 128 : ACTIONS_WIDTH;
         const actionsIndex = headers.findIndex((th) => th.classList.contains('nbi-actions-col'));
         if (actionsIndex < 0) return;
 
@@ -212,7 +213,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
                 return;
             }
             const name = th.dataset.column || String(index);
-            const configuredMinimum = usesAdministratorGrid ? (isAttendant ? ({name:160,username:120,password:140,email:200,department:120,attendant_type:88,notes:180}[name]) : ADMIN_MIN_WIDTHS[name]) : undefined;
+            const configuredMinimum = usesAdministratorGrid ? (isAttendant ? ({name:160,username:120,password:140,email:200,department:120,attendant_type:88,notes:180}[name]) : ADMIN_MIN_WIDTHS[name]) : (isIntegration ? ({name:160,username:120,password:140,email:200,status:120}[name]) : undefined);
             const minimum = Math.max(configuredMinimum || MIN_WIDTHS[name] || 96, measureHeaderMinimum(th));
             minimumWidths[name] = minimum;
             let measured = Math.max(minimum, Math.round(th.getBoundingClientRect().width));
@@ -237,17 +238,18 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
                 colgroup.children[index].style.width = width + 'px';
                 return sum + width;
             }, 0);
-            if (isResponsible && total < wrapper.clientWidth) {
-                const departmentIndex = headers.findIndex((th) => th.dataset.column === 'department');
-                if (departmentIndex >= 0) {
+            if ((isResponsible || isIntegration) && total < wrapper.clientWidth) {
+                const fillColumn = isResponsible ? 'department' : 'email';
+                const fillIndex = headers.findIndex((th) => th.dataset.column === fillColumn);
+                if (fillIndex >= 0) {
                     const extraWidth = wrapper.clientWidth - total;
-                    widths.department = (widths.department || 0) + extraWidth;
-                    colgroup.children[departmentIndex].style.width = widths.department + 'px';
+                    widths[fillColumn] = (widths[fillColumn] || 0) + extraWidth;
+                    colgroup.children[fillIndex].style.width = widths[fillColumn] + 'px';
                     total += extraWidth;
                 }
             }
-            table.style.width = Math.max(total, usesAdministratorGrid || isResponsible ? wrapper.clientWidth : 940) + 'px';
-            table.style.minWidth = usesAdministratorGrid ? '0' : (isResponsible ? '100%' : '940px');
+            table.style.width = Math.max(total, usesAdministratorGrid || isResponsible || isIntegration ? wrapper.clientWidth : 940) + 'px';
+            table.style.minWidth = usesAdministratorGrid ? '0' : (isResponsible || isIntegration ? '100%' : '940px');
         };
 
         applyWidths();
