@@ -815,3 +815,117 @@
 .nb-page .nbi-supervisor-grid th.nbi-actions-col {
     text-align: center;
 }
+
+
+/* Responsáveis e Atendentes preservam a sequência de colunas original,
+   compartilhando o padrão visual e a geometria do Administrador. */
+.nb-page .nbi-table-responsibles.nbi-team-table,
+.nb-page .nbi-table-attendants.nbi-team-table {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.nb-page .nbi-team-grid-wrap:has(> .nbi-table-responsibles),
+.nb-page .nbi-team-grid-wrap:has(> .nbi-table-attendants) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-gutter: auto;
+}
+.nb-page .nbi-table-responsibles.nbi-team-table th,
+.nb-page .nbi-table-responsibles.nbi-team-table td,
+.nb-page .nbi-table-attendants.nbi-team-table th,
+.nb-page .nbi-table-attendants.nbi-team-table td {
+    border-right: 1px solid rgba(15, 23, 42, 0.08);
+    box-sizing: border-box;
+}
+.nb-page .nbi-table-responsibles.nbi-team-table th[data-column="name"],
+.nb-page .nbi-table-responsibles.nbi-team-table td[data-column="name"],
+.nb-page .nbi-table-attendants.nbi-team-table th[data-column="name"],
+.nb-page .nbi-table-attendants.nbi-team-table td[data-column="name"] {
+    position: sticky;
+    left: 0;
+    background: #fff;
+    border-right: 1px solid rgba(15, 23, 42, 0.08);
+    box-shadow: 7px 0 10px -12px rgba(16, 36, 66, .65);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    text-overflow: clip;
+}
+.nb-page .nbi-table-responsibles.nbi-team-table thead th[data-column="name"],
+.nb-page .nbi-table-attendants.nbi-team-table thead th[data-column="name"] {
+    z-index: 8;
+    background: var(--nb-bg);
+}
+.nb-page .nbi-table-responsibles.nbi-team-table tbody td[data-column="name"],
+.nb-page .nbi-table-attendants.nbi-team-table tbody td[data-column="name"] { z-index: 4; }
+.nb-page .nbi-table-responsibles.nbi-team-table th.nbi-actions-col,
+.nb-page .nbi-table-responsibles.nbi-team-table td.nbi-actions-col,
+.nb-page .nbi-table-attendants.nbi-team-table th.nbi-actions-col,
+.nb-page .nbi-table-attendants.nbi-team-table td.nbi-actions-col {
+    position: sticky;
+    right: 0;
+    z-index: 6;
+    width: 128px;
+    min-width: 128px;
+    max-width: 128px;
+    padding: 8px 10px;
+    overflow: visible;
+    text-align: center;
+    background: #fff;
+    border-left: 1px solid rgba(15, 23, 42, 0.08);
+    border-right: 0;
+}
+.nb-page .nbi-table-responsibles.nbi-team-table thead th.nbi-actions-col,
+.nb-page .nbi-table-attendants.nbi-team-table thead th.nbi-actions-col {
+    z-index: 9;
+    background: var(--nb-bg);
+}
+.nb-page .nbi-table-responsibles.nbi-team-table .nbi-actions-cell,
+.nb-page .nbi-table-attendants.nbi-team-table .nbi-actions-cell {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    overflow: visible;
+}
+.nb-page .nbi-table-responsibles.nbi-team-table .nbi-actions-cell > *,
+.nb-page .nbi-table-attendants.nbi-team-table .nbi-actions-cell > * { flex: 0 0 auto; }
+.nb-page .nbi-table-responsibles.nbi-team-table .nbi-inline,
+.nb-page .nbi-table-attendants.nbi-team-table .nbi-inline { display: inline-flex; }
+.nb-page .nbi-table-responsibles.nbi-team-table th[data-column],
+.nb-page .nbi-table-attendants.nbi-team-table th[data-column] { padding-right: 18px; }
+.nb-page .nbi-table-responsibles.nbi-team-table .nbi-grid-resizer,
+.nb-page .nbi-table-attendants.nbi-team-table .nbi-grid-resizer { top:0; right:0; left:auto; width:10px; height:100%; }
+.nb-page .nbi-table-attendants.nbi-team-table td[data-column="password"] { white-space: nowrap; }
+.nb-page .nbi-table-attendants.nbi-team-table .nbi-admin-secret-value {
+    display:inline-block; max-width:100%; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; vertical-align:middle; font:inherit; color:inherit;
+}
+.nb-page .nbi-dialog-body.nbi-attendant-dialog-body {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-auto-flow:row;
+}
+.nb-page .nbi-dialog-body.nbi-attendant-dialog-body > .form-field {
+    display:flex; flex-direction:column; width:100%; min-width:0; max-width:100%;
+    box-sizing:border-box;
+}
+.nb-page .nbi-dialog-body.nbi-attendant-dialog-body > .form-field.field-wide { grid-column:1/-1; }
+.nb-page .nbi-dialog-body.nbi-attendant-dialog-body .form-input,
+.nb-page .nbi-dialog-body.nbi-attendant-dialog-body .form-select {
+    display:block; width:100% !important; min-width:0 !important;
+    max-width:100% !important; box-sizing:border-box !important;
+}
+@media(max-width:560px) {
+    .nb-page .nbi-dialog-body.nbi-attendant-dialog-body { grid-template-columns:minmax(0,1fr); }
+}
