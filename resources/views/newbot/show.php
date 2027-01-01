@@ -225,7 +225,7 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                     <?php if ($matches && $errors !== []): ?>
                         <ul class="nbi-errors"><?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?></ul>
                     <?php endif; ?>
-                    <div class="nbi-dialog-body<?= $type === 'administrators' ? ' nbi-admin-dialog-body' : ($type === 'supervisors' ? ' nbi-supervisor-dialog-body' : ($type === 'integrations' ? ' nbi-integration-dialog-body' : '')) ?>">
+                    <div class="nbi-dialog-body<?= $type === 'administrators' ? ' nbi-admin-dialog-body' : ($type === 'supervisors' ? ' nbi-supervisor-dialog-body' : ($type === 'attendants' ? ' nbi-attendant-dialog-body' : ($type === 'responsibles' ? ' nbi-responsible-dialog-body' : ($type === 'integrations' ? ' nbi-integration-dialog-body' : '')))) ?>">
                         <?php
                         $fields = $section['fields'];
                         if ($type === 'administrators') {
@@ -262,7 +262,7 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                 <?php if ($newMatches && $errors !== []): ?>
                     <ul class="nbi-errors"><?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?></ul>
                 <?php endif; ?>
-                <div class="nbi-dialog-body<?= $type === 'administrators' ? ' nbi-admin-dialog-body' : ($type === 'supervisors' ? ' nbi-supervisor-dialog-body' : ($type === 'integrations' ? ' nbi-integration-dialog-body' : '')) ?>">
+                <div class="nbi-dialog-body<?= $type === 'administrators' ? ' nbi-admin-dialog-body' : ($type === 'supervisors' ? ' nbi-supervisor-dialog-body' : ($type === 'attendants' ? ' nbi-attendant-dialog-body' : ($type === 'responsibles' ? ' nbi-responsible-dialog-body' : ($type === 'integrations' ? ' nbi-integration-dialog-body' : '')))) ?>">
                     <?php
                     $fields = $section['fields'];
                     if ($type === 'administrators') {
