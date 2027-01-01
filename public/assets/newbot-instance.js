@@ -149,6 +149,8 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
     const ACTIONS_WIDTH = 100;
     const ADMIN_INITIAL_WIDTHS = { name: 200, login: 200, password: 200, email: 240 };
     const ADMIN_MIN_WIDTHS = { name: 160, login: 120, password: 140, email: 200, notes: 180 };
+    const SUPERVISOR_INITIAL_WIDTHS = { name: 200, login: 150, email: 240, password: 170 };
+    const SUPERVISOR_MIN_WIDTHS = { name: 160, login: 120, email: 200, password: 140, notes: 180 };
     const PAGE_SIZES = [5, 10, 25, 50];
 
     const measureHeaderMinimum = (th) => {
@@ -192,7 +194,8 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
 
         const headers = Array.from(headRow.cells);
         const isAdministrator = table.classList.contains('nbi-table-administrators');
-        const actionsWidth = isAdministrator ? 128 : ACTIONS_WIDTH;
+        const isSupervisor = table.classList.contains('nbi-table-supervisors');
+        const actionsWidth = (isAdministrator || isSupervisor) ? 128 : ACTIONS_WIDTH;
         const actionsIndex = headers.findIndex((th) => th.classList.contains('nbi-actions-col'));
         if (actionsIndex < 0) return;
 
@@ -208,15 +211,19 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
                 return;
             }
             const name = th.dataset.column || String(index);
-            const configuredMinimum = isAdministrator ? ADMIN_MIN_WIDTHS[name] : undefined;
+            const configuredMinimum = isAdministrator ? ADMIN_MIN_WIDTHS[name] : (isSupervisor ? SUPERVISOR_MIN_WIDTHS[name] : undefined);
             const minimum = Math.max(configuredMinimum || MIN_WIDTHS[name] || 96, measureHeaderMinimum(th));
             minimumWidths[name] = minimum;
             let measured = Math.max(minimum, Math.round(th.getBoundingClientRect().width));
             if (isAdministrator && Object.prototype.hasOwnProperty.call(ADMIN_INITIAL_WIDTHS, name)) {
                 measured = Math.max(minimum, ADMIN_INITIAL_WIDTHS[name]);
             }
-            if (isAdministrator && name === 'notes') {
-                const fixedWidth = Object.values(ADMIN_INITIAL_WIDTHS).reduce((sum, width) => sum + width, 0) + actionsWidth;
+            if (isSupervisor && Object.prototype.hasOwnProperty.call(SUPERVISOR_INITIAL_WIDTHS, name)) {
+                measured = Math.max(minimum, SUPERVISOR_INITIAL_WIDTHS[name]);
+            }
+            if ((isAdministrator || isSupervisor) && name === 'notes') {
+                const initialWidths = isAdministrator ? ADMIN_INITIAL_WIDTHS : SUPERVISOR_INITIAL_WIDTHS;
+                const fixedWidth = Object.values(initialWidths).reduce((sum, width) => sum + width, 0) + actionsWidth;
                 measured = Math.max(minimum, wrapper.clientWidth - fixedWidth);
             }
             widths[name] = measured;
@@ -232,8 +239,8 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
                 colgroup.children[index].style.width = width + 'px';
                 return sum + width;
             }, 0);
-            table.style.width = Math.max(total, isAdministrator ? wrapper.clientWidth : 940) + 'px';
-            table.style.minWidth = isAdministrator ? '0' : '940px';
+            table.style.width = Math.max(total, (isAdministrator || isSupervisor) ? wrapper.clientWidth : 940) + 'px';
+            table.style.minWidth = (isAdministrator || isSupervisor) ? '0' : '940px';
         };
 
         applyWidths();
@@ -383,7 +390,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
 
 /* Administrador: consulta automática da credencial autorizada, sem controle de olho. */
 (() => {
-    document.querySelectorAll('.nbi-table-administrators [data-nbi-admin-secret]').forEach(async (valueNode) => {
+    document.querySelectorAll('.nbi-table-administrators [data-nbi-admin-secret], .nbi-table-supervisors [data-nbi-admin-secret]').forEach(async (valueNode) => {
         const csrf = valueNode.parentElement?.querySelector('[data-nbi-admin-secret-csrf]')?.value;
         const rawUrl = valueNode.dataset.credentialUrl;
         if (!csrf || !rawUrl) return;
