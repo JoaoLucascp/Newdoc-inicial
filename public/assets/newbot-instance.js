@@ -194,8 +194,9 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
         const isAdministrator = table.classList.contains('nbi-table-administrators');
         const isSupervisor = table.classList.contains('nbi-supervisor-grid');
         const isAttendant = table.classList.contains('nbi-table-attendants');
+        const isResponsible = table.classList.contains('nbi-table-responsibles');
         const usesAdministratorGrid = isAdministrator || isSupervisor || isAttendant;
-        const actionsWidth = usesAdministratorGrid ? 128 : ACTIONS_WIDTH;
+        const actionsWidth = usesAdministratorGrid || isResponsible ? 128 : ACTIONS_WIDTH;
         const actionsIndex = headers.findIndex((th) => th.classList.contains('nbi-actions-col'));
         if (actionsIndex < 0) return;
 
@@ -229,15 +230,24 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
         table.insertBefore(colgroup, table.firstChild);
 
         const applyWidths = () => {
-            const total = headers.reduce((sum, th, index) => {
+            let total = headers.reduce((sum, th, index) => {
                 if (index === actionsIndex) return sum + actionsWidth;
                 const name = th.dataset.column || String(index);
                 const width = widths[name] || MIN_WIDTHS[name] || 96;
                 colgroup.children[index].style.width = width + 'px';
                 return sum + width;
             }, 0);
-            table.style.width = Math.max(total, usesAdministratorGrid ? wrapper.clientWidth : 940) + 'px';
-            table.style.minWidth = usesAdministratorGrid ? '0' : '940px';
+            if (isResponsible && total < wrapper.clientWidth) {
+                const departmentIndex = headers.findIndex((th) => th.dataset.column === 'department');
+                if (departmentIndex >= 0) {
+                    const extraWidth = wrapper.clientWidth - total;
+                    widths.department = (widths.department || 0) + extraWidth;
+                    colgroup.children[departmentIndex].style.width = widths.department + 'px';
+                    total += extraWidth;
+                }
+            }
+            table.style.width = Math.max(total, usesAdministratorGrid || isResponsible ? wrapper.clientWidth : 940) + 'px';
+            table.style.minWidth = usesAdministratorGrid ? '0' : (isResponsible ? '100%' : '940px');
         };
 
         applyWidths();
