@@ -113,11 +113,6 @@
 .nb-page .nbi-table-administrators [data-column="email"] { width: 25%; }
 .nb-page .nbi-table-administrators [data-column="notes"] { width: 27%; }
 
-.nb-page .nbi-table-supervisors [data-column="name"] { width: 18%; }
-.nb-page .nbi-table-supervisors [data-column="login"] { width: 10%; }
-.nb-page .nbi-table-supervisors [data-column="email"] { width: 24%; }
-.nb-page .nbi-table-supervisors [data-column="password"] { width: 10%; }
-.nb-page .nbi-table-supervisors [data-column="notes"] { width: 28%; }
 
 .nb-page .nbi-table-responsibles [data-column="name"] { width: 20%; }
 .nb-page .nbi-table-responsibles [data-column="contact"] { width: 17%; }
@@ -777,4 +772,46 @@
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
+}
+
+
+/* Supervisor compartilha integralmente a geometria do data grid Administrador. */
+.nb-page .nbi-table-administrators.nbi-supervisor-grid {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+}
+.nb-page .nbi-team-grid-wrap:has(> .nbi-supervisor-grid) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-gutter: auto;
+}
+.nb-page .nbi-supervisor-grid .nbi-actions-col {
+    width: 128px;
+    min-width: 128px;
+    max-width: 128px;
+    right: 0;
+    padding-left: 10px;
+    padding-right: 10px;
+    box-sizing: border-box;
+}
+.nb-page .nbi-supervisor-grid td.nbi-actions-col .nbi-actions-cell {
+    display: flex;
+    width: 100%;
+    min-width: 0;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    overflow: visible;
+}
+.nb-page .nbi-supervisor-grid td.nbi-actions-col .nbi-actions-cell > * {
+    flex: 0 0 auto;
+}
+.nb-page .nbi-supervisor-grid th.nbi-actions-col {
+    text-align: center;
 }
