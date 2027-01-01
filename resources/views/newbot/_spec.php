@@ -19,8 +19,8 @@ $tables = [
     'supervisors' => ['title' => 'Supervisor', 'singular' => 'supervisor', 'add' => 'Adicionar', 'columns' => [
         ['name' => 'name', 'label' => 'Nome'],
         ['name' => 'login', 'label' => 'Login'],
-        ['name' => 'email', 'label' => 'E-mail'],
         ['name' => 'password', 'label' => 'Senha', 'kind' => 'secret'],
+        ['name' => 'email', 'label' => 'E-mail'],
         ['name' => 'notes', 'label' => 'Observação'],
     ]],
     'responsibles' => ['title' => 'Responsáveis', 'singular' => 'responsável', 'add' => 'Adicionar', 'columns' => [
