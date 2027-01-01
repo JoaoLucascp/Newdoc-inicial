@@ -6,7 +6,7 @@
     $required = !empty($field['required']);
     ?>
     <?php if ($field['type'] === 'secret'): ?>
-        <div class="form-field<?= $section['type'] === 'administrators' ? ' nbi-admin-secret-field' : ' field-wide' ?>"><label for="<?= h($id) ?>"><span><?= h($field['label']) ?></span></label>
+        <div class="form-field<?= in_array($section['type'], ['administrators', 'supervisors'], true) ? ' nbi-admin-secret-field' : ' field-wide' ?>"><label for="<?= h($id) ?>"><span><?= h($field['label']) ?></span></label>
             <input class="form-input" id="<?= h($id) ?>" name="<?= h($name) ?>" type="<?= $section['type'] === 'administrators' ? 'text' : 'password' ?>" autocomplete="new-password">
             <small class="field-help"><?= !empty($secretFields[$name])
                 ? 'Configurada. Deixe em branco para manter.' . ($section['type'] === 'attendants' || $section['type'] === 'administrators' ? '' : ' Use o olho para consultar a senha salva.')
