@@ -399,7 +399,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
 
 /* Administrador: consulta automática da credencial autorizada, sem controle de olho. */
 (() => {
-    document.querySelectorAll('.nbi-table-administrators [data-nbi-admin-secret], .nbi-table-supervisors [data-nbi-admin-secret], .nbi-table-attendants [data-nbi-admin-secret]').forEach(async (valueNode) => {
+    document.querySelectorAll('.nbi-table-administrators [data-nbi-admin-secret], .nbi-table-supervisors [data-nbi-admin-secret], .nbi-table-attendants [data-nbi-admin-secret], .nbi-table-integrations [data-nbi-admin-secret]').forEach(async (valueNode) => {
         const csrf = valueNode.parentElement?.querySelector('[data-nbi-admin-secret-csrf]')?.value;
         const rawUrl = valueNode.dataset.credentialUrl;
         if (!csrf || !rawUrl) return;
