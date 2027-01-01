@@ -45,9 +45,9 @@ $activeTab = $sectionTabs[$formState['section'] ?? ''] ?? 'overview';
 $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
 ?>
 <link rel="stylesheet" href="/assets/newbot-form.css?v=2">
-<link rel="stylesheet" href="/assets/newbot-instance.css?v=22">
+<link rel="stylesheet" href="/assets/newbot-instance.css?v=23">
 <script src="/assets/newbot-form.js?v=2" defer></script>
-<script src="/assets/newbot-instance.js?v=14" defer></script>
+<script src="/assets/newbot-instance.js?v=15" defer></script>
 <div class="nb-page">
 <nav class="nb-crumbs" aria-label="Trilha de navegação"><a href="/">Início</a><span aria-hidden="true">›</span><a href="/newbot">Newbot</a><span aria-hidden="true">›</span><a href="/empresas/<?= $companyId ?>/newbot">Instâncias</a><span aria-hidden="true">›</span><span aria-current="page"><?= h($instance['instance_name'] ?: 'Instância #' . $instanceId) ?></span></nav>
 <header class="nb-head"><div><h1><?= h($instance['company_name']) ?></h1><p>Cadastre e gerencie a instância do Newbot.</p></div></header>
@@ -132,8 +132,8 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                         <?php if (!$canManage): ?>
                             <div class="nbi-note"><?= (int) $section['record_count'] > 0 ? 'Dados técnicos restritos a técnicos e administradores.' : 'Nenhum registro cadastrado.' ?></div>
                         <?php else: ?>
-                            <div class="nbi-table-wrap<?= in_array($type, ['administrators', 'supervisors', 'responsibles', 'attendants'], true) ? ' nbi-team-grid-wrap' : '' ?>">
-                                <table class="nbi-table<?= in_array($type, ['administrators', 'supervisors', 'responsibles', 'attendants'], true) ? ' nbi-team-table' : '' ?> <?= $type === 'supervisors' ? 'nbi-table-administrators' : 'nbi-table-' . h($type) ?>"<?= in_array($type, ['administrators', 'supervisors', 'responsibles', 'attendants'], true) ? ' data-nbi-grid="true" data-grid-key="newbot-' . $instanceId . '-' . h($type) . '"' : '' ?>>
+                            <div class="nbi-table-wrap<?= in_array($type, ['administrators', 'supervisors', 'responsibles', 'attendants', 'integrations'], true) ? ' nbi-team-grid-wrap' : '' ?>">
+                                <table class="nbi-table<?= in_array($type, ['administrators', 'supervisors', 'responsibles', 'attendants', 'integrations'], true) ? ' nbi-team-table' : '' ?> <?= $type === 'supervisors' ? 'nbi-table-administrators' : 'nbi-table-' . h($type) ?>"<?= in_array($type, ['administrators', 'supervisors', 'responsibles', 'attendants', 'integrations'], true) ? ' data-nbi-grid="true" data-grid-key="newbot-' . $instanceId . '-' . h($type) . '"' : '' ?>>
                                     <thead>
                                         <tr>
                                             <?php foreach ($spec['columns'] as $column): ?><th data-column="<?= h($column['name']) ?>" data-column-kind="<?= h($column['kind'] ?? 'text') ?>"><?= h($column['label']) ?></th><?php endforeach; ?>
@@ -156,9 +156,9 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                                                         : '';
                                                     ?>
                                                     <td data-column="<?= h($column['name']) ?>" data-grid-cell<?= $cellTitle !== '' ? ' title="' . h($cellTitle) . '"' : '' ?>>
-                                                    <?php if ($newbotReveal && $type === 'attendants' && ($column['kind'] ?? '') === 'secret' && !empty($record['secret_fields'][$column['name']])): ?>
+                                                    <?php if ($newbotReveal && in_array($type, ['attendants', 'integrations'], true) && ($column['kind'] ?? '') === 'secret' && !empty($record['secret_fields'][$column['name']])): ?>
                                                         <?php
-                                                        $credentialTarget = 'newbot_attendant';
+                                                        $credentialTarget = $type === 'integrations' ? 'newbot_integration' : 'newbot_attendant';
                                                         $credentialId = $recordId;
                                                         ?>
                                                         <div class="nbi-admin-secret-value" data-nbi-admin-secret data-credential-url="<?= h('/credenciais/' . $credentialTarget . '/' . $credentialId . '/revelar') ?>">••••••••</div>
@@ -225,7 +225,7 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                     <?php if ($matches && $errors !== []): ?>
                         <ul class="nbi-errors"><?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?></ul>
                     <?php endif; ?>
-                    <div class="nbi-dialog-body<?= $type === 'administrators' ? ' nbi-admin-dialog-body' : ($type === 'supervisors' ? ' nbi-supervisor-dialog-body' : '') ?>">
+                    <div class="nbi-dialog-body<?= $type === 'administrators' ? ' nbi-admin-dialog-body' : ($type === 'supervisors' ? ' nbi-supervisor-dialog-body' : ($type === 'integrations' ? ' nbi-integration-dialog-body' : '')) ?>">
                         <?php
                         $fields = $section['fields'];
                         if ($type === 'administrators') {
@@ -257,7 +257,7 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                 <?php if ($newMatches && $errors !== []): ?>
                     <ul class="nbi-errors"><?php foreach ($errors as $error): ?><li><?= h($error) ?></li><?php endforeach; ?></ul>
                 <?php endif; ?>
-                <div class="nbi-dialog-body<?= $type === 'administrators' ? ' nbi-admin-dialog-body' : ($type === 'supervisors' ? ' nbi-supervisor-dialog-body' : '') ?>">
+                <div class="nbi-dialog-body<?= $type === 'administrators' ? ' nbi-admin-dialog-body' : ($type === 'supervisors' ? ' nbi-supervisor-dialog-body' : ($type === 'integrations' ? ' nbi-integration-dialog-body' : '')) ?>">
                     <?php
                     $fields = $section['fields'];
                     if ($type === 'administrators') {
