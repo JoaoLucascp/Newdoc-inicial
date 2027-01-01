@@ -1076,3 +1076,29 @@
 @media (max-width: 560px) {
     .nb-page .nbi-dialog-body.nbi-integration-dialog-body { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Modais de Integrações: ordem explícita e credencial sem controles de remoção/olho. */
+.nb-page .nbi-dialog-body.nbi-integration-dialog-body > .nbi-integration-secret-field {
+    grid-column: auto;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+.nb-page .nbi-dialog-body.nbi-integration-dialog-body .field-help {
+    display: block;
+    margin-top: 5px;
+    font-size: 12px;
+    line-height: 1.35;
+}
+.nb-page .nbi-dialog-body.nbi-integration-dialog-body .nbi-integration-secret-field .form-input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+.nb-page .nbi-dialog-body.nbi-integration-dialog-body .form-field.field-wide {
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+}
