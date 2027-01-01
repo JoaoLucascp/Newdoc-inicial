@@ -194,8 +194,9 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
 
         const headers = Array.from(headRow.cells);
         const isAdministrator = table.classList.contains('nbi-table-administrators');
-        const isSupervisor = table.classList.contains('nbi-table-supervisors');
-        const actionsWidth = (isAdministrator || isSupervisor) ? 128 : ACTIONS_WIDTH;
+        const isSupervisor = table.classList.contains('nbi-supervisor-grid');
+        const usesAdministratorGrid = isAdministrator || isSupervisor;
+        const actionsWidth = usesAdministratorGrid ? 128 : ACTIONS_WIDTH;
         const actionsIndex = headers.findIndex((th) => th.classList.contains('nbi-actions-col'));
         if (actionsIndex < 0) return;
 
@@ -211,18 +212,15 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
                 return;
             }
             const name = th.dataset.column || String(index);
-            const configuredMinimum = isAdministrator ? ADMIN_MIN_WIDTHS[name] : (isSupervisor ? SUPERVISOR_MIN_WIDTHS[name] : undefined);
+            const configuredMinimum = usesAdministratorGrid ? ADMIN_MIN_WIDTHS[name] : undefined;
             const minimum = Math.max(configuredMinimum || MIN_WIDTHS[name] || 96, measureHeaderMinimum(th));
             minimumWidths[name] = minimum;
             let measured = Math.max(minimum, Math.round(th.getBoundingClientRect().width));
             if (isAdministrator && Object.prototype.hasOwnProperty.call(ADMIN_INITIAL_WIDTHS, name)) {
                 measured = Math.max(minimum, ADMIN_INITIAL_WIDTHS[name]);
             }
-            if (isSupervisor && Object.prototype.hasOwnProperty.call(SUPERVISOR_INITIAL_WIDTHS, name)) {
-                measured = Math.max(minimum, SUPERVISOR_INITIAL_WIDTHS[name]);
-            }
-            if ((isAdministrator || isSupervisor) && name === 'notes') {
-                const initialWidths = isAdministrator ? ADMIN_INITIAL_WIDTHS : SUPERVISOR_INITIAL_WIDTHS;
+                        if (usesAdministratorGrid && name === 'notes') {
+                const initialWidths = ADMIN_INITIAL_WIDTHS;
                 const fixedWidth = Object.values(initialWidths).reduce((sum, width) => sum + width, 0) + actionsWidth;
                 measured = Math.max(minimum, wrapper.clientWidth - fixedWidth);
             }
@@ -239,8 +237,8 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
                 colgroup.children[index].style.width = width + 'px';
                 return sum + width;
             }, 0);
-            table.style.width = Math.max(total, (isAdministrator || isSupervisor) ? wrapper.clientWidth : 940) + 'px';
-            table.style.minWidth = (isAdministrator || isSupervisor) ? '0' : '940px';
+            table.style.width = Math.max(total, usesAdministratorGrid ? wrapper.clientWidth : 940) + 'px';
+            table.style.minWidth = usesAdministratorGrid ? '0' : '940px';
         };
 
         applyWidths();
