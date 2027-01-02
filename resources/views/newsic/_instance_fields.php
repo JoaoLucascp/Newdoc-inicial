@@ -80,7 +80,7 @@ $groups = [
                     <label for="web_password"><span>Senha web</span></label>
                     <input class="form-input" id="web_password" name="web_password" type="password" autocomplete="new-password" value="<?= !empty($instanceValues['has_web_password']) ? '********' : '' ?>">
                     <input type="hidden" name="web_password_changed" value="0">
-                    <small class="field-help"><?= !empty($instanceValues['has_web_password']) ? 'Use o olho para consultar senha.' : '' ?></small>
+                    <small class="field-help"><?= !empty($instanceValues['has_web_password']) ? 'A senha é carregada automaticamente para administradores; os demais usuários usam o controle de visualização quando autorizado.' : '' ?></small>
                     <?php if ($isEdit && !empty($instanceValues['has_web_password']) && (int) ($instanceValues['id'] ?? 0) > 0): ?>
                         <?php
                         $credentialTarget = 'newsic_web';
@@ -103,7 +103,7 @@ $groups = [
                     <label for="ssh_password"><span>Senha SSH</span></label>
                     <input class="form-input" id="ssh_password" name="ssh_password" type="password" autocomplete="new-password" value="<?= !empty($instanceValues['has_ssh_password']) ? '********' : '' ?>">
                     <input type="hidden" name="ssh_password_changed" value="0">
-                    <small class="field-help"><?= !empty($instanceValues['has_ssh_password']) ? 'Use o olho para consultar senha.' : '' ?></small>
+                    <small class="field-help"><?= !empty($instanceValues['has_ssh_password']) ? 'A senha é carregada automaticamente para administradores; os demais usuários usam o controle de visualização quando autorizado.' : '' ?></small>
                     <?php if ($isEdit && !empty($instanceValues['has_ssh_password']) && (int) ($instanceValues['id'] ?? 0) > 0): ?>
                         <?php
                         $credentialTarget = 'newsic_ssh';

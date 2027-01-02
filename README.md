@@ -93,11 +93,19 @@ O registro é feito sem informar `/RU` ou `/RL`: o Agendador usa o contexto de s
 - A auditoria não registra a senha em texto puro nem o valor criptografado.
 - **Validação concluída em 2026-12-31:** migration registrada uma única vez; coluna `password_encrypted` presente; os quatro registros e seus valores de `notes` preservados em relação ao backup; fluxo funcional aprovado (criação, mascaramento, edição sem nova senha, preservação da credencial e auditoria sem segredo em texto puro).
 
+## Visualização de credenciais sensíveis
+
+- Usuários com papel `admin` visualizam automaticamente as credenciais existentes de Newsic e Newbot após o carregamento da página. O segredo não é incluído no HTML inicial: o navegador consulta cada credencial por uma requisição POST autenticada e preenche o campo.
+- Para os demais perfis, a opção individual **Pode visualizar senhas e credenciais sensíveis** deve estar ativada em **Configurações > Usuários**. Novos usuários começam com essa opção desativada; contas existentes preservam o valor já gravado, que pode ser revogado individualmente. A alteração passa a valer na próxima requisição, sem exigir novo login.
+- Além da opção individual, usuários não administradores precisam de `Visualizar` no módulo correspondente. A consulta usa CSRF, resposta sem cache e registra auditoria sem gravar a senha em texto puro ou cifrada.
+- A regra cobre os alvos de credenciais existentes em Newsic e Newbot, incluindo administradores, supervisores, integrações e atendentes do Newbot.
+- O módulo Newvoz atualmente não possui campos nem armazenamento de credenciais em `newvoz_lines`; portanto, não há senha Newvoz para exibir. A política deverá ser aplicada quando o módulo passar a armazenar credenciais protegidas.
+
 ## Usuário de teste
 
 | E-mail              | Senha             | Perfil                                                    |
 |---------------------|-------------------|-----------------------------------------------------------|
-| admin@newdoc.local  | (definir no seed) | administrador, com permissão de revelar credenciais       |
+| admin@newdoc.local  | (definir no seed) | administrador, visualização automática de credenciais    |
 | leitor@newdoc.local | (definir no seed) | somente leitura, **sem** permissão de revelar credenciais |
 
 O perfil somente leitura serve para testar a recusa do helper.

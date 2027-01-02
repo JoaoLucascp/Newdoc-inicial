@@ -102,11 +102,13 @@ final class Auth
         if ($user === null) {
             return false;
         }
-        if (array_key_exists('can_reveal_secrets', $user)) {
-            return $user['can_reveal_secrets'] === true;
+
+        // Administradores sempre podem consultar credenciais; os demais dependem da flag individual.
+        if (($user['role'] ?? null) === 'admin') {
+            return true;
         }
 
-        return in_array($user['role'] ?? null, ['admin', 'technician'], true);
+        return ($user['can_reveal_secrets'] ?? false) === true;
     }
 
     public static function mustChangePassword(): bool
@@ -150,9 +152,7 @@ final class Auth
             'name' => (string) $row['name'],
             'email' => (string) $row['email'],
             'role' => (string) $row['role'],
-            'can_reveal_secrets' => $permissions === null
-                ? in_array($row['role'], ['admin', 'technician'], true)
-                : (int) $row['can_reveal_secrets'] === 1,
+            'can_reveal_secrets' => (int) $row['can_reveal_secrets'] === 1,
             'must_change_password' => (int) $row['must_change_password'] === 1,
             'synced' => true,
         ];

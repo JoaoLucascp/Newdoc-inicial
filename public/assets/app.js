@@ -97,80 +97,115 @@ const writeSidebarPreference = (key, value) => {
     document.querySelectorAll('[data-credential]').forEach((box) => {
         const field = box.closest('.form-field');
         const button = box.querySelector('[data-credential-toggle]');
-        const inputId = button?.getAttribute('aria-controls');
+        const inputId = button?.getAttribute('aria-controls')
+            || field?.querySelector('input[type="password"]')?.id;
         const input = inputId ? document.getElementById(inputId) : null;
-        if (!field || !input || !field.contains(input) || !button) return;
+        const autoLoad = box.dataset.credentialAutoload === 'true';
+        if (!field || !input || !field.contains(input) || (!button && !autoLoad)) return;
+
         const message = box.nextElementSibling;
         const name = input.name;
         const unchangedValue = input.value;
-        const changedInput = field.querySelector(`input[name="${name}_changed"]`);
-        let dirty = false, pending = null;
+        const changedInput = name ? field.querySelector(`input[name="${name}_changed"]`) : null;
+        let dirty = false;
+        let pending = null;
+
         box.prepend(input);
-        input.style.paddingRight = '48px';
+        input.style.paddingRight = button ? '48px' : '';
         input.placeholder = '********';
-        input.setAttribute('aria-description', 'Senha cadastrada. Use o olho para consultar ou digite para substituir.');
+        input.setAttribute('aria-description', autoLoad
+            ? 'Credencial visível para administrador. Digite para substituir.'
+            : 'Senha cadastrada. Use o olho para consultar ou digite para substituir.');
+
         const icons = (open) => {
+            if (!button) return;
             button.setAttribute('aria-pressed', String(open));
             button.setAttribute('aria-label', open ? 'Ocultar senha' : 'Mostrar senha');
             button.title = open ? 'Ocultar senha' : 'Mostrar senha';
-            box.querySelector('[data-eye-open]').style.display = open ? 'block' : 'none';
-            box.querySelector('[data-eye-closed]').style.display = open ? 'none' : 'block';
+            box.querySelector('[data-eye-open]')?.style.setProperty('display', open ? 'block' : 'none');
+            box.querySelector('[data-eye-closed]')?.style.setProperty('display', open ? 'none' : 'block');
         };
+
         const close = () => {
             pending?.abort();
             pending = null;
             input.type = 'password';
-            if (!dirty) { input.value = unchangedValue; input.name = name; }
-            button.disabled = false;
+            if (!dirty) {
+                input.value = unchangedValue;
+                if (name) input.name = name;
+            }
+            if (button) button.disabled = false;
             icons(false);
         };
+
         input.addEventListener('input', () => {
             pending?.abort();
             pending = null;
             dirty = true;
-            input.name = name;
+            if (name) input.name = name;
             if (changedInput) changedInput.value = '1';
-            button.disabled = false;
+            if (button) button.disabled = false;
         });
-        button.addEventListener('click', async () => {
-            if (input.type === 'text') { close(); return; }
-            if (dirty) {
-                input.type = 'text'; icons(true);
-                return;
-            }
+
+        const loadCredential = async () => {
             if (pending) return;
             const token = box.closest('form')?.querySelector('input[name="_csrf"]')?.value;
             const url = new URL(box.dataset.credentialUrl, location.origin);
             if (!token || url.origin !== location.origin) return;
+
             const controller = new AbortController();
             pending = controller;
-            button.disabled = true;
+            if (button) button.disabled = true;
             if (message) message.textContent = '';
+
             try {
                 const response = await fetch(url, {
-                    method: 'POST', credentials: 'same-origin', cache: 'no-store', redirect: 'error',
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    redirect: 'error',
                     headers: { Accept: 'application/json' },
-                    body: new URLSearchParams({ _csrf: token }), signal: controller.signal,
+                    body: new URLSearchParams({ _csrf: token }),
+                    signal: controller.signal,
                 });
                 if (!response.ok) throw new Error();
                 const data = await response.json();
-                if (controller.signal.aborted || document.hidden || dirty) return;
+                if (controller.signal.aborted || dirty) return;
                 if (typeof data.value !== 'string') throw new Error();
+
                 input.removeAttribute('name');
                 input.value = data.value;
                 data.value = '';
                 input.type = 'text';
                 icons(true);
             } catch {
-                if (!controller.signal.aborted && message) message.textContent = 'Não foi possível consultar a credencial. Verifique sua sessão e tente novamente.';
+                if (!controller.signal.aborted && message) {
+                    message.textContent = 'Não foi possível consultar a credencial. Verifique sua sessão e tente novamente.';
+                }
             } finally {
                 if (pending === controller) pending = null;
-                button.disabled = false;
+                if (button) button.disabled = false;
             }
+        };
+
+        if (autoLoad) {
+            void loadCredential();
+        }
+
+        button?.addEventListener('click', async () => {
+            if (input.type === 'text') {
+                if (!autoLoad) close();
+                return;
+            }
+            if (dirty) {
+                input.type = 'text';
+                icons(true);
+                return;
+            }
+            await loadCredential();
         });
     });
 })();
-
 (() => {
     const dialog = document.querySelector('[data-backup-dialog]');
     const openButton = document.querySelector('[data-backup-modal-open]');

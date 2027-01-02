@@ -1,5 +1,14 @@
 # Changelog
 
+## 2027-01-02 — Regra global de visualização de credenciais
+
+- Administradores passam a visualizar automaticamente as credenciais protegidas de Newsic e Newbot, sem ação no olho.
+- Demais usuários dependem da opção individual `can_reveal_secrets`, inicialmente desativada para novas contas, e da permissão `Visualizar` no módulo correspondente.
+- As credenciais são carregadas por POST autenticado e auditado; não são inseridas no HTML inicial nem registradas na auditoria.
+- Incluída a credencial de supervisor Newbot no endpoint compartilhado.
+- Newvoz permanece sem credenciais armazenadas no schema atual; a regra ficará pronta para quando existirem credenciais nesse módulo.
+
+
 ## 2026-12-31 — Entrega concluída
 
 ### Newbot — senha de atendentes (migration 019)

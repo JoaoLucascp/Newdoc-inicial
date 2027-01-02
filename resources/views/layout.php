@@ -10,6 +10,7 @@ if (in_array($active, ['newsic', 'newbot', 'newvoz', 'documents'], true)) {
 }
 $user = Auth::user();
 $appCssVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/app.css');
+$appJsVersion = filemtime(dirname(__DIR__, 2) . '/public/assets/app.js');
 $navItems = [
     ['label' => 'Visão geral', 'href' => '/', 'icon' => 'grid', 'key' => 'dashboard'],
     ['label' => 'Empresas', 'href' => '/empresas', 'icon' => 'building', 'key' => 'companies'],
@@ -31,7 +32,7 @@ $icons = [
     <meta name="theme-color" content="#f5f7fb">
     <title><?= h($title) ?> | NewDOC</title>
     <link rel="stylesheet" href="/assets/app.css?v=<?= h((string) $appCssVersion) ?>">
-    <script src="/assets/app.js" defer></script>
+    <script src="/assets/app.js?v=<?= h((string) $appJsVersion) ?>" defer></script>
 </head>
 <body>
 <div class="app-shell">

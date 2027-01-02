@@ -302,6 +302,68 @@ function runActionPermissionsBody(): void
     $botRevealed = $send('POST', '/credenciais/newbot_administrator/' . $botAdminId . '/revelar');
     $assert($botRevealed->status === 200 && str_contains($botRevealed->body, 'BotReveal#789'), 'Newbot com a opção revela a senha em modo leitura');
 
+    $credentialJs = (string) file_get_contents(dirname(__DIR__) . '/public/assets/app.js');
+    $assert(
+        str_contains($credentialJs, "field?.querySelector('input[type=\"password\"]')?.id")
+        && !str_contains($credentialJs, "box.parentElement?.querySelector('input[type=\"password\"]')?.id"),
+        'carregamento automático localiza o campo no contêiner .form-field'
+    );
+
+    // 8a-4. Administradores visualizam automaticamente mesmo com flag individual desligada.
+    $adminMatrix = Permissions::emptyMatrix();
+    $adminMatrix['newsic']['view'] = true;
+    $adminMatrix['newbot']['view'] = true;
+    $_SESSION = [
+        'user' => [
+            'id' => 1,
+            'name' => 'Administrador',
+            'email' => 'admin@example.invalid',
+            'role' => 'admin',
+            'permissions' => $adminMatrix,
+            'can_reveal_secrets' => false,
+        ],
+        '_csrf' => $csrf,
+    ];
+    $adminNewsicPage = $send('GET', '/newsic/1')->body;
+    $assert(
+        str_contains($adminNewsicPage, 'data-credential-autoload="true')
+        && !str_contains($adminNewsicPage, 'data-credential-toggle'),
+        'administrador recebe carregamento automático de senha Newsic sem olho'
+    );
+    $adminNewsicSecret = $send('POST', '/credenciais/newsic_extension/' . $secretExtensionId . '/revelar');
+    $assert($adminNewsicSecret->status === 200 && str_contains($adminNewsicSecret->body, 'Reveal#456'),
+        'administrador consulta credencial Newsic mesmo com can_reveal_secrets desativada');
+
+    $pdo->prepare(
+        'INSERT INTO newbot_supervisors (newbot_instance_id, name, login, email, password_encrypted, created_at, updated_at)
+         VALUES (1, :name, :login, :email, :password, :created_at, :updated_at)'
+    )->execute([
+        'name' => 'Supervisor de teste',
+        'login' => 'supervisor.teste',
+        'email' => 'supervisor@example.invalid',
+        'password' => NewDoc\CredentialCipher::encrypt('Supervisor#321'),
+        'created_at' => $now,
+        'updated_at' => $now,
+    ]);
+    $supervisorId = (int) $pdo->lastInsertId();
+    $adminBotPage = $send('GET', '/newbot/1')->body;
+    $assert(
+        str_contains($adminBotPage, 'data-credential-autoload="true')
+        && str_contains($adminBotPage, 'data-credential-url="/credenciais/newbot_supervisor/' . $supervisorId . '/revelar"')
+        && !str_contains($adminBotPage, 'data-credential-toggle'),
+        'administrador recebe carregamento automático da senha de supervisor Newbot'
+    );
+    $adminBotSecret = $send('POST', '/credenciais/newbot_supervisor/' . $supervisorId . '/revelar');
+    $assert($adminBotSecret->status === 200 && str_contains($adminBotSecret->body, 'Supervisor#321'),
+        'administrador consulta credencial de supervisor Newbot');
+
+    // A opção individual não substitui a permissão de leitura do módulo.
+    $as([], true);
+    $assert($send('POST', '/credenciais/newsic_extension/' . $secretExtensionId . '/revelar')->status === 403,
+        'não administrador sem newsic:view não consulta credencial mesmo com flag ativa');
+    $assert($send('POST', '/credenciais/newbot_supervisor/' . $supervisorId . '/revelar')->status === 403,
+        'não administrador sem newbot:view não consulta credencial mesmo com flag ativa');
+
     // 8b. A CSP do projeto (style-src somente self) bloqueia style inline: ocultar só por hidden e CSS.
     $assert(str_contains((string) file_get_contents(dirname(__DIR__) . '/public/assets/app.css'), '[hidden]'), 'CSS global de hidden presente');
     $assert(str_contains((string) file_get_contents(dirname(__DIR__) . '/public/assets/credentials.css'), '.nbi-secret-field'), 'CSS da largura do campo Senha do Newbot presente');
@@ -345,4 +407,4 @@ function runActionPermissionsSuite(): void
 }
 
 runActionPermissionsSuite();
-fwrite(STDOUT, "OK: ações granulares de Newsic e Newbot (adicionar, editar e excluir), botões, campos e auditoria de negações.\n");
+fwrite(STDOUT, "OK: ações granulares, visualização de credenciais por administrador, permissão individual, escopo de módulo e auditoria.\n");
