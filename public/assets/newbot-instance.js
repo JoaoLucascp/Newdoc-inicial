@@ -97,7 +97,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
             resizeTextarea(field);
         });
 
-        const adminBody = dialog.querySelector('.nbi-dialog-body.nbi-admin-dialog-body, .nbi-dialog-body.nbi-supervisor-dialog-body, .nbi-dialog-body.nbi-attendant-dialog-body, .nbi-dialog-body.nbi-integration-dialog-body, .nbi-dialog-body.nbi-responsible-dialog-body');
+        const adminBody = dialog.querySelector('.nbi-dialog-body.nbi-admin-dialog-body, .nbi-dialog-body.nbi-supervisor-dialog-body, .nbi-dialog-body.nbi-attendant-dialog-body, .nbi-dialog-body.nbi-integration-dialog-body, .nbi-dialog-body.nbi-responsible-dialog-body, .nbi-dialog-body.nbi-channel-dialog-body, .nbi-dialog-body.nbi-authentication-dialog-body');
         if (adminBody) {
             adminBody.querySelectorAll('input.form-input, select.form-select').forEach((field) => {
                 field.classList.remove('nbi-adaptive-input');
@@ -139,7 +139,7 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
 })();
 
 
-/* Data grid: resize, sort e paginação client-side para Equipe e acessos. */
+/* Data grid: resize, sort e paginação client-side para Equipe, Canais e autenticação. */
 (() => {
     const MIN_WIDTHS = {
         name: 120, login: 88, username: 88, password: 136,
@@ -196,8 +196,10 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
         const isAttendant = table.classList.contains('nbi-table-attendants');
         const isResponsible = table.classList.contains('nbi-table-responsibles');
         const isIntegration = table.classList.contains('nbi-table-integrations');
+        const isChannel = table.classList.contains('nbi-channel-grid-table') && table.classList.contains('nbi-table-channels');
+        const isAuthentication = table.classList.contains('nbi-channel-grid-table') && table.classList.contains('nbi-table-authentications');
         const usesAdministratorGrid = isAdministrator || isSupervisor || isAttendant;
-        const actionsWidth = usesAdministratorGrid || isResponsible || isIntegration ? 128 : ACTIONS_WIDTH;
+        const actionsWidth = usesAdministratorGrid || isResponsible || isIntegration || isChannel || isAuthentication ? 128 : ACTIONS_WIDTH;
         const actionsIndex = headers.findIndex((th) => th.classList.contains('nbi-actions-col'));
         if (actionsIndex < 0) return;
 
@@ -213,7 +215,11 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
                 return;
             }
             const name = th.dataset.column || String(index);
-            const configuredMinimum = usesAdministratorGrid ? (isAttendant ? ({name:160,username:120,password:140,email:200,department:120,attendant_type:88,notes:180}[name]) : ADMIN_MIN_WIDTHS[name]) : (isIntegration ? ({name:160,username:120,password:140,email:200,status:120}[name]) : undefined);
+            const configuredMinimum = isChannel
+                ? ({channel_name:160,external_id:120,plan:120,quantity:110,status:110,activation_date:150,activation_time:120,link:160,notes:180}[name])
+                : (isAuthentication
+                    ? ({platform:150,status:110,notes:180}[name])
+                    : (usesAdministratorGrid ? (isAttendant ? ({name:160,username:120,password:140,email:200,department:120,attendant_type:88,notes:180}[name]) : ADMIN_MIN_WIDTHS[name]) : (isIntegration ? ({name:160,username:120,password:140,email:200,status:120}[name]) : undefined)));
             const minimum = Math.max(configuredMinimum || MIN_WIDTHS[name] || 96, measureHeaderMinimum(th));
             minimumWidths[name] = minimum;
             let measured = Math.max(minimum, Math.round(th.getBoundingClientRect().width));
@@ -238,8 +244,8 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
                 colgroup.children[index].style.width = width + 'px';
                 return sum + width;
             }, 0);
-            if ((isResponsible || isIntegration) && total < wrapper.clientWidth) {
-                const fillColumn = isResponsible ? 'department' : 'email';
+            if ((isResponsible || isIntegration || isChannel || isAuthentication) && total < wrapper.clientWidth) {
+                const fillColumn = isResponsible ? 'department' : (isIntegration ? 'email' : (isChannel ? 'activation_date' : 'notes'));
                 const fillIndex = headers.findIndex((th) => th.dataset.column === fillColumn);
                 if (fillIndex >= 0) {
                     const extraWidth = wrapper.clientWidth - total;
@@ -248,8 +254,8 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
                     total += extraWidth;
                 }
             }
-            table.style.width = Math.max(total, usesAdministratorGrid || isResponsible || isIntegration ? wrapper.clientWidth : 940) + 'px';
-            table.style.minWidth = usesAdministratorGrid ? '0' : (isResponsible || isIntegration ? '100%' : '940px');
+            table.style.width = Math.max(total, usesAdministratorGrid || isResponsible || isIntegration || isChannel || isAuthentication ? wrapper.clientWidth : 940) + 'px';
+            table.style.minWidth = usesAdministratorGrid ? '0' : (isResponsible || isIntegration || isChannel || isAuthentication ? '100%' : '940px');
         };
 
         applyWidths();
