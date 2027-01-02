@@ -22,6 +22,7 @@ final class CredentialController
         'newbot_administrator' => ['newbot_administrators', 'password_encrypted', 'password', 'newbot_instances', 'newbot'],
         'newbot_integration' => ['newbot_integrations', 'password_encrypted', 'password', 'newbot_instances', 'newbot'],
         'newbot_attendant' => ['newbot_attendants', 'password_encrypted', 'password', 'newbot_instances', 'newbot'],
+        'newbot_supervisor' => ['newbot_supervisors', 'password_encrypted', 'password', 'newbot_instances', 'newbot'],
     ];
 
     public function __construct(private readonly PDO $pdo)
