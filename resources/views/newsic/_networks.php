@@ -92,7 +92,7 @@ $renderNetworkRecord = static function (
     return ($recordId !== null && !$canEdit) ? \NewDoc\Auth::disableControls($html) : $html;
 };
 ?>
-<link rel="stylesheet" href="/assets/credentials.css?v=1">
+<link rel="stylesheet" href="/assets/credentials.css?v=2">
 <link rel="stylesheet" href="/assets/newsic-networks.css?v=5">
 <script src="/assets/newsic-networks.js?v=3" defer></script>
 <section class="panel newsic-card extensions-panel networks-panel" id="redes" data-networks-panel>
