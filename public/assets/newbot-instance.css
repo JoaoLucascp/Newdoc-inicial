@@ -1102,3 +1102,89 @@
     width: 100%;
     min-width: 0;
 }
+
+
+/* Canais e autenticação: data grids isoladas das tabelas já aprovadas. */
+.nb-page .nbi-channel-grid-wrap {
+    position: relative; width: 100%; min-width: 0; max-width: 100%;
+    margin: 0; padding: 0; overflow-x: auto; overflow-y: hidden;
+    overscroll-behavior-x: contain; scrollbar-gutter: auto;
+}
+.nb-page .nbi-channel-grid-table {
+    width: 100%; min-width: 100%; max-width: none; margin: 0;
+    table-layout: fixed; border-collapse: separate; border-spacing: 0;
+    box-sizing: border-box;
+}
+.nb-page .nbi-channel-grid-table th,
+.nb-page .nbi-channel-grid-table td {
+    box-sizing: border-box; border-right: 1px solid rgba(15, 23, 42, .08);
+    vertical-align: middle;
+}
+.nb-page .nbi-channel-grid-table th[data-column] { position: relative; padding-right: 18px; }
+.nb-page .nbi-channel-grid-table th[data-column="channel_name"],
+.nb-page .nbi-channel-grid-table td[data-column="channel_name"],
+.nb-page .nbi-channel-grid-table th[data-column="platform"],
+.nb-page .nbi-channel-grid-table td[data-column="platform"] {
+    position: sticky; left: 0; z-index: 4; white-space: normal;
+    overflow-wrap: anywhere; word-break: normal; background: #fff;
+    border-right: 1px solid rgba(15, 23, 42, .08);
+    box-shadow: 7px 0 10px -12px rgba(16, 36, 66, .65);
+}
+.nb-page .nbi-channel-grid-table thead th[data-column="channel_name"],
+.nb-page .nbi-channel-grid-table thead th[data-column="platform"] {
+    z-index: 8; background: var(--nb-bg);
+}
+.nb-page .nbi-channel-grid-table th[data-column="status"],
+.nb-page .nbi-channel-grid-table td[data-column="status"] { white-space: nowrap; min-width: 110px; }
+.nb-page .nbi-channel-grid-table th.nbi-actions-col,
+.nb-page .nbi-channel-grid-table td.nbi-actions-col {
+    position: sticky; right: 0; z-index: 6; width: 128px;
+    min-width: 128px; max-width: 128px; padding: 8px 10px;
+    overflow: visible; text-align: center; white-space: nowrap;
+    background: #fff; border-left: 1px solid rgba(15, 23, 42, .08);
+    border-right: 0;
+}
+.nb-page .nbi-channel-grid-table thead th.nbi-actions-col { z-index: 9; background: var(--nb-bg); }
+.nb-page .nbi-channel-grid-table td.nbi-actions-col .nbi-actions-cell {
+    display: flex; width: 100%; min-width: 0; justify-content: center;
+    align-items: center; gap: 8px; overflow: visible;
+}
+.nb-page .nbi-channel-grid-table td.nbi-actions-col .nbi-actions-cell > * { flex: 0 0 auto; }
+.nb-page .nbi-channel-grid-table .nbi-inline { display: inline-flex; }
+.nb-page .nbi-channel-grid-table .nbi-grid-resizer { top: 0; right: 0; left: auto; width: 10px; height: 100%; }
+.nb-page .nbi-channel-grid-table th[data-column="channel_name"],
+.nb-page .nbi-channel-grid-table td[data-column="channel_name"] { min-width: 160px; }
+.nb-page .nbi-channel-grid-table th[data-column="platform"],
+.nb-page .nbi-channel-grid-table td[data-column="platform"] { min-width: 150px; }
+.nb-page .nbi-channel-grid-table th[data-column="activation_date"],
+.nb-page .nbi-channel-grid-table td[data-column="activation_date"] { min-width: 150px; }
+.nb-page .nbi-channel-grid-table th[data-column="notes"],
+.nb-page .nbi-channel-grid-table td[data-column="notes"] { min-width: 180px; }
+
+.nb-page .nbi-dialog-body.nbi-channel-dialog-body,
+.nb-page .nbi-dialog-body.nbi-authentication-dialog-body {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-flow: row; align-items: start;
+}
+.nb-page .nbi-dialog-body.nbi-channel-dialog-body > .form-field,
+.nb-page .nbi-dialog-body.nbi-authentication-dialog-body > .form-field {
+    display: flex; flex-direction: column; width: 100%; min-width: 0;
+    max-width: 100%; box-sizing: border-box;
+}
+.nb-page .nbi-dialog-body.nbi-channel-dialog-body .form-input,
+.nb-page .nbi-dialog-body.nbi-channel-dialog-body .form-select,
+.nb-page .nbi-dialog-body.nbi-authentication-dialog-body .form-input,
+.nb-page .nbi-dialog-body.nbi-authentication-dialog-body .form-select {
+    display: block; width: 100% !important; min-width: 0 !important;
+    max-width: 100% !important; box-sizing: border-box !important;
+}
+.nb-page .nbi-dialog-body.nbi-channel-dialog-body .form-field.field-wide,
+.nb-page .nbi-dialog-body.nbi-authentication-dialog-body .form-field.field-wide {
+    grid-column: 1 / -1; width: 100%; min-width: 0;
+}
+@media (max-width: 560px) {
+    .nb-page .nbi-dialog-body.nbi-channel-dialog-body,
+    .nb-page .nbi-dialog-body.nbi-authentication-dialog-body {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
