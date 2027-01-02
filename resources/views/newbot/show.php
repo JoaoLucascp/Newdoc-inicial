@@ -151,6 +151,14 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                                             <?php $recordId = (int) $record['values']['id']; ?>
                                             <tr data-grid-row>
                                                 <?php foreach ($spec['columns'] as $column): ?>
+                                                    <?php
+                                                    $revealTarget = [
+                                                        'administrators' => 'newbot_administrator',
+                                                        'integrations' => 'newbot_integration',
+                                                        'attendants' => 'newbot_attendant',
+                                                    ][$type] ?? null;
+                                                    ?>
+                                                    <td>
                                                     <?php if ($newbotReveal && ($column['kind'] ?? '') === 'secret' && $revealTarget !== null && !empty($record['secret_fields'][$column['name']])): ?>
                                                         <?php
                                                         $credentialTarget = $revealTarget;
@@ -158,7 +166,7 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                                                         $credentialInputId = 'nbi-secret-' . $type . '-' . $recordId;
                                                         ?>
                                                         <div class="form-field nbi-secret-field">
-                                                            <input class="form-input" id="<?= h($credentialInputId) ?>" type="password" form="nbi-sem-formulario" readonly autocomplete="off" placeholder="********" aria-label="Senha">
+                                                            <input class="form-input" id="<?= h($credentialInputId) ?>" type="password" readonly autocomplete="off" placeholder="********" aria-label="Senha">
                                                             <form class="nbi-credential-form">
                                                                 <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
                                                                 <?php require dirname(__DIR__) . '/partials/credential.php'; ?>
