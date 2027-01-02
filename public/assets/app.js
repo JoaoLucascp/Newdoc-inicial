@@ -170,7 +170,7 @@ const writeSidebarPreference = (key, value) => {
                 });
                 if (!response.ok) throw new Error();
                 const data = await response.json();
-                if (controller.signal.aborted || document.hidden || dirty) return;
+                if (controller.signal.aborted || dirty) return;
                 if (typeof data.value !== 'string') throw new Error();
 
                 input.removeAttribute('name');
