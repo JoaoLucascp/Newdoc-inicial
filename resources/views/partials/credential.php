@@ -8,7 +8,7 @@ if (!Auth::canRevealSecrets()) {
 
 if (empty($credentialStylesLoaded)) {
     $credentialStylesLoaded = true;
-    ?><link rel="stylesheet" href="/assets/credentials.css?v=2"><?php
+    ?><link rel="stylesheet" href="/assets/credentials.css?v=3"><?php
 }
 ?>
 <span class="credential-control" data-credential data-credential-autoload="<?= Auth::isAdmin() ? 'true' : 'false' ?>" data-credential-url="<?= h('/credenciais/' . $credentialTarget . '/' . (int) $credentialId . '/revelar') ?>">
