@@ -189,8 +189,8 @@ try {
     $sortedAttendantPositions = $attendantPositions;
     sort($sortedAttendantPositions);
     $assert(!in_array(false, $attendantPositions, true) && $attendantPositions === $sortedAttendantPositions, 'colunas de Atendente na ordem exata');
-    $assert(str_contains($attendantHtml, 'data-nbi-admin-secret') && str_contains($attendantHtml, 'newbot_attendant') && !str_contains($attendantHtml, $attendantSecret), 'senha do atendente é renderizada para revelação autorizada, sem vazar no HTML inicial');
-    $assert(!str_contains($attendantHtml, 'data-credential-toggle') && !str_contains($attendantHtml, 'Remover a credencial'), 'sem olho ou opção de remoção da senha do atendente');
+    $assert(str_contains($attendantHtml, 'type="password"') && str_contains($attendantHtml, 'nbi-secret-field') && !str_contains($attendantHtml, 'data-nbi-admin-secret') && !str_contains($attendantHtml, $attendantSecret), 'senha do atendente permanece mascarada e sem consulta automática');
+    
     $_POST = [
         'section' => 'attendants', 'record_id' => (string) $attendant['id'],
         'name' => 'Atendente Novo', 'username' => 'atendente.novo',
