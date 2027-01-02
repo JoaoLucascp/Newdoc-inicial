@@ -98,7 +98,7 @@ const writeSidebarPreference = (key, value) => {
         const field = box.closest('.form-field');
         const button = box.querySelector('[data-credential-toggle]');
         const inputId = button?.getAttribute('aria-controls')
-            || box.parentElement?.querySelector('input[type="password"]')?.id;
+            || field?.querySelector('input[type="password"]')?.id;
         const input = inputId ? document.getElementById(inputId) : null;
         const autoLoad = box.dataset.credentialAutoload === 'true';
         if (!field || !input || !field.contains(input) || (!button && !autoLoad)) return;
