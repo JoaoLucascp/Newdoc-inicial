@@ -1213,7 +1213,7 @@ $root = NEWDOC_ROOT;
 $warnings = [];
 $lines = [];
 $previousEnvironment = [];
-foreach (['DB_PATH', 'BACKUP_PATH', 'CREDENTIALS_KEY'] as $name) {
+foreach (['DB_PATH', 'BACKUP_PATH', 'CREDENTIALS_KEY', 'RESTORE_LOCK_PATH'] as $name) {
     $previousEnvironment[$name] = getenv($name);
 }
 $workspace = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'newdoc-readiness-' . bin2hex(random_bytes(6));
@@ -1228,6 +1228,7 @@ try {
     putenv('CREDENTIALS_KEY=' . $testKey);
     putenv('DB_PATH=' . $workspace . DIRECTORY_SEPARATOR . 'guarda.sqlite');
     putenv('BACKUP_PATH=' . $workspace . DIRECTORY_SEPARATOR . 'guarda-backups');
+    putenv('RESTORE_LOCK_PATH=' . $workspace . DIRECTORY_SEPARATOR . 'restore.lock');
     Database::resetConnection();
 
     $lines[] = prCheckSecurityConfiguration($root, $warnings);
