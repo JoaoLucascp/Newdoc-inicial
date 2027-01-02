@@ -166,7 +166,7 @@ $newbotReveal = (Auth::isAdmin() || Auth::can('newbot', 'view')) && Auth::canRev
                                                         $credentialId = $recordId;
                                                         $credentialInputId = 'nbi-secret-' . $type . '-' . $recordId;
                                                         ?>
-                                                        <div class="form-field nbi-secret-field">
+                                                        <div class="form-field nbi-secret-field<?= Auth::isAdmin() ? ' nbi-secret-plain' : '' ?>">
                                                             <input class="form-input" id="<?= h($credentialInputId) ?>" type="password" readonly autocomplete="off" placeholder="********" aria-label="Senha">
                                                             <form class="nbi-credential-form">
                                                                 <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
