@@ -151,24 +151,7 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                                             <?php $recordId = (int) $record['values']['id']; ?>
                                             <tr data-grid-row>
                                                 <?php foreach ($spec['columns'] as $column): ?>
-                                                    <?php
-                                                    $revealTarget = ['administrators' => 'newbot_administrator', 'supervisors' => 'newbot_supervisor', 'integrations' => 'newbot_integration'][$type] ?? null;
-                                                    $columnValue = $record['values'][$column['name']] ?? null;
-                                                    $cellTitle = ($column['kind'] ?? 'text') === 'text' && is_scalar($columnValue)
-                                                        ? trim((string) $columnValue)
-                                                        : '';
-                                                    ?>
-                                                    <td data-column="<?= h($column['name']) ?>" data-grid-cell<?= $cellTitle !== '' ? ' title="' . h($cellTitle) . '"' : '' ?>>
-                                                    <?php if ($newbotReveal && in_array($type, ['attendants', 'integrations'], true) && ($column['kind'] ?? '') === 'secret' && !empty($record['secret_fields'][$column['name']])): ?>
-                                                        <?php
-                                                        $credentialTarget = $type === 'integrations' ? 'newbot_integration' : 'newbot_attendant';
-                                                        $credentialId = $recordId;
-                                                        ?>
-                                                        <div class="nbi-admin-secret-value" data-nbi-admin-secret data-credential-url="<?= h('/credenciais/' . $credentialTarget . '/' . $credentialId . '/revelar') ?>">••••••••</div>
-                                                        <form class="nbi-credential-form" hidden>
-                                                            <input type="hidden" data-nbi-admin-secret-csrf value="<?= h(Csrf::token()) ?>">
-                                                        </form>
-                                                    <?php elseif ($newbotReveal && ($column['kind'] ?? '') === 'secret' && $revealTarget !== null && !empty($record['secret_fields'][$column['name']])): ?>
+                                                    <?php if ($newbotReveal && ($column['kind'] ?? '') === 'secret' && $revealTarget !== null && !empty($record['secret_fields'][$column['name']])): ?>
                                                         <?php
                                                         $credentialTarget = $revealTarget;
                                                         $credentialId = $recordId;
