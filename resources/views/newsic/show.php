@@ -115,7 +115,7 @@ $sectionIcons = [
                 </div>
             </section>
             <div class="notice notice-info"><span>
-                <strong>Credenciais protegidas:</strong> técnicos e administradores podem consultar as senhas pelo olho. A consulta é auditada sem registrar o valor da senha. Apague o campo da senha desejada e salve para removê-la; uma máscara inalterada mantém a credencial.
+                <strong>Credenciais protegidas:</strong> administradores visualizam automaticamente; os demais usuários autorizados podem consultar as senhas pelo controle de visualização. A consulta é auditada sem registrar o valor da senha. Apague o campo da senha desejada e salve para removê-la; uma máscara inalterada mantém a credencial.
             </span></div>
         <?php else: ?>
             <?php foreach ($tab['sections'] as $sectionType): ?>
