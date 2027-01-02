@@ -189,7 +189,21 @@ try {
     $sortedAttendantPositions = $attendantPositions;
     sort($sortedAttendantPositions);
     $assert(!in_array(false, $attendantPositions, true) && $attendantPositions === $sortedAttendantPositions, 'colunas de Atendente na ordem exata');
-    $assert(str_contains($attendantHtml, 'type="password"') && str_contains($attendantHtml, 'nbi-secret-field') && !str_contains($attendantHtml, 'data-nbi-admin-secret') && !str_contains($attendantHtml, $attendantSecret), 'senha do atendente permanece mascarada e sem consulta automática');
+    $assert(
+        str_contains($attendantHtml, 'type="password"')
+        && str_contains($attendantHtml, 'nbi-secret-field')
+        && str_contains($attendantHtml, 'data-credential-url="/credenciais/newbot_attendant/' . (int) $attendant['id'] . '/revelar"')
+        && !str_contains($attendantHtml, $attendantSecret),
+        'senha do atendente inicia mascarada e oferece consulta explícita somente com permissão'
+    );
+    $_SESSION['user']['can_reveal_secrets'] = false;
+    $attendantRestrictedHtml = $controller->show(1)->body;
+    $assert(
+        !str_contains($attendantRestrictedHtml, 'data-credential-url="/credenciais/newbot_attendant/')
+        && !str_contains($attendantRestrictedHtml, $attendantSecret),
+        'usuário sem permissão não recebe controle de consulta da senha do atendente'
+    );
+    $_SESSION['user']['can_reveal_secrets'] = true;
     
     $_POST = [
         'section' => 'attendants', 'record_id' => (string) $attendant['id'],
