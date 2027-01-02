@@ -401,37 +401,3 @@ document.querySelectorAll('form[data-confirm]').forEach((form) => {
 
     document.querySelectorAll('table[data-nbi-grid="true"]').forEach(initGrid);
 })();
-
-
-/* Administrador: consulta automática da credencial autorizada, sem controle de olho. */
-(() => {
-    document.querySelectorAll('.nbi-table-administrators [data-nbi-admin-secret], .nbi-table-supervisors [data-nbi-admin-secret], .nbi-table-attendants [data-nbi-admin-secret], .nbi-table-integrations [data-nbi-admin-secret]').forEach(async (valueNode) => {
-        const csrf = valueNode.parentElement?.querySelector('[data-nbi-admin-secret-csrf]')?.value;
-        const rawUrl = valueNode.dataset.credentialUrl;
-        if (!csrf || !rawUrl) return;
-        let url;
-        try {
-            url = new URL(rawUrl, window.location.origin);
-        } catch {
-            return;
-        }
-        if (url.origin !== window.location.origin) return;
-        try {
-            const response = await fetch(url, {
-                method: 'POST',
-                credentials: 'same-origin',
-                cache: 'no-store',
-                redirect: 'error',
-                headers: { Accept: 'application/json' },
-                body: new URLSearchParams({ _csrf: csrf })
-            });
-            if (!response.ok) return;
-            const data = await response.json();
-            if (typeof data.value !== 'string') return;
-            valueNode.textContent = data.value;
-            valueNode.title = data.value;
-        } catch {
-            // Mantém a máscara inicial quando a consulta falha.
-        }
-    });
-})();
