@@ -1105,7 +1105,7 @@
 
 
 /* Canais e autenticação: data grids isoladas das tabelas já aprovadas. */
-.nb-page .nbi-channel-grid-wrap {
+.nb-page .nbi-team-grid-wrap:has(> .nbi-channel-grid-table) {
     position: relative; width: 100%; min-width: 0; max-width: 100%;
     margin: 0; padding: 0; overflow-x: auto; overflow-y: hidden;
     overscroll-behavior-x: contain; scrollbar-gutter: auto;
