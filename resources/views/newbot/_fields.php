@@ -6,15 +6,14 @@
     $required = !empty($field['required']);
     ?>
     <?php if ($field['type'] === 'secret'): ?>
-        <div class="form-field field-wide"><label for="<?= h($id) ?>"><span><?= h($field['label']) ?></span></label>
-            <input class="form-input" id="<?= h($id) ?>" name="<?= h($name) ?>" type="password" autocomplete="new-password">
+        <div class="form-field<?= ($section['type'] ?? '') === 'integrations' ? ' nbi-integration-secret-field' : (in_array(($section['type'] ?? ''), ['administrators', 'supervisors', 'attendants'], true) ? ' nbi-admin-secret-field' : ' field-wide') ?>"><label for="<?= h($id) ?>"><span><?= h($field['label']) ?></span></label>
+            <input class="form-input" id="<?= h($id) ?>" name="<?= h($name) ?>" type="<?= in_array(($section['type'] ?? ''), ['administrators', 'supervisors', 'attendants', 'integrations'], true) ? 'text' : 'password' ?>" autocomplete="new-password">
             <small class="field-help"><?= !empty($secretFields[$name])
-                ? 'Configurada. Deixe em branco para manter.' . ($section['type'] === 'attendants' ? '' : ' Use o olho para consultar a senha salva.')
+                ? 'Configurada. Deixe em branco para manter.' . (in_array(($section['type'] ?? ''), ['attendants', 'administrators', 'supervisors', 'integrations'], true) ? '' : ' Use o olho para consultar a senha salva.')
                 : 'Será criptografada antes de ser gravada.' ?></small>
-            <?php if (!empty($secretFields[$name])): ?>
+            <?php if (!empty($secretFields[$name]) && !in_array(($section['type'] ?? ''), ['administrators', 'supervisors', 'attendants', 'integrations'], true)): ?>
                 <?php
-                $credentialTarget = match ($section['type']) {
-                    'administrators' => 'newbot_administrator',
+                $credentialTarget = match (($section['type'] ?? '')) {
                     'integrations' => 'newbot_integration',
                     'supervisors' => 'newbot_supervisor',
                     default => null,

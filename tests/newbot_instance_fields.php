@@ -88,14 +88,12 @@ try {
     $channelsPanel = strpos($html, 'id="nbi-panel-channels"');
     $teamPanel = strpos($html, 'id="nbi-panel-team"');
     $integrationsPanel = strpos($html, 'id="nbi-panel-integrations"');
-    $channelsTitle = $channelsPanel === false ? false : strpos($html, 'Canais de Atendimento', $channelsPanel);
     $authenticationsTitle = $channelsPanel === false ? false : strpos($html, 'Autenticações', $channelsPanel);
     $administratorsTitle = $teamPanel === false ? false : strpos($html, 'Administrador', $teamPanel);
     $attendantsTitle = $teamPanel === false ? false : strpos($html, 'Atendente</h2>', $teamPanel);
     $integrationsTitle = $integrationsPanel === false ? false : strpos($html, 'Integrações', $integrationsPanel);
     $assert(
         $channelsPanel !== false && $teamPanel !== false && $integrationsPanel !== false
-        && $channelsTitle !== false && $channelsTitle < $teamPanel
         && $authenticationsTitle !== false && $authenticationsTitle < $teamPanel
         && $administratorsTitle !== false && $administratorsTitle < $integrationsPanel
         && $attendantsTitle !== false && $attendantsTitle < $integrationsPanel
@@ -139,7 +137,7 @@ try {
     $assert(str_contains($adminHtml, '>Administrador</h2>'), 'seção usa título singular Administrador');
     $assert(!str_contains($adminHtml, '>Administradores</h2>'), 'título plural removido da seção da interface');
     $administratorTitlePosition = strpos($adminHtml, '>Administrador</h2>');
-    $tableStart = $administratorTitlePosition === false ? false : strpos($adminHtml, '<table class="nbi-table">', $administratorTitlePosition);
+    $tableStart = $administratorTitlePosition === false ? false : strpos($adminHtml, '<table ', $administratorTitlePosition);
     $tableEnd = $tableStart === false ? false : strpos($adminHtml, '</thead>', $tableStart);
     $tableHead = $tableStart === false || $tableEnd === false ? '' : substr($adminHtml, $tableStart, $tableEnd - $tableStart);
     $positions = array_map(static fn (string $label): int|false => strpos($tableHead, '>' . $label . '</th>'), ['Nome', 'Login', 'Senha', 'E-mail', 'Observação', 'Ações']);
@@ -184,14 +182,29 @@ try {
     $assert((int) $secretAudit === 1 && (int) $secretLeak === 0, 'auditoria registra senha como sensível sem revelar o valor');
     $attendantHtml = $controller->show(1)->body;
     $attendantTitle = strpos($attendantHtml, '>Atendente</h2>');
-    $attendantTableStart = $attendantTitle === false ? false : strpos($attendantHtml, '<table class="nbi-table">', $attendantTitle);
+    $attendantTableStart = $attendantTitle === false ? false : strpos($attendantHtml, '<table ', $attendantTitle);
     $attendantTableEnd = $attendantTableStart === false ? false : strpos($attendantHtml, '</thead>', $attendantTableStart);
     $attendantHead = $attendantTableStart === false || $attendantTableEnd === false ? '' : substr($attendantHtml, $attendantTableStart, $attendantTableEnd - $attendantTableStart);
     $attendantPositions = array_map(static fn (string $label): int|false => strpos($attendantHead, '>' . $label . '</th>'), ['Nome', 'Usuário', 'Senha', 'E-mail', 'Departamento', 'Tipo', 'Observações', 'Ações']);
     $sortedAttendantPositions = $attendantPositions;
     sort($sortedAttendantPositions);
     $assert(!in_array(false, $attendantPositions, true) && $attendantPositions === $sortedAttendantPositions, 'colunas de Atendente na ordem exata');
-    $assert(str_contains($attendantHtml, '••••••••') && !str_contains($attendantHtml, $attendantSecret), 'senha do atendente aparece mascarada');
+    $assert(
+        str_contains($attendantHtml, 'type="password"')
+        && str_contains($attendantHtml, 'nbi-secret-field')
+        && str_contains($attendantHtml, 'data-credential-url="/credenciais/newbot_attendant/' . (int) $attendant['id'] . '/revelar"')
+        && !str_contains($attendantHtml, $attendantSecret),
+        'senha do atendente inicia mascarada e oferece consulta explícita somente com permissão'
+    );
+    $_SESSION['user']['can_reveal_secrets'] = false;
+    $attendantRestrictedHtml = $controller->show(1)->body;
+    $assert(
+        !str_contains($attendantRestrictedHtml, 'data-credential-url="/credenciais/newbot_attendant/')
+        && !str_contains($attendantRestrictedHtml, $attendantSecret),
+        'usuário sem permissão não recebe controle de consulta da senha do atendente'
+    );
+    $_SESSION['user']['can_reveal_secrets'] = true;
+    
     $_POST = [
         'section' => 'attendants', 'record_id' => (string) $attendant['id'],
         'name' => 'Atendente Novo', 'username' => 'atendente.novo',

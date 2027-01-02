@@ -21,6 +21,7 @@ final class CredentialController
         'newsic_network' => ['newsic_networks', 'device_password_encrypted', 'device_password', 'newsic_instances'],
         'newbot_administrator' => ['newbot_administrators', 'password_encrypted', 'password', 'newbot_instances'],
         'newbot_integration' => ['newbot_integrations', 'password_encrypted', 'password', 'newbot_instances'],
+        'newbot_attendant' => ['newbot_attendants', 'password_encrypted', 'password', 'newbot_instances'],
     ];
 
     public function __construct(private readonly PDO $pdo)
