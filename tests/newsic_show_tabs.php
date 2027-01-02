@@ -21,7 +21,7 @@ try {
     putenv('CREDENTIALS_KEY=' . base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)));
     $webCipher = CredentialCipher::encrypt('senha-web-atual');
     $sshCipher = CredentialCipher::encrypt('senha-ssh-atual');
-    $_SESSION = ['user' => ['id' => 1, 'name' => 'Técnico fictício', 'role' => 'technician']];
+    $_SESSION = ['user' => ['id' => 1, 'name' => 'Técnico fictício', 'role' => 'technician', 'can_reveal_secrets' => true]];
     $pdo = new PDO('sqlite::memory:', null, null, [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
