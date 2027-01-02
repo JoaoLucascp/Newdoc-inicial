@@ -334,7 +334,7 @@ function runActionPermissionsBody(): void
         'name' => 'Supervisor de teste',
         'login' => 'supervisor.teste',
         'email' => 'supervisor@example.invalid',
-        'password' => NewDoc\\CredentialCipher::encrypt('Supervisor#321'),
+        'password' => NewDoc\CredentialCipher::encrypt('Supervisor#321'),
         'created_at' => $now,
         'updated_at' => $now,
     ]);
