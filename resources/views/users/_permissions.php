@@ -50,7 +50,7 @@ use NewDoc\Permissions;
         <label class="um-option">
             <input type="checkbox" name="can_reveal_secrets" value="1" data-reveal-secrets <?= $revealChecked ? 'checked' : '' ?>>
             <span><strong>Pode visualizar senhas e credenciais sensíveis</strong>
-                <small>Libera o botão de revelar senhas (Newsic e Newbot). Cada consulta continua sendo auditada.</small></span>
+                <small>Para não administradores, libera a consulta auditada de credenciais Newsic e Newbot. Administradores sempre visualizam automaticamente.</small></span>
         </label>
         <label class="um-option">
             <input type="checkbox" name="must_change_password" value="1" <?= $mustChangeChecked ? 'checked' : '' ?>>
