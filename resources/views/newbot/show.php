@@ -23,11 +23,16 @@ foreach ($sections as $item) {
     $byType[$item['type']] = $item;
 }
 require __DIR__ . '/_spec.php';
+$tables['channels']['title'] = 'Autenticações';
+$tables['channels']['singular'] = 'autenticação';
+$tables['channels']['add'] = 'Adicionar';
+$titleIcons['channels'] = $iconKey;
+unset($byType['authentications']);
 $accessLink = (string) ($instanceValues['access_link'] ?? '');
 $accessLinkValid = $accessLink !== '' && preg_match('#^https?://#i', $accessLink) === 1;
 $tabs = [
     'overview' => ['label' => 'Visão geral e instância', 'sections' => []],
-    'channels' => ['label' => 'Canais e autenticação', 'sections' => ['channels', 'authentications']],
+    'channels' => ['label' => 'Canais e autenticação', 'sections' => ['channels']],
     'team' => ['label' => 'Equipe e acessos', 'sections' => ['administrators', 'supervisors', 'responsibles', 'attendants']],
     'integrations' => ['label' => 'Integrações', 'sections' => ['integrations']],
 ];
@@ -78,16 +83,15 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
             <?php if ($canEdit): ?>
                 <form id="nbi-instance-form" action="/newbot/<?= $instanceId ?>" method="post">
                     <input type="hidden" name="_csrf" value="<?= h(Csrf::token()) ?>">
+                    <input type="hidden" name="source_document_id" value="<?= h((string) ($instanceValues['source_document_id'] ?? '')) ?>">
                     <section class="nb-card" aria-labelledby="nbi-data-title">
                         <div class="nb-card-head">
                             <div class="nbi-head-main"><span class="nbi-title-icon" aria-hidden="true"><?= $iconDb ?></span><div><h2 id="nbi-data-title">Dados da Instância</h2><p>Identificação e situação operacional do robô.</p></div></div>
                             <span class="nb-tag"><?= h($statusLabels[$instanceValues['status'] ?? ''] ?? $instanceValues['status'] ?? '') ?></span>
                         </div>
                         <div class="nb-grid">
-                            <label class="nb-field" for="nbi-internal-id"><span>ID interno do Newdoc</span><input class="nb-input" id="nbi-internal-id" value="#<?= $instanceId ?>" readonly></label>
                             <label class="nb-field" for="instance_name"><span>Nome da Instância</span><input class="nb-input" id="instance_name" name="instance_name" maxlength="160" value="<?= h($instanceValues['instance_name'] ?? '') ?>" placeholder="Digite o nome da instância..."></label>
                             <label class="nb-field" for="status"><span>Status <em>*</em></span><select class="nb-select" id="status" name="status" required><?php foreach ($instanceStatuses as $key => $label): ?><option value="<?= h($key) ?>" <?= ($instanceValues['status'] ?? 'ativo') === $key ? 'selected' : '' ?>><?= h($label) ?></option><?php endforeach; ?></select></label>
-                            <label class="nb-field" for="source_document_id"><span>Documento de Origem</span><select class="nb-select" id="source_document_id" name="source_document_id"><option value="">Sem vínculo</option><?php foreach ($documents as $document): ?><option value="<?= h($document['id']) ?>" <?= (string) ($instanceValues['source_document_id'] ?? '') === (string) $document['id'] ? 'selected' : '' ?>>#<?= h($document['id']) ?> · <?= h($document['original_filename']) ?><?= $document['company_id'] === null ? ' · sem empresa' : '' ?></option><?php endforeach; ?></select></label>
                             <label class="nb-field" for="instance_code"><span>ID da Instância</span><input class="nb-input" id="instance_code" name="instance_code" maxlength="160" value="<?= h($instanceValues['instance_code'] ?? '') ?>" placeholder="Ex.: newtel-comercial"></label>
                             <div class="nb-field"><label for="access_link"><span>Link de acesso</span></label><input class="nb-input" id="access_link" name="access_link" type="url" maxlength="500" value="<?= h($accessLink) ?>" placeholder="https://"><?php if ($accessLinkValid): ?><a class="nbi-open-link" href="<?= h($accessLink) ?>" target="_blank" rel="noopener noreferrer" aria-label="Abrir link de acesso" title="Abrir link de acesso"><?= $iconExternal ?> Abrir link</a><?php endif; ?></div>
                             <label class="nb-field nb-wide" for="notes"><span>Observações</span><textarea class="nb-textarea" id="notes" name="notes" rows="3" maxlength="2000" data-nb-counter="nb-count" aria-describedby="nb-count"><?= h($instanceValues['notes'] ?? '') ?></textarea><small class="nb-counter" id="nb-count"><?= h((string) mb_strlen((string) ($instanceValues['notes'] ?? ''))) ?>/2000</small></label>
@@ -101,7 +105,6 @@ $newbotReveal = Auth::can('newbot', 'view') && Auth::canRevealSecrets();
                     <dl class="nbi-dl">
                         <div><dt>ID da instância</dt><dd><?= $instance['instance_code'] ? h($instance['instance_code']) : 'Não informado' ?></dd></div>
                         <div><dt>Link de acesso</dt><dd><?php if ($accessLinkValid): ?><a class="nbi-open-link" href="<?= h($accessLink) ?>" target="_blank" rel="noopener noreferrer"><?= h($accessLink) ?></a><?php else: ?>Não informado<?php endif; ?></dd></div>
-                        <div><dt>Documento de origem</dt><dd><?= $instance['source_document_id'] ? 'Documento #' . h($instance['source_document_id']) : 'Não vinculado' ?></dd></div>
                         <?php if ($instance['notes']): ?><div><dt>Observações</dt><dd><?= nl2br(h($instance['notes'])) ?></dd></div><?php endif; ?>
                     </dl>
                 </section>
