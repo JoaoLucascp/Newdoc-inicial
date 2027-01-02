@@ -108,7 +108,7 @@ final class Auth
             return true;
         }
 
-        return ($user['can_reveal_secrets'] ?? in_array($user['role'] ?? null, ['admin', 'technician'], true)) === true;
+        return ($user['can_reveal_secrets'] ?? false) === true;
     }
 
     public static function mustChangePassword(): bool
