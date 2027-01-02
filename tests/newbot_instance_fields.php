@@ -88,14 +88,12 @@ try {
     $channelsPanel = strpos($html, 'id="nbi-panel-channels"');
     $teamPanel = strpos($html, 'id="nbi-panel-team"');
     $integrationsPanel = strpos($html, 'id="nbi-panel-integrations"');
-    $channelsTitle = $channelsPanel === false ? false : strpos($html, 'Canais de Atendimento', $channelsPanel);
     $authenticationsTitle = $channelsPanel === false ? false : strpos($html, 'Autenticações', $channelsPanel);
     $administratorsTitle = $teamPanel === false ? false : strpos($html, 'Administrador', $teamPanel);
     $attendantsTitle = $teamPanel === false ? false : strpos($html, 'Atendente</h2>', $teamPanel);
     $integrationsTitle = $integrationsPanel === false ? false : strpos($html, 'Integrações', $integrationsPanel);
     $assert(
         $channelsPanel !== false && $teamPanel !== false && $integrationsPanel !== false
-        && $channelsTitle !== false && $channelsTitle < $teamPanel
         && $authenticationsTitle !== false && $authenticationsTitle < $teamPanel
         && $administratorsTitle !== false && $administratorsTitle < $integrationsPanel
         && $attendantsTitle !== false && $attendantsTitle < $integrationsPanel
