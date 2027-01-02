@@ -302,6 +302,13 @@ function runActionPermissionsBody(): void
     $botRevealed = $send('POST', '/credenciais/newbot_administrator/' . $botAdminId . '/revelar');
     $assert($botRevealed->status === 200 && str_contains($botRevealed->body, 'BotReveal#789'), 'Newbot com a opção revela a senha em modo leitura');
 
+    $credentialJs = (string) file_get_contents(dirname(__DIR__) . '/public/assets/app.js');
+    $assert(
+        str_contains($credentialJs, "field?.querySelector('input[type=\"password\"]')?.id")
+        && !str_contains($credentialJs, "box.parentElement?.querySelector('input[type=\"password\"]')?.id"),
+        'carregamento automático localiza o campo no contêiner .form-field'
+    );
+
     // 8a-4. Administradores visualizam automaticamente mesmo com flag individual desligada.
     $adminMatrix = Permissions::emptyMatrix();
     $adminMatrix['newsic']['view'] = true;
